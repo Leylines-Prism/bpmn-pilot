@@ -17,7 +17,7 @@ Client MCP  ──HTTP──▶  serveur MCP (Node, 127.0.0.1:3333)  ──WebSo
 - L'onglet exécute l'outil avec l'API de modélisation de bpmn-js (`src/mcp-bridge.js`) et renvoie le résultat.
 - Si plusieurs onglets sont ouverts, c'est le dernier utilisé qui reçoit les appels des clients MCP. Le chat intégré, lui, dessine toujours dans l'onglet où l'on discute.
 - Sans onglet ouvert, les outils répondent par une erreur explicite, sauf en mode sans écran (plus bas).
-- Un badge « MCP » dans la barre d'outils indique si l'éditeur est relié au serveur.
+- Un état « MCP » dans le panneau Co-pilote IA (avec **Agent MCP** choisi) indique si l'éditeur est relié au serveur.
 - Les outils, les consignes et la boucle du chat sont définis dans `src/ai/`, partagé avec l'éditeur : le serveur se lance depuis le dépôt complet, pas depuis le seul dossier `mcp/`.
 
 ## Chat intégré
@@ -127,7 +127,7 @@ un nom de domaine ou depuis une autre machine, régler ces variables dans un fic
 
 | Variable | Exemple | Rôle |
 |---|---|---|
-| `CHAT_RELAY` | `off` | `off` coupe les fournisseurs réglés dans la fenêtre Options : le serveur ne propose plus que ses propres modèles et n'appelle jamais une adresse envoyée par une page |
+| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` marche encore |
 | `BPMN_EDITOR_ORIGINS` | `https://bpmn.example.com` | adresses des pages de l'éditeur, avec `http://` ou `https://`, séparées par des virgules. Le WebSocket et le chat n'acceptent qu'elles |
 | `MCP_ALLOWED_HOSTS` | `bpmn.example.com` | noms d'hôte qu'utilisent les clients MCP |
 | `BPMN_BIND` | `0.0.0.0` | interface où le site écoute (`127.0.0.1` par défaut). Utile seulement si le proxy tourne sur une autre machine |
@@ -165,6 +165,20 @@ Le serveur parle aussi MCP par stdio, pour les clients qui le lancent eux-mêmes
 `node mcp/server.js --stdio` (ou `MCP_TRANSPORT=stdio`). Il ouvre quand même son port HTTP pour les
 onglets de l'éditeur, et son journal part sur la sortie d'erreur. Les contrôles des annuaires utilisent ce mode.
 
+## Relais local de la version en ligne
+
+`relay.js` est un serveur réduit pour l'éditeur en ligne (https://bpmn.leylines.fr), qui n'a pas de
+serveur à lui. L'agent le lance et lui parle par stdio. Il n'ouvre que le WebSocket `/bridge` (et
+`/healthz`) sur `127.0.0.1:3333`, n'accepte que l'éditeur en ligne comme `Origin` et que des noms d'hôte
+locaux, et relaie les mêmes outils et prompts que `server.js` (partagés dans `mcp-server.js`). Ni chat,
+ni diagrammes enregistrés, ni dossier d'exports, ni mode sans écran : il n'écrit rien sur le disque.
+
+`npm run build:relay` à la racine le réunit en un seul fichier, `relay/dist/bpmn-pilot-mcp.mjs`, publié
+sur npm sous le nom `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp`). `npm run pack:mcpb` construit aussi
+l'extension Claude Desktop `relay/dist/bpmn-pilot.mcpb`, jointe à chaque release. La page s'y relie une
+fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'essayer avec
+`npm run dev:online`, lancez-le avec `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
+
 ## Outils
 
 | Outil | Rôle |
@@ -172,16 +186,16 @@ onglets de l'éditeur, et son journal part sur la sortie d'erreur. Les contrôle
 | `get_shapes` | liste les formes et les connexions du diagramme (id, type, nom, position, liens) |
 | `get_diagram_xml` | renvoie le diagramme en BPMN 2.0 XML |
 | `get_diagram_image` | renvoie une image PNG du diagramme, tel qu'il est dessiné, pour que le modèle vérifie la mise en page ou la montre (avec les fournisseurs compatibles OpenAI, Mistral compris, le co-pilote intégré ne peut pas la recevoir) |
-| `export_diagram` | produit un fichier comme le menu Exporter : le diagramme (`bpmn`, `svg`, `png`, `pdf`) ou l'un de ses documents (décisions `dmn`, formulaires des tâches `forms` en fichier .form ou en .zip, BPMN `camunda8` et `camunda7`, rapport de processus `report-pdf`, `report-md`, `report-docx`, fiches de procédure `sheets-pdf`, `sheets-md`, `sheets-docx`, page de documentation `doc-html`, récits utilisateur `stories-md`, matrice RACI `raci-xlsx`). Seul le fichier chiffré en reste exclu : un mot de passe n'a rien à faire chez un agent. Le fichier est déposé dans `EXPORTS_DIR`, sans jamais en remplacer un autre, et l'éditeur affiche un bouton Télécharger : rien ne se télécharge sans clic de l'utilisateur. Avec `returnFile`, le fichier est aussi renvoyé au client (PNG en image, BPMN, SVG, DMN, .form, Markdown et HTML en texte, PDF, Word et Excel en ressource intégrée, 10 Mo au plus). Un export du diagramme liste aussi les éléments encore sans flux de séquence, sans le bloquer |
+| `export_diagram` | produit un fichier comme le menu Exporter : le diagramme (`bpmn`, `svg`, `png`, `pdf`) ou l'un de ses documents (décisions `dmn`, formulaires des tâches `forms` en fichier .form ou en .zip, BPMN `camunda8` et `camunda7`, rapport de processus `report-pdf`, `report-md`, `report-docx`, fiches de procédure `sheets-pdf`, `sheets-md`, `sheets-docx`, page de documentation `doc-html`, récits utilisateur `stories-md`, matrice RACI `raci-xlsx`). Seul le fichier chiffré en reste exclu : un mot de passe n'a rien à faire chez un agent. Le fichier est déposé dans `EXPORTS_DIR`, sans jamais en remplacer un autre, et l'éditeur affiche un bouton Télécharger : rien ne se télécharge sans clic de l'utilisateur. Avec `returnFile`, le fichier est aussi renvoyé au client (PNG en image, BPMN, SVG, DMN, .form, Markdown et HTML en texte, PDF, Word et Excel en ressource intégrée, 10 Mo au plus). Un export du diagramme liste aussi les éléments encore sans flux de séquence, sans le bloquer. `language` (`en` ou `fr`) choisit la langue d'un document ; sans lui, celle de l'éditeur, ou celle des libellés du diagramme quand aucun onglet n'est ouvert. Un export Camunda liste les minuteries encore sans valeur |
 | `set_diagram_xml` | remplace tout le diagramme. Un XML illisible ou sans partie graphique est refusé et le diagramme reste inchangé |
 | `import_mermaid` | remplace tout le diagramme par un flowchart Mermaid converti en BPMN et rangé automatiquement : tâches, décisions, événements, activités d'appel, données, notes, libellés des liens en conditions, sous-graphes en couloirs (ou en sous-processus dépliés avec `subgraphs: "subprocesses"`). Rend les nombres d'éléments et les avertissements, ligne par ligne. Les autres diagrammes Mermaid sont refusés et le diagramme reste inchangé |
 | `get_diagram_mermaid` | rend le diagramme en flowchart Mermaid, pour un README ou un wiki |
 | `add_shapes` | ajoute des formes, à la suite d'un élément (`after`, placement et connexion automatiques), à une position, ou à droite du diagramme. Ajoute aussi des pools (`Participant`) et leurs lanes (`Lane`), et place une forme dans une lane avec `parent`. Avec `attachTo`, ajoute un événement de bordure (minuteur, erreur…) sur une tâche. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
 | `connect_shapes` | relie deux formes. Le type de connexion suit les règles BPMN de bpmn-js. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
-| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
+| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, la valeur d'une minuterie (ISO 8601 : P5D, PT4H, R3/PT1H ou une date), son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
 | `style_elements` | règle le fond, le contour, la couleur du texte et la police (gras, italique, souligné, taille, famille) d'éléments |
 | `remove_elements` | supprime des formes ou des connexions |
-| `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. Son ancien nom, `auto_layout`, fonctionne toujours |
+| `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. |
 | `move_elements` | place des formes à un centre donné, ou les décale, sans toucher au reste ; les connexions suivent |
 | `duplicate_elements` | copie des formes avec les connexions entre elles, sous les originaux ou décalées |
 | `undo`, `redo` | reculent ou avancent dans l'historique de l'éditeur, comme Ctrl+Z et Ctrl+Y : un appel d'outil ou un geste par pas |
@@ -308,7 +322,7 @@ Elles peuvent aussi être placées dans `mcp/.env`.
 | `MISTRAL_BASE_URL` | `https://api.mistral.ai/v1` | adresse de l'API Mistral. `https://api.eu.mistral.ai/v1` garde le traitement dans l'Union européenne |
 | `MISTRAL_REASONING_EFFORT` | aucune | envoyée telle quelle en `reasoning_effort` (`low`, `medium`, `high`…). Sans elle, chaque modèle garde son réglage par défaut |
 | `CHAT_MODEL` | le premier de la liste | modèle choisi par défaut dans le menu : `anthropic:claude-sonnet-5-5`, `openai:qwen3:14b`, ou l'identifiant seul |
-| `CHAT_RELAY` | `on` | `off` coupe les fournisseurs réglés dans la fenêtre Options : le serveur ne propose plus que ses propres modèles (ci-dessus) et n'appelle jamais une adresse envoyée par une page |
+| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` marche encore |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` dans l'image docker) | dossier des diagrammes enregistrés sur le serveur |
 | `VITE_MCP_BRIDGE_URL` (côté éditeur) | `ws://127.0.0.1:3333/bridge` en développement, `/bridge` dans le compose | adresse du pont. Une adresse relative vise le site lui-même |
 
@@ -328,6 +342,9 @@ des vrais onglets (`mcp/renderer.js`, `mcp/bridge.js`).
 - Après chaque appel qui modifie le diagramme, son XML est enregistré dans Mes diagrammes (un fichier
   par série, `Agent AAAA-MM-JJ HHhMM`) et les onglets ouverts affichent un bandeau avec un bouton
   **Ouvrir**. L'ouvrir ferme l'onglet invisible, et les appels suivants vont à cet onglet.
+- Quand un nouvel onglet invisible s'ouvre après une fermeture pour inactivité, il recharge le
+  diagramme de la série et continue d'enregistrer dans le même fichier. La série prend fin quand un
+  utilisateur ouvre son diagramme ou supprime son fichier.
 - `GET /healthz/headless` dit si le serveur joint le navigateur.
 
 ## Limites du prototype

@@ -1,0 +1,62 @@
+# Recopie l'aide de l'éditeur (aide.html, help.html) dans le wiki GitHub du dépôt, à chaque
+# release publiée : une page par section, une barre latérale par langue, une page d'accueil
+# bilingue (scripts/help-wiki.mjs). Les captures pointent vers le tag de la release, donc le
+# wiki montre celles de la version décrite.
+#
+# Le wiki est régénéré en entier : Home, _Sidebar, fr/ et en/ sont remplacés, une page modifiée
+# à la main dans ces dossiers est écrasée. On corrige l'aide dans le dépôt, pas dans le wiki.
+#
+# Prérequis : Settings > General > Features > Wikis coché, et une première page créée à la main
+# (GitHub ne crée le dépôt du wiki qu'à ce moment-là). Le jeton du workflow suffit pour pousser.
+
+name: Wiki
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag (ou branche) dont l'aide est recopiée
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # pousser dans le dépôt du wiki
+    env:
+      REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Pages du wiki
+        run: node scripts/help-wiki.mjs --out "$RUNNER_TEMP/wiki-out" --ref "$REF" --repo "$GITHUB_REPOSITORY"
+      - name: Publier dans le wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki" || {
+            echo "::error::Wiki introuvable. Cochez Wikis dans Settings > General, créez une première page, puis relancez."
+            exit 1
+          }
+          cd "$RUNNER_TEMP/wiki"
+          rm -rf fr en Home.md _Sidebar.md
+          cp -R "$RUNNER_TEMP/wiki-out/." .
+          git add -A
+          if git diff --cached --quiet; then echo "Wiki déjà à jour."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Help ${REF}"
+          git push origin HEAD

@@ -8,6 +8,7 @@
 
 import { T, num } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { importMermaid, mermaidToDiagram } from './mermaid-import.js'
 import { bpmnToMermaid } from './mermaid-export.js'
 
@@ -144,6 +145,7 @@ export function setupMermaidDialog({ openButton, onCreate }) {
     const r = await mermaidToDiagram(text.value, { name, subgraphs: mode(), T })
     const failure = r.errors.length ? r.errors.join(' ') : await onCreate(r.xml, name, r)
     create.disabled = false
+    if (failure === REPLACE_CANCELLED) return
     if (failure) {
       error.textContent = T('Creation failed: ', 'Création impossible : ') + failure
     } else {

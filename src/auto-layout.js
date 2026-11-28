@@ -1,11 +1,12 @@
 // Mise en page automatique du diagramme ouvert, partagée par le bouton
-// « Ranger » et l'outil MCP layout_diagram (ancien nom : auto_layout).
+// « Ranger » et l'outil MCP layout_diagram.
 
 import { layoutProcess } from 'bpmn-auto-layout'
 import { fitView } from './fit-view.js'
 import { separateMessageFlows } from './separate-flows.js'
 import { reloadWithCopy } from './history.js'
 import { fontOf } from './label-style.js'
+import { tidyRoutes } from './tidy-routes.js'
 
 // bpmn-auto-layout se repère avec les listes incoming/outgoing des éléments,
 // or un fichier BPMN valide venu d'un autre outil peut ne pas les contenir.
@@ -98,7 +99,12 @@ async function layoutAndReload(modeler) {
   const colors = readColors(modeler)
   const { xml } = await modeler.saveXML({ format: true })
   const { xml: laid, warnings } = await layoutProcess(xml)
-  await modeler.importXML(laid)
+  // Boucles de retour et libellés de passerelle dégagés, sur le DI, avant le rechargement.
+  const moddle = modeler.get('moddle')
+  const { rootElement } = await moddle.fromXML(laid, 'bpmn:Definitions')
+  tidyRoutes(rootElement)
+  const { xml: tidied } = await moddle.toXML(rootElement, { format: true })
+  await modeler.importXML(tidied)
   restoreColors(modeler, colors)
   separateMessageFlows(modeler)
   fitView(modeler.get('canvas'))

@@ -105,6 +105,19 @@ export class HeadlessRenderer {
     }
   }
 
+  // Au démarrage du serveur : ferme les onglets invisibles laissés par une session précédente
+  // (serveur redémarré, navigateur resté allumé). Renvoie leur nombre.
+  async closeStale() {
+    const base = await devtoolsBase(this.cdpUrl)
+    const res = await this.fetch(`${base}/json/list`, { signal: AbortSignal.timeout(5_000) })
+    if (!res.ok) return 0
+    const pages = (await res.json()).filter((p) => p.type === 'page' && /[?&]headless=/.test(p.url || '') && p.id !== this.target?.id)
+    for (const page of pages) {
+      await this.fetch(`${base}/json/close/${encodeURIComponent(page.id)}`, { signal: AbortSignal.timeout(5_000) })
+    }
+    return pages.length
+  }
+
   // Le navigateur répond-il ? Pour /healthz et le message d'erreur.
   async reachable() {
     try {

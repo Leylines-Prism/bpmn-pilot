@@ -5,6 +5,7 @@
 // passent par l'API de modélisation de bpmn-js : elles s'affichent en direct
 // et s'annulent avec Ctrl+Z comme une retouche à la main.
 
+import { ACTIVE_AI_EVENT, agentRefusal, getActiveAi } from './active-ai.js'
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { isBranchFlow } from './probability-panel.js'
 import { isConditionalFlow } from './rules-panel.js'
@@ -29,7 +30,9 @@ import { fitView } from './fit-view.js'
 import { mermaidToDiagram } from './mermaid-import.js'
 import { bpmnToMermaid } from './mermaid-export.js'
 import { T } from './i18n/lang.js'
-import { FONTS, applyFont, applyTextColor, fontOf, hasText, resetText, textColorOf } from './label-style.js'
+import { isTimerDefinition, timerKind, timerOf } from './timer-definition.js'
+import { hasTaskIcon } from './task-icon-label.js'
+import { FONTS, applyFont, applyTextColor, fillOf, fontOf, hasText, luminance, resetText, textColorOf } from './label-style.js'
 import { miningTools } from './mining/mining-tools.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
@@ -55,11 +58,18 @@ export function connectMcpBridge(modeler, url, options = {}) {
   try {
     servedByDocker = new URL(url, location.href).host === location.host
   } catch {}
-  const tools = createTools(modeler, options)
-  const badge = createBadge()
+  // options.tools : outils déjà créés pour ce modeler (version en ligne, partagés avec le chat
+  // intégré). Les créer deux fois enregistrerait deux fois leurs commandes.
+  const tools = options.tools || createTools(modeler, options)
+  // options.badge : bouton déjà posé (version en ligne). options.local : relais lancé par
+  // l'agent sur l'ordinateur (version en ligne), pour les infobulles.
+  if (options.local) localRelay = true
+  const badge = options.badge || createBadge()
   const state = { tabId: null, badge }
   let retryDelay = RETRY_MIN_MS
   let ws = null
+  let stopped = false
+  let retryTimer = null
   let mcpClient = null
   // Le nom d'un agent ne reste sur le badge que tant qu'il est actif : on le revoit chaque minute.
   setInterval(() => {
@@ -73,7 +83,7 @@ export function connectMcpBridge(modeler, url, options = {}) {
     ws.addEventListener('open', () => {
       retryDelay = RETRY_MIN_MS
       setBadge(badge, 'connected', mcpClient)
-      send({ type: 'hello', title: document.title, ...(options.headlessKey ? { headless: options.headlessKey } : {}) })
+      send({ type: 'hello', title: document.title, ai: getActiveAi(), ...(options.headlessKey ? { headless: options.headlessKey } : {}) })
     })
 
     ws.addEventListener('message', async (event) => {
@@ -100,6 +110,8 @@ export function connectMcpBridge(modeler, url, options = {}) {
       if (msg.type !== 'call') return
       const tool = Object.hasOwn(tools, msg.tool) ? tools[msg.tool] : null
       try {
+        // Appel d'un agent MCP alors que le Co-pilote est l'IA active (src/active-ai.js).
+        if (msg.from === 'mcp' && getActiveAi() !== 'agent') throw new Error(agentRefusal())
         if (!tool) throw new Error(`Unknown tool: ${msg.tool}`)
         const data = await tool(msg.args || {})
         send({ type: 'result', id: msg.id, ok: true, data })
@@ -109,10 +121,13 @@ export function connectMcpBridge(modeler, url, options = {}) {
       }
     })
 
-    ws.addEventListener('close', () => {
+    ws.addEventListener('close', (event) => {
       state.tabId = null
+      if (stopped) return
       setBadge(badge, 'disconnected')
-      setTimeout(connect, retryDelay)
+      // 4003 : onglet invisible d'une session précédente du serveur, il ne doit plus se relier.
+      if (event.code === 4003) return
+      retryTimer = setTimeout(connect, retryDelay)
       retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS)
     })
   }
@@ -123,9 +138,18 @@ export function connectMcpBridge(modeler, url, options = {}) {
   // L'utilisateur a ouvert ici le diagramme dessiné sans éditeur : le serveur ferme l'onglet
   // invisible et les appels suivants de l'agent arrivent dans cet onglet.
   state.takeHeadless = (id) => send({ type: 'headless-take', id })
+  // Coupe la connexion et les nouvelles tentatives (version en ligne, agent local désactivé).
+  state.stop = () => {
+    stopped = true
+    clearTimeout(retryTimer)
+    ws?.close()
+    setBadge(badge, 'off')
+  }
 
   // Le serveur pilote l'onglet utilisé le plus récemment.
-  const markActive = () => send({ type: 'active' })
+  const markActive = () => send({ type: 'active', ai: getActiveAi() })
+  // Le serveur sait quelle IA l'onglet laisse agir (mode sans écran : l'agent va ailleurs).
+  window.addEventListener(ACTIVE_AI_EVENT, () => send({ type: 'active', ai: getActiveAi() }))
   window.addEventListener('focus', markActive)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') markActive()
@@ -137,7 +161,7 @@ export function connectMcpBridge(modeler, url, options = {}) {
 
 // ── Indicateur dans la barre d'outils ──────────────────────────────────────
 
-function createBadge() {
+export function createBadge() {
   const badge = document.createElement('button')
   badge.type = 'button'
   badge.id = 'mcp-status'
@@ -165,16 +189,19 @@ const CLIENT_NAMES = {
   'codex-mcp-client': 'Codex',
   'Zed': 'Zed',
 }
+export { setBadge }
 export const clientLabel = (name) => CLIENT_NAMES[name] || (name.length > 24 ? name.slice(0, 23) + '…' : name)
 
 const ACTIVE_MS = 15 * 60_000
 let servedByDocker = false
+let localRelay = false
 
 function setBadge(badge, state, client = null) {
   const states = {
     connecting: [T('MCP: connecting…', 'MCP : connexion…'), '#888'],
     connected: [T('MCP: ready', 'MCP : prêt'), '#4ade80'],
     disconnected: [T('MCP: offline', 'MCP : hors ligne'), '#888'],
+    off: ['MCP', '#888'],
   }
   const [text, color] = states[state]
   const known = state === 'connected' && client?.name
@@ -184,9 +211,16 @@ function setBadge(badge, state, client = null) {
   const active = known && Date.now() - activeAt < ACTIVE_MS
   badge.textContent = active ? T('MCP: ', 'MCP : ') + clientLabel(client.name) : text
   badge.dataset.state = state
+  badge.dataset.client = known ? clientLabel(client.name) : ''
   badge.style.color = color
+  if (state === 'off') {
+    badge.title = T('Connect an AI agent installed on this computer (MCP). Click for the steps.', 'Connecter un agent IA installé sur cet ordinateur (MCP). Cliquez pour les étapes.')
+    return
+  }
   if (state !== 'connected') {
-    badge.title = servedByDocker
+    badge.title = localRelay
+      ? T('Local relay unreachable: start your agent, it starts the relay. Click for the steps.', 'Relais local non joignable : lancez votre agent, il démarre le relais. Cliquez pour les étapes.')
+      : servedByDocker
       ? T('MCP server unreachable. Check that the mcp container is running (docker compose ps) and read its log (docker compose logs mcp).',
           'Serveur MCP non joignable. Vérifiez que le conteneur mcp tourne (docker compose ps) et lisez son journal (docker compose logs mcp).')
       : T('MCP server unreachable. Start it with: cd mcp && npm start', 'Serveur MCP non joignable. Lancez-le avec : cd mcp && npm start')
@@ -280,12 +314,36 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     return Object.fromEntries(IDENTITY_FIELDS.map((k) => [k, holder?.get?.(`bpmnpilot:${k}`)]).filter(([, v]) => v))
   }
 
+  function contrast(a, b) {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+    return (x + 0.05) / (y + 0.05)
+  }
+  function readability(element, spec) {
+    const notes = []
+    const di = element.di
+    const stroke = di?.get?.('color:border-color') || di?.get?.('bioc:stroke') || '#000000'
+    const fill = fillOf(element)
+    // Libellé dans la forme (activités, pools) : sur son fond. Libellé à côté : sur le canevas.
+    const background = element.label ? '#FFFFFF' : fill
+    if (spec.textColor === undefined && hasText(element) && !textColorOf(element) && contrast(stroke, background) < 4.5) {
+      applyTextColor(commandStack, [element], 'auto')
+      notes.push(`Text set to ${textColorOf(element)}: the stroke ${stroke} is hard to read on ${background}. Pass textColor to choose another.`)
+    }
+    if (hasTaskIcon(element) && contrast(stroke, fill) < 3) {
+      notes.push(`The task icon is drawn with the stroke: ${stroke} on the fill ${fill} is hard to see. Use a lighter fill or a darker stroke.`)
+    }
+    return notes
+  }
+
   function describe(element) {
     const bo = getBusinessObject(element)
     const out = { id: element.id, type: element.type }
     if (bo.name) out.name = bo.name
     const eventDef = bo.eventDefinitions?.[0]
     if (eventDef) out.eventDefinition = eventDef.$type
+    const timer = timerOf(eventDef)
+    if (timer) out.timer = timer.value
+    else if (isTimerDefinition(eventDef)) out.timer = null
     if (element.host) out.attachedTo = element.host.id
     if (bo.cancelActivity === false || bo.isInterrupting === false) out.interrupting = false
     const marker = markerOf(bo)
@@ -531,9 +589,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
 
     // Produit le fichier comme le menu Exporter. Rien ne se télécharge sans clic de l'utilisateur.
     // Un export du diagramme qui laisse des éléments sans flux réussit, avec un avertissement pour l'agent.
-    async export_diagram({ format, name, returnFile }) {
+    async export_diagram({ format, name, returnFile, language }) {
       if (!exportDiagram) throw new Error('Exporting is not available in this editor.')
-      const result = await exportDiagram({ format, name, returnFile })
+      const result = await exportDiagram({ format, name, returnFile, language })
       if (!DIAGRAM_FORMATS.includes(format)) return result
       const notice = unconnectedNotice(modeler.getDefinitions(), { exporting: true })
       return notice.unconnected && result && typeof result === 'object' ? { ...result, ...notice } : result
@@ -711,6 +769,16 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
               documentation: text ? [bpmnFactory.create('bpmn:Documentation', { text })] : [],
             })
           }
+          if (spec.timer !== undefined) {
+            const definition = getBusinessObject(element).eventDefinitions?.find(isTimerDefinition)
+            if (!definition) throw new Error(`timer applies only to a timer event (eventDefinition TimerEventDefinition): ${spec.id}`)
+            const value = (spec.timer || '').trim()
+            const kind = value ? timerKind(value) : null
+            if (value && !kind) throw new Error(`timer must be ISO 8601: a duration such as P5D or PT4H, a cycle such as R3/PT1H, or a date such as 2026-12-24T09:00:00Z. Got "${value}" on ${spec.id}`)
+            const props = { timeDuration: undefined, timeCycle: undefined, timeDate: undefined }
+            if (kind) props[kind] = bpmnFactory.create('bpmn:FormalExpression', { body: value })
+            modeling.updateModdleProperties(element, definition, props)
+          }
           if (spec.probability !== undefined) {
             if (!isBranchFlow(element)) throw new Error(`probability applies only to a sequence flow leaving an exclusive, inclusive, complex or event-based gateway: ${spec.id}`)
             const bo = getBusinessObject(element)
@@ -746,6 +814,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     },
 
     // Mêmes commandes que les groupes Forme et Texte du panneau : Ctrl+Z les annule avec le reste.
+    // Lisibilité après un changement de couleur. Sans couleur de texte réglée, bpmn-js écrit le
+    // texte avec la couleur du contour : peu lisible sur le fond, il passe en noir ou blanc.
+    // Les icônes des tâches sont dessinées avec le contour : on le signale, sans le changer.
     style_elements({ elements }) {
       return atomic(() => {
         const styled = []
@@ -770,7 +841,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
           if (Object.keys(font).length) applyFont(commandStack, [element], font)
           // Après le fond : « auto » choisit le noir ou le blanc d'après le nouveau fond.
           if (spec.textColor !== undefined) applyTextColor(commandStack, [element], spec.textColor === 'auto' ? 'auto' : hexColor(spec.textColor))
-          styled.push({ id: element.id, style: styleOf(element) || {} })
+          const notes = Object.keys(colors).length ? readability(element, spec) : []
+          styled.push({ id: element.id, style: styleOf(element) || {}, ...(notes.length ? { notes } : {}) })
         }
         return { styled }
       })
@@ -789,11 +861,6 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
         shapes: elements.filter((e) => !e.waypoints).length,
         connections: elements.filter((e) => e.waypoints).length,
       }
-    },
-
-    // Ancien nom, gardé pour les agents MCP réglés avant le renommage.
-    auto_layout(args) {
-      return tools.layout_diagram(args)
     },
 
     // Place ou décale des formes précises : centre visé (x, y) ou décalage (dx, dy).
@@ -1013,9 +1080,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       }
     },
 
-    async get_process_report({ simulate } = {}) {
+    async get_process_report({ simulate, language } = {}) {
       if (!processReport) throw new Error('The process report is not available in this editor.')
-      return processReport({ simulate: !!simulate })
+      return processReport({ simulate: !!simulate, language })
     },
 
     // Analyse du processus, enregistrée dans le .bpmn pour le rapport (src/copilot-analysis.js).

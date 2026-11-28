@@ -24,6 +24,7 @@ import { addDialogClose } from './dialog-close.js'
 import { setChatModel } from './copilot-analysis.js'
 import { MIC_ICON, setupVoiceInput, voiceSupported } from './voice-input.js'
 import { renderMarkdownInto } from './ai/markdown.js'
+import { ACTIVE_AI_EVENT, getActiveAi, setActiveAi } from './active-ai.js'
 
 const TOOL_LABELS = {
   get_shapes: T('reading the diagram', 'lecture du diagramme'),
@@ -41,7 +42,6 @@ const TOOL_LABELS = {
   style_elements: T('colors and text', 'couleurs et texte'),
   remove_elements: T('removal', 'suppression'),
   layout_diagram: T('layout', 'mise en page'),
-  auto_layout: T('layout', 'mise en page'),
   move_elements: T('moving shapes', 'déplacement de formes'),
   duplicate_elements: T('copying shapes', 'copie de formes'),
   undo: T('undo', 'annulation'),
@@ -158,6 +158,12 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   panel.id = 'chat-panel'
   panel.innerHTML = `
     <header><span class="chat-title-icon" data-icon="assistant" aria-hidden="true"></span><span class="chat-title"><span class="chat-title-name">${T('AI co-pilot', 'Co-pilote IA')}</span><span class="chat-title-model" hidden></span></span><button class="btn" type="button" id="chat-settings" title="${T('Providers, API keys and models', 'Fournisseurs, clés API et modèles')}">Options</button><button class="btn" type="button" id="chat-reset" title="${T('Start a new conversation; the diagram is kept', 'Commencer une nouvelle discussion ; le diagramme est conservé')}">${T('New chat', 'Nouvelle discussion')}</button></header>
+    <div class="ai-source" role="radiogroup" aria-label="${T('Source of the co-pilot', 'Source du co-pilote')}"><span class="ai-source-label">${T('Works with', 'Fonctionne avec')}</span><button type="button" class="btn" role="radio" data-ai="copilot" data-icon="lock" title="${T('An AI model called with your API key (or the server models): you write in this panel', 'Un modèle d\'IA appelé avec votre clé API (ou les modèles du serveur) : vous écrivez dans ce panneau')}">${T('API key', 'Clé API')}</button><button type="button" class="btn" role="radio" data-ai="agent" data-icon="plug" title="${T('Your own AI agent, connected through MCP: you talk to it in its own window', 'Votre propre agent IA, relié par MCP : vous lui parlez dans sa propre fenêtre')}">${T('MCP agent', 'Agent MCP')}</button></div>
+    <div id="chat-mcp-view" hidden>
+      <p>${T('Your own AI agent (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…) works on this diagram through MCP, with its own subscription and context. Talk to it in its own window: it calls the editor, this panel sends it nothing.', "Votre propre agent IA (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…) travaille sur ce diagramme par MCP, avec son abonnement et son contexte. Parlez-lui dans sa propre fenêtre : c'est lui qui appelle l'éditeur, ce panneau ne lui envoie rien.")}</p>
+      <div id="chat-mcp-slot"></div>
+      <p class="hint">${T('Click the MCP status above for the setup steps. Web assistants (claude.ai, ChatGPT, Le Chat in a browser tab) cannot connect: use their desktop app.', "Cliquez sur l'état MCP ci-dessus pour les étapes de connexion. Les assistants web (claude.ai, ChatGPT, Le Chat dans un onglet) ne peuvent pas se connecter : prenez leur application de bureau.")}</p>
+    </div>
     <div id="chat-log" aria-live="polite"></div>
     <div id="chat-attachments" hidden></div>
     <div id="chat-destination" hidden></div>
@@ -244,6 +250,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   let checked = false
   let settings = loadSettings()
   let serverModels = [] // { id, label, provider, providerLabel }, envoyés par le serveur
+  // Clés API du navigateur acceptées par le serveur (false si le compose fournit les siennes).
+  let browserKeys = true
   let models = [] // modèles du fournisseur actif : serverModels ou ceux de la fenêtre Options
   let currentId = '' // modèle du co-pilote, choisi dans la fenêtre Options
   // Discussion en cours : sur le serveur ({ id }) ou dans la page ({ messages }).
@@ -308,16 +316,31 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   // fournisseur testé. Sans choix, ceux du serveur s'il en a. Le modèle du co-pilote
   // se choisit dans Options ; le panneau l'affiche.
   function fillModels() {
-    const useServer = settings.active === 'server' || (!settings.active && serverModels.length > 0)
+    const useServer = !browserKeys || settings.active === 'server' || (!settings.active && serverModels.length > 0)
     models = useServer ? serverModels.map((m) => ({ ...m, source: 'server' })) : userModels(settings)
     const has = (id) => id && models.some((m) => m.id === id)
     currentId = has(settings.defaultModel) ? settings.defaultModel : has(serverDefault) ? serverDefault : models[0]?.id || ''
     const model = currentModel()
+    if (getActiveAi() === 'agent') {
+      // Source MCP : le bouton affiche l'agent relié, ou « MCP » tant qu'aucun ne l'est.
+      const badge = document.getElementById('mcp-status')
+      const client = badge?.dataset.state === 'connected' ? badge.dataset.client : ''
+      toggleModel.textContent = client ? `MCP · ${client}` : 'MCP'
+      toggleModel.hidden = false
+      toggle.classList.add('has-model')
+      toggle.classList.toggle('mcp-live', badge?.dataset.state === 'connected')
+      titleModel.textContent = toggleModel.textContent
+      titleModel.hidden = false
+      document.documentElement.classList.remove('copilot-ready')
+      return
+    }
+    toggle.classList.remove('mcp-live')
     toggleModel.textContent = model ? model.label : ''
     toggleModel.hidden = !model
     toggle.classList.toggle('has-model', !!model)
     // Entrées du menu Expert qui passent par le Co-pilote (.copilot-only) : grisées sans modèle.
-    document.documentElement.classList.toggle('copilot-ready', !!model)
+    // Coupées aussi quand l'agent MCP est l'IA active (src/active-ai.js).
+    document.documentElement.classList.toggle('copilot-ready', !!model && getActiveAi() === 'copilot')
     // L'icône d'aide à côté de chacune dit pourquoi (index.html, .copilot-help).
     const simulating = document.getElementById('expert-menu')?.classList.contains('simulating')
     for (const entry of document.querySelectorAll('.copilot-only')) entry.disabled = !model || !!simulating
@@ -402,6 +425,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       const status = await res.json()
       serverModels = Array.isArray(status.models) ? status.models : []
       serverDefault = status.model
+      browserKeys = status.relay !== false
       fillModels()
       announce()
     } catch {
@@ -420,6 +444,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         if (checked) return
         serverModels = Array.isArray(status.models) ? status.models : []
         serverDefault = status.model
+        browserKeys = status.relay !== false
       } catch { return }
     }
     fillModels()
@@ -448,7 +473,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     }
   })
 
-  panel.querySelector('#chat-settings').addEventListener('click', () => options.open(settings, { server: serverModels }))
+  panel.querySelector('#chat-settings').addEventListener('click', () => options.open(settings, { server: serverModels, browserKeys }))
 
   panel.querySelector('#chat-reset').addEventListener('click', () => {
     controller?.abort()
@@ -697,6 +722,24 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   })
   if (micButton) panel.classList.add('has-mic')
 
+  // Source du co-pilote : clé API (discussion dans ce panneau) ou agent MCP (vue d'état).
+  const mcpView = panel.querySelector('#chat-mcp-view')
+  const syncActiveAi = () => {
+    const agent = getActiveAi() === 'agent'
+    mcpView.hidden = !agent
+    panel.classList.toggle('mcp-source', agent)
+    fillModels()
+  }
+  panel.querySelector('.ai-source').addEventListener('click', (e) => {
+    const value = e.target.closest('[data-ai]')?.dataset.ai
+    if (value) setActiveAi(value)
+  })
+  window.addEventListener(ACTIVE_AI_EVENT, syncActiveAi)
+  // Le bouton de la barre suit l'état de l'agent MCP (badge déplacé dans ce panneau).
+  new MutationObserver(() => { if (getActiveAi() === 'agent') fillModels() })
+    .observe(panel.querySelector('#chat-mcp-slot'), { subtree: true, childList: true, characterData: true, attributes: true })
+  syncActiveAi()
+
   form.addEventListener('submit', (e) => {
     e.preventDefault()
     if (controller) {
@@ -748,6 +791,10 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
 
   // rewind : relance de la dernière demande, qui remplace son échange dans l'historique.
   async function send(text, attachments = [], { rewind = false, critique = true } = {}) {
+    if (getActiveAi() !== 'copilot') {
+      add('notice', T('The co-pilot works with your MCP agent: pick "API key" at the top of this panel to write here.', "Le co-pilote fonctionne avec votre agent MCP : choisissez « Clé API » en haut de ce panneau pour écrire ici."))
+      return
+    }
     trackOnce('assistant-utilise')
     usage.messages++
     for (const type of new Set(attachments.map(fileType))) track('assistant-piece-jointe', { type })

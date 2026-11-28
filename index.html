@@ -78,9 +78,14 @@
       <button class="btn" id="btn-png" title="Bitmap image at 2× resolution, white background" data-icon="image" role="menuitem">PNG image</button>
       <button class="btn" id="btn-pdf" title="Vector PDF document" data-icon="pdf" role="menuitem">PDF document</button>
       <div class="menu-sep" role="separator"></div>
-      <button class="btn" id="btn-sheets-pdf" title="One page per activity, in the order of the flow, with its documentation" data-icon="pdf" role="menuitem">Procedure sheets (PDF)</button>
-      <button class="btn" id="btn-sheets-md" title="The same procedure sheets, as Markdown text" data-icon="code" role="menuitem">Procedure sheets (Markdown)</button>
-      <button class="btn" id="btn-sheets-docx" title="The same procedure sheets, as an editable Word document" data-icon="word" role="menuitem">Procedure sheets (Word)</button>
+      <div role="group" aria-labelledby="export-sheets-title">
+        <div class="menu-subtitle" id="export-sheets-title">Procedure sheets</div>
+        <div class="menu-formats">
+          <button class="btn" id="btn-sheets-pdf" title="Procedure sheets: one page per activity, in the order of the flow, with its documentation, as a PDF" data-icon="pdf" role="menuitem">PDF</button>
+          <button class="btn" id="btn-sheets-md" title="The same procedure sheets, as Markdown text" data-icon="code" role="menuitem">Markdown</button>
+          <button class="btn" id="btn-sheets-docx" title="The same procedure sheets, as an editable Word document" data-icon="word" role="menuitem">Word</button>
+        </div>
+      </div>
       <button class="btn" id="btn-doc-html" title="One self-contained web page: the diagram, and the sheet of each element on a click. Opens in any browser, without BPMN Pilot" data-icon="doc" role="menuitem">Documentation page (HTML)</button>
       <button class="btn" id="btn-raci-xlsx" title="Who performs, answers for, is consulted on and informed of each activity, as an Excel workbook" data-icon="table" role="menuitem">RACI matrix (Excel)</button>
       <button class="btn expert-only mod-user-stories-only" id="btn-stories-md" title="The user stories and acceptance criteria of each activity, in the order of the flow, as Markdown" data-icon="code" role="menuitem">User stories (Markdown)</button>
@@ -91,8 +96,6 @@
     </div>
     <button class="btn" id="btn-library" data-icon="library" title="Save, reopen, rename or delete diagrams (Ctrl+S saves)">My diagrams</button>
     <div class="sep"></div>
-    <button class="btn" id="btn-layout" data-icon="layout" title="Tidy up the layout">Tidy up</button>
-    <button class="btn" id="btn-present" data-icon="present" title="Presentation: the diagram alone, full screen">Presentation</button>
     <button class="btn" id="btn-expert" data-icon="expert" popovertarget="expert-menu" aria-haspopup="menu" title="Expert mode: token simulation and process report">Expert</button>
     <button type="button" class="expert-switch" id="expert-switch" role="switch" aria-checked="false" aria-label="Expert mode" title="Turn expert mode on"><span class="expert-switch-knob" aria-hidden="true"></span></button>
     <div id="expert-menu" class="menu" popover role="menu">
@@ -129,9 +132,11 @@
   <div id="main">
     <div id="canvas">
       <div id="canvas-tools">
-        <div id="history-buttons" role="group" aria-label="History and search">
+        <div id="history-buttons" role="group" aria-label="History">
           <button type="button" id="btn-undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
           <button type="button" id="btn-redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>
+        </div>
+        <div id="find-buttons" role="group" aria-label="Search and map">
           <button type="button" id="btn-search" data-icon="search" title="Search the labels and the documentation (Ctrl+F)" aria-label="Search"></button>
           <button type="button" id="btn-plan" data-icon="levels" title="Diagram map: subprocesses, sub-levels and decision tables" aria-label="Diagram map"></button>
         </div>
@@ -142,6 +147,11 @@
           <button type="button" id="btn-zoom-fit" data-zoom="fit" data-icon="zoom-fit" title="Fit the diagram to the screen" aria-label="Fit the diagram to the screen"></button>
         </div>
       </div>
+      <div id="canvas-actions">
+        <button type="button" class="btn" id="btn-present" data-icon="present" title="Presentation: the diagram alone, full screen">Presentation</button>
+        <button type="button" class="btn" id="btn-layout" data-icon="layout" title="Tidy up the layout">Tidy up</button>
+      </div>
+      <div id="canvas-corner"></div>
       <div id="credit">Powered by <a href="https://bpmn.io" target="_blank">bpmn.io</a></div>
     </div>
     <div id="properties-panel"></div>

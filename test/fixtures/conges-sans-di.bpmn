@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="x">
+  <collaboration id="C"><participant id="Pool" name="Gestion des congés" processRef="P"/></collaboration>
+  <process id="P">
+    <laneSet id="LS">
+      <lane id="L1" name="Salarié"><flowNodeRef>S</flowNodeRef><flowNodeRef>T1</flowNodeRef><flowNodeRef>M</flowNodeRef><flowNodeRef>T4</flowNodeRef></lane>
+      <lane id="L2" name="Manager"><flowNodeRef>T2</flowNodeRef><flowNodeRef>G</flowNodeRef><flowNodeRef>T3</flowNodeRef><flowNodeRef>E2</flowNodeRef><flowNodeRef>B</flowNodeRef><flowNodeRef>T6</flowNodeRef><flowNodeRef>E3</flowNodeRef></lane>
+      <lane id="L3" name="RH"><flowNodeRef>T5</flowNodeRef><flowNodeRef>E1</flowNodeRef></lane>
+    </laneSet>
+    <startEvent id="S" name="Besoin de congés"/>
+    <userTask id="T1" name="Saisir la demande de congés"/>
+    <exclusiveGateway id="M"/>
+    <userTask id="T2" name="Examiner la demande"/>
+    <exclusiveGateway id="G" name="Demande recevable ?"/>
+    <userTask id="T5" name="Enregistrer les congés dans le SIRH"/>
+    <endEvent id="E1" name="Congés enregistrés"/>
+    <sendTask id="T3" name="Informer le salarié du refus"/>
+    <endEvent id="E2" name="Demande refusée"/>
+    <userTask id="T4" name="Compléter la demande"/>
+    <boundaryEvent id="B" name="5 jours sans réponse" attachedToRef="T2" cancelActivity="false"><timerEventDefinition/></boundaryEvent>
+    <sendTask id="T6" name="Relancer le manager"/>
+    <endEvent id="E3" name="Manager relancé"/>
+    <sequenceFlow id="F1" sourceRef="S" targetRef="T1"/>
+    <sequenceFlow id="F2" sourceRef="T1" targetRef="M"/>
+    <sequenceFlow id="F3" sourceRef="M" targetRef="T2"/>
+    <sequenceFlow id="F4" sourceRef="T2" targetRef="G"/>
+    <sequenceFlow id="F5" name="Acceptée" sourceRef="G" targetRef="T5"/>
+    <sequenceFlow id="F6" sourceRef="T5" targetRef="E1"/>
+    <sequenceFlow id="F7" name="Refusée" sourceRef="G" targetRef="T3"/>
+    <sequenceFlow id="F8" sourceRef="T3" targetRef="E2"/>
+    <sequenceFlow id="F9" name="À compléter" sourceRef="G" targetRef="T4"/>
+    <sequenceFlow id="F10" sourceRef="T4" targetRef="M"/>
+    <sequenceFlow id="F11" sourceRef="B" targetRef="T6"/>
+    <sequenceFlow id="F12" sourceRef="T6" targetRef="E3"/>
+  </process>
+</definitions>

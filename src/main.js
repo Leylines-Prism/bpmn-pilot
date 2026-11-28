@@ -8,6 +8,7 @@ import { CreateAppendAnythingModule } from 'bpmn-js-create-append-anything'
 import BpmnColorPickerModule from 'bpmn-js-color-picker'
 import { COLORS, CustomColorModule } from './color-palette.js'
 import { LabelStyleModule } from './label-style.js'
+import { TaskIconLabelModule } from './task-icon-label.js'
 import { AppearancePanelModule } from './appearance-panel.js'
 import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
@@ -17,7 +18,7 @@ import lintConfig from './lint/lint-config.js'
 import { LintProcessBadgeModule } from './lint-process-badge.js'
 import { LintNavigatorModule } from './lint-navigator.js'
 import TranslateModule from './i18n/translate.js'
-import { lang, T } from './i18n/lang.js'
+import { detectLang, lang, T, withLang } from './i18n/lang.js'
 import { translatePanelTitles } from './i18n/panel-titles.js'
 import { setupPanelPopup } from './panel-popup.js'
 import { applyStaticTexts } from './i18n/static-texts.js'
@@ -29,6 +30,7 @@ import { setupExportDestination } from './export-destination.js'
 import { printDiagram } from './print-diagram.js'
 import { setupHistory } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
+import { setupTouchNavigation } from './touch-navigation.js'
 import { setupDiagramPlan } from './diagram-plan.js'
 
 import 'bpmn-js/dist/assets/bpmn-js.css'
@@ -80,6 +82,7 @@ import { fitView } from './fit-view.js'
 import { setupDeepLink } from './deep-link.js'
 import { setupDiagramLibrary } from './diagram-library.js'
 import { MAX_RETURNED_FILE_BYTES } from './ai/file-result.js'
+import { setupActiveAi, setActiveAi } from './active-ai.js'
 import { createHeadlessOffer } from './headless-offer.js'
 import { setupFeedback } from './feedback.js'
 import { setupAnalytics, track } from './analytics.js'
@@ -93,6 +96,7 @@ import { rowsToXlsx } from './sheet-io.js'
 import { setupGridDialog } from './grid-dialog.js'
 import { setupMermaidDialog, setupMermaidExport } from './mermaid-dialog.js'
 import { looksLikeMermaid } from './mermaid-import.js'
+import { confirmReplace, REPLACE_CANCELLED } from './replace-confirm.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -188,6 +192,7 @@ const modeler = new BpmnModeler({
     BpmnColorPickerModule,
     CustomColorModule,
     LabelStyleModule,
+    TaskIconLabelModule,
     AppearancePanelModule,
     NativeCopyPasteModule,
     LintModule,
@@ -214,6 +219,7 @@ setupHistory({
   redoButton: document.getElementById('btn-redo'),
 })
 setupZoomButtons(modeler, document.getElementById('zoom-buttons'))
+setupTouchNavigation(modeler)
 const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan') })
 
 // Onglet invisible du mode sans navigateur (version Docker) : le serveur l'ouvre avec ?headless=<clé>.
@@ -389,6 +395,7 @@ setupXmlDialog({
       mermaidDialog.openWith(xml, { message: T('Mermaid text recognized: check the preview, then create the diagram.', 'Texte Mermaid reconnu : vérifiez l\'aperçu, puis créez le diagramme.') })
       return
     }
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, null)
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'xml' } : { source: 'xml' })
     return failure
@@ -401,6 +408,7 @@ const tableDialog = setupTableDialog({
   openButton: document.getElementById('btn-import-table'),
   download: (content, name, ext, type) => download(content, `${name}.${ext}`, type),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the table', 'Diagramme créé depuis le tableau'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'tableau' } : { source: 'tableau' })
@@ -413,6 +421,7 @@ setupGridDialog({
   openButton: document.getElementById('btn-import-grid'),
   openTable: (rows) => tableDialog.openWith(rows),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the grid', 'Diagramme créé depuis la grille'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'grille' } : { source: 'grille' })
@@ -424,6 +433,7 @@ setupGridDialog({
 const mermaidDialog = setupMermaidDialog({
   openButton: document.getElementById('btn-import-mermaid'),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from Mermaid', 'Diagramme créé depuis Mermaid'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'mermaid' } : { source: 'mermaid' })
@@ -568,8 +578,9 @@ document.getElementById('btn-pdf').addEventListener('click', async (e) => {
 // l'IA produise exactement le fichier d'un export à la main.
 // Un fichier qui n'a rien à montrer (aucun RACI, aucun récit, aucune décision) lève une erreur
 // marquée notice : le bouton l'affiche telle quelle, l'outil la renvoie à l'agent.
-function nothingToExport(en, fr) {
-  return Object.assign(new Error(en), { notice: T(en, fr) })
+// agent : ce que l'agent doit appeler pour remplir le manque (son message à lui).
+function nothingToExport(en, fr, agent) {
+  return Object.assign(new Error(agent || en), { notice: T(en, fr) })
 }
 
 // Rapport de processus (menu Expert et outil get_process_report). Il reprend les comptes
@@ -581,7 +592,8 @@ async function processReport({ simulate = false } = {}) {
   const { checkDiagram } = await import('./diagram-checks.js')
   const checks = await checkDiagram(modeler).catch((err) => { console.warn('Quality checks for the report:', err); return null })
   const decisionReport = await decisions.report().catch((err) => { console.warn('Decisions for the report:', err); return null })
-  return buildReport(modeler, { name: baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport() })
+  // Sans nom de fichier (nouveau diagramme, onglet invisible) : pas de « diagramme.bpmn » dans le rapport.
+  return buildReport(modeler, { name: baseName() === DEFAULT_NAME ? '' : baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport() })
 }
 
 // Export Word : le texte de l'export Markdown, en styles Word, avec l'image du diagramme.
@@ -598,12 +610,12 @@ async function wordFile(markdown, report) {
 async function buildDocument(format) {
   if (format === 'dmn') {
     const xml = decisions.service.getXml()
-    if (!xml) throw nothingToExport('This diagram has no decision yet: create one from a business rule task.', 'Ce diagramme n\'a pas encore de décision : créez-en une depuis une tâche de règle métier.')
+    if (!xml) throw nothingToExport('This diagram has no decision yet: create one from a business rule task.', 'Ce diagramme n\'a pas encore de décision : créez-en une depuis une tâche de règle métier.', 'This diagram has no decision yet: add a BusinessRuleTask, then call set_decision_table with linkTo set to its id.')
     return { content: xml, name: baseName(), ext: 'dmn', type: 'application/xml' }
   }
   if (format === 'forms') {
     const file = await forms.exportFile()
-    if (!file) throw nothingToExport('This diagram has no form yet: create one from a user task or a start event (Expert > Task forms).', 'Ce diagramme n\'a pas encore de formulaire : créez-en un depuis une tâche utilisateur ou un événement de début (Expert > Formulaires des tâches).')
+    if (!file) throw nothingToExport('This diagram has no form yet: create one from a user task or a start event (Expert > Task forms).', 'Ce diagramme n\'a pas encore de formulaire : créez-en un depuis une tâche utilisateur ou un événement de début (Expert > Formulaires des tâches).', 'This diagram has no form yet: call set_task_form on a UserTask or a start event.')
     return file
   }
   if (!hasShapes(modeler)) throw nothingToExport('The diagram is empty: nothing to export.', 'Le diagramme est vide : rien à exporter.')
@@ -636,7 +648,8 @@ async function buildDocument(format) {
     const { storiesToMarkdown, activitiesWithStories } = await import('./user-stories.js')
     if (!activitiesWithStories(report).length) {
       throw nothingToExport('No activity has a user story or an acceptance criterion yet. Select an activity and fill in the User stories group of the Process panel, or ask the co-pilot (Expert > User stories by activity).',
-        'Aucune activité n\'a encore de récit utilisateur ni de critère d\'acceptation. Sélectionnez une activité et remplissez le groupe Récits utilisateur du panneau Processus, ou demandez au Co-pilote (Expert > Récits utilisateur par activité).')
+        'Aucune activité n\'a encore de récit utilisateur ni de critère d\'acceptation. Sélectionnez une activité et remplissez le groupe Récits utilisateur du panneau Processus, ou demandez au Co-pilote (Expert > Récits utilisateur par activité).',
+        'No activity has a user story or an acceptance criterion yet: set userStories and acceptanceCriteria on activities with update_elements, then export again.')
     }
     return { content: storiesToMarkdown(report), name: `${baseName()} - ${T('user stories', 'récits utilisateur')}`, ext: 'md', type: 'text/markdown' }
   }
@@ -644,7 +657,8 @@ async function buildDocument(format) {
     // Cas normal d'un diagramme sans RACI : on dit quoi remplir, sans parler d'échec.
     if (!report.raci) {
       throw nothingToExport('No activity has an Accountable (A), Consulted (C) or Informed (I) role yet. Select an activity and fill in the Responsibilities (RACI) group of the Process panel.',
-        'Aucune activité n\'a encore de rôle Approbateur (A), Consultés (C) ou Informés (I). Sélectionnez une activité et remplissez le groupe Responsabilités (RACI) du panneau Processus.')
+        'Aucune activité n\'a encore de rôle Approbateur (A), Consultés (C) ou Informés (I). Sélectionnez une activité et remplissez le groupe Responsabilités (RACI) du panneau Processus.',
+        'No activity has an Accountable (A), Consulted (C) or Informed (I) role yet: set accountable, consulted and informed on activities with update_elements, then export again.')
     }
     const { raciRows } = await import('./raci.js')
     const bytes = await rowsToXlsx(raciRows(report.raci, T), 'RACI')
@@ -654,10 +668,11 @@ async function buildDocument(format) {
 }
 
 // Message d'état après un export pour Camunda : conditions écrites, tâches converties, reste à faire.
-function camundaSummary({ target, conditions, converted, left, forms: linkedForms }) {
+function camundaSummary({ target, conditions, converted, left, forms: linkedForms, timers = [] }) {
   let msg = T(`Exported for Camunda ${target}: ${conditions} condition(s) written`, `Exporté pour Camunda ${target} : ${conditions} condition(s) écrite(s)`)
   if (converted) msg += T(`, ${converted} assigned task(s) turned into user tasks`, `, ${converted} tâche(s) assignée(s) passée(s) en tâche utilisateur`)
   if (left) msg += T(`, ${left} branch condition(s) to write in Camunda Modeler`, `, ${left} condition(s) de branche à écrire dans Camunda Modeler`)
+  if (timers.length) msg += T(`, ${timers.length} timer(s) without a duration to set in Camunda Modeler before deploying`, `, ${timers.length} minuterie(s) sans durée à régler dans Camunda Modeler avant le déploiement`)
   if (linkedForms) msg += T(`, ${linkedForms} linked form(s) to deploy with it (Export > Task forms)`, `, ${linkedForms} formulaire(s) lié(s) à déployer avec lui (Exporter > Formulaires des tâches)`)
   return msg
 }
@@ -789,9 +804,28 @@ document.getElementById('btn-ai-analysis').addEventListener('click', () => {
   askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr))
 })
 
-async function processReportForAi({ simulate } = {}) {
+// Langue d'un document demandé par un agent : celle qu'il demande, sinon celle de l'interface.
+// Dans l'onglet invisible (aucune personne pour choisir), celle des libellés du diagramme.
+function documentLang(language) {
+  if (language) return language
+  if (!HEADLESS_KEY) return lang
+  const names = modeler.get('elementRegistry').getAll().map((el) => el.businessObject?.name)
+  return detectLang(names) || lang
+}
+
+// Nom du diagramme pour un export d'agent : celui de la barre d'outils, sinon celui du pool ou
+// du processus (l'onglet invisible n'a pas de nom de fichier).
+function diagramTitle() {
+  const name = baseName()
+  if (name !== DEFAULT_NAME) return name
+  const root = modeler.getDefinitions()?.rootElements || []
+  const named = root.find((e) => e.$type === 'bpmn:Collaboration')?.participants?.find((p) => p.name?.trim()) || root.find((e) => e.$type === 'bpmn:Process' && e.name?.trim())
+  return cleanName(named?.name || '') || name
+}
+
+async function processReportForAi({ simulate, language } = {}) {
   if (!hasShapes(modeler)) throw new Error('The diagram is empty: nothing to report.')
-  return reportToMarkdown(await processReport({ simulate }))
+  return withLang(documentLang(language), async () => reportToMarkdown(await processReport({ simulate })))
 }
 
 // Outil export_diagram (serveur MCP et chat intégré) : le fichier est produit ici,
@@ -809,19 +843,24 @@ async function returnedFile(file, name, bytes) {
   return { name, mimeType: file.type, data: btoa(binary) }
 }
 
-async function exportForAi({ format, name, returnFile = false }) {
+async function exportForAi({ format, name, returnFile = false, language }) {
   const isDocument = DOCUMENT_FORMATS.includes(format)
   if (!isDocument && !EXPORT_FORMATS.includes(format)) throw new Error(`Unknown format: ${format}. Use one of: ${[...EXPORT_FORMATS, ...DOCUMENT_FORMATS].join(', ')}.`)
   if (format !== 'bpmn' && format !== 'dmn' && !hasShapes(modeler)) throw new Error('The diagram is empty: nothing to export.')
   let file
   try {
-    file = isDocument ? await buildDocument(format) : await renderExport(modeler, format)
+    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format) : renderExport(modeler, format)))
   } catch (err) {
     // Rien à exporter (aucun RACI, aucun récit…) : le message dit quoi remplir, tel quel.
     if (err.notice) throw err
     throw new Error(err.message === 'png-unavailable' ? 'The browser could not draw the diagram as a PNG image.' : `Export failed: ${err.message}`, { cause: err })
   }
-  const base = (name !== undefined ? cleanName(name) : '') || file.name || baseName()
+  // Le nom donné par l'agent remplace celui du diagramme, et garde le genre du document
+  // (« Congés - rapport de processus ») : sinon tous les PDF porteraient le même nom.
+  const current = baseName()
+  const suffix = file.name?.startsWith(current) ? file.name.slice(current.length) : ''
+  const stem = (name !== undefined ? cleanName(name) : '') || diagramTitle()
+  const base = file.name && !file.name.startsWith(current) ? file.name : stem + suffix
   const bytes = exportSize(file.content)
   let saved = null
   let serverError = null
@@ -840,7 +879,7 @@ async function exportForAi({ format, name, returnFile = false }) {
     format,
     fileName: saved || `${base}.${file.ext}`,
     bytes,
-    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}) } } : {}),
+    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}) } } : {}),
     ...(saved ? { savedOnServer: `exports/${saved}` } : {}),
     ...(serverError ? { serverSaveFailed: serverError } : {}),
     downloadOffered: true,
@@ -943,6 +982,13 @@ setupSmallScreenNotice({ before: document.getElementById('main'), canvas: modele
 setupPwa({ before: document.getElementById('main'), canvas: modeler.get('canvas'), save: () => autosave({ quiet: true }) })
 setupInstallButton(document.getElementById('btn-install'))
 setupPresentation({ button: document.getElementById('btn-present'), modeler })
+// Présentation et Ranger sont sur le canevas, à droite de la minicarte : la minicarte se cale sur
+// leur largeur, qui change avec la langue.
+{
+  const actions = document.getElementById('canvas-actions')
+  const canvasEl = document.getElementById('canvas')
+  new ResizeObserver(() => canvasEl.style.setProperty('--actions-width', `${actions.offsetWidth}px`)).observe(actions)
+}
 // Le plan du diagramme reste à portée en présentation, dans la barre, avant le zoom.
 {
   const presBar = document.getElementById('presentation-bar')
@@ -985,7 +1031,8 @@ loadInitial().then(() => { dirty = false })
 //   - serveur (développement, image docker, ou VITE_MCP_BRIDGE_URL définie au build) : pont vers le
 //     serveur MCP (dossier mcp/), qui fait tourner le chat (route /chat).
 // Lien « Feedback », en bas du canevas (adresses réglées au build).
-const feedback = setupFeedback({ container: document.getElementById('canvas') })
+// Votre avis, Confidentialité et la version, côte à côte en bas à gauche du canevas.
+const feedback = setupFeedback({ container: document.getElementById('canvas-corner') })
 // Image docker lancée avec SHOWCASE=off (voir nginx.conf.template) : pas de page vitrine,
 // le logo de la barre ouvre la fenêtre « Votre avis » à la place.
 if (import.meta.env.MODE !== 'online' && !import.meta.env.DEV && feedback) {
@@ -1024,7 +1071,7 @@ if (APP_VERSION) {
   version.id = 'app-version'
   version.textContent = APP_VERSION
   version.title = T('BPMN-Pilot version', 'Version de BPMN-Pilot')
-  document.getElementById('canvas').append(version)
+  document.getElementById('canvas-corner').append(version)
 }
 if (import.meta.env.MODE === 'online') {
   // Mesure d'audience, si Umami est réglé au build (voir src/analytics.js). Pas sur la page de
@@ -1033,11 +1080,28 @@ if (import.meta.env.MODE === 'online') {
     setupAnalytics({ lang })
     setupUsageEvents(modeler)
   }
-  // Bouton « Confidentialité », en bas à droite du canevas.
-  import('./privacy.js').then(({ setupPrivacy }) => setupPrivacy({ container: document.getElementById('canvas') }))
-  Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js')]).then(([{ createTools }, { createChatPanel }]) => {
-    createChatPanel({ mode: 'online', tools: createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi }) })
-  })
+  // Bouton « Confidentialité », en bas à gauche du canevas.
+  import('./privacy.js').then(({ setupPrivacy }) => setupPrivacy({ container: document.getElementById('canvas-corner') }))
+  // Les mêmes outils servent au chat intégré et à l'agent local (fenêtre « Connecter un agent » :
+  // relais lancé par l'agent sur l'ordinateur, voir src/mcp-connect-local.js).
+  Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js'), import('./mcp-connect-local.js')]).then(
+    ([{ createTools, connectMcpBridge, createBadge, setBadge }, { createChatPanel }, { setupLocalMcpConnect, localMcpWanted }]) => {
+      const tools = createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi })
+      createChatPanel({ mode: 'online', tools })
+      const badge = createBadge()
+      setBadge(badge, 'off')
+      setupActiveAi({ defaultAi: 'copilot' })
+      const port = Number(import.meta.env.VITE_LOCAL_MCP_PORT) || 3333
+      let bridge = null
+      const start = (on) => {
+        if (on && !bridge) bridge = connectMcpBridge(modeler, `ws://127.0.0.1:${port}/bridge`, { tools, badge, local: true })
+        if (!on && bridge) { bridge.stop(); bridge = null }
+      }
+      // Activer l'agent local, c'est le choisir comme IA active.
+      setupLocalMcpConnect({ badge, onChange: (on) => { if (on) setActiveAi('agent'); start(on) } })
+      start(localMcpWanted())
+    },
+  )
 } else {
   if (mcpBridgeUrl) {
     Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js'), import('./mcp-connect.js')]).then(([{ connectMcpBridge }, { createChatPanel }, { setupMcpConnect }]) => {
@@ -1061,6 +1125,9 @@ if (import.meta.env.MODE === 'online') {
       // Le chat intégré passe par le même serveur, route /chat.
       const chatUrl = mcpBridgeUrl.replace(/^ws/, 'http').replace(/\/bridge$/, '/chat')
       createChatPanel({ mode: 'server', chatUrl, bridge })
+      // Source du co-pilote : l'agent MCP par défaut (usage premier de cette version), imposé
+      // dans l'onglet invisible du mode sans écran. Après le panneau, qui reçoit l'état MCP.
+      setupActiveAi({ defaultAi: 'agent', forced: HEADLESS_KEY ? 'agent' : null })
       // Clic sur le badge MCP : adresse et configurations pour connecter un agent.
       const mcpUrl = mcpBridgeUrl.replace(/^ws/, 'http').replace(/\/bridge$/, '/mcp')
       setupMcpConnect({ badge: bridge.badge, mcpUrl, infoUrl: chatUrl })

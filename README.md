@@ -37,8 +37,9 @@ BPMN structure and on drawing by hand.
 
 BPMN-Pilot is a BPMN 2.0 editor in the browser (bpmn-js), in English and French:
 
-- **Connect an agent through MCP** (Docker version), such as Claude Code, Claude Desktop or GitHub Copilot in
-  VS Code. It drives the editor open in your browser, or, in the optional headless mode, an invisible one.
+- **Connect an agent through MCP** ([online](#connect-an-agent-to-the-online-version) or Docker), such as
+  Claude Desktop, Claude Code, Cursor or GitHub Copilot in VS Code. It drives the editor open in your
+  browser, or, in the optional headless mode of the Docker version, an invisible one.
 - **Ask the built-in AI co-pilot** ([online](https://bpmn.leylines.fr) or Docker): describe a process
   or attach your documents (Word, Excel, PDF, emails…), and it draws it.
 - **Draw by hand**, with the bpmn-js modeler and its extensions.
@@ -56,15 +57,17 @@ Two ways to use it, your choice:
 **Online: [bpmn.leylines.fr](https://bpmn.leylines.fr)**
 
 Nothing to install, no account: open the link and draw. The AI co-pilot works with your own API key,
-and your diagrams stay in your browser. [Learn more](#use-it-online)
+your MCP agent connects through a small local relay, and your diagrams stay in your browser.
+[Learn more](#use-it-online)
 
 </td>
 <td width="50%" valign="top">
 
 **With Docker: `ghcr.io/leylines-prism/bpmn-pilot`**
 
-At home, on your machine or your server, with the MCP server that connects your agents
-(Claude Code, Claude Desktop, GitHub Copilot) to the editor. [Run it](#run-it-with-docker)
+The same editor, at home, on your machine or your server, for data sovereignty: API keys on the
+server, saving on the server, and a built-in MCP server for your agents, even with no tab open.
+[Run it](#run-it-with-docker)
 
 </td>
 </tr>
@@ -73,7 +76,7 @@ At home, on your machine or your server, with the MCP server that connects your 
 **To draw, nothing more.** The palette, the context pad and the AI co-pilot are enough for a readable
 process diagram, with no knowledge of BPMN. Then come:
 
-**Presentation** (toolbar button): the diagram alone, full screen and read-only, to walk a meeting
+**Presentation** (button at the top right of the canvas): the diagram alone, full screen and read-only, to walk a meeting
 through a process. A pointer menu combines a laser pointer, a highlight of the hovered element and its flows,
 a ripple on click and a cursor that hides when still (keys 1 to 4). In Expert mode, the token simulation runs there too.
 
@@ -184,8 +187,9 @@ everything it is connected to, and uses BPMN diagrams in its own workflows:
 
 - it loads a diagram from BPMN XML, or draws one;
 - it checks it against the BPMN rules;
-- it gets it back as BPMN XML or a PNG image, or exports it as a BPMN, SVG, PNG or PDF file into the server's
-  exports folder, for the next step: a document, a ticket, a repository.
+- it gets it back as BPMN XML or a PNG image, or exports it as a BPMN, SVG, PNG or PDF file (into the server's
+  exports folder in the Docker version, back to the agent online), for the next step: a document, a
+  ticket, a repository.
 
 The tools run in an editor tab, which only needs to stay open.
 
@@ -202,14 +206,54 @@ The tools run in an editor tab, which only needs to stay open.
 
 The editor is open to everyone at https://bpmn.leylines.fr (GitHub Pages): no account, nothing to
 install, just a browser. Its [user guide](https://bpmn.leylines.fr/help.html) explains how to draw,
-save, export and use the AI co-pilot. The Help (?) button in the toolbar opens it too.
+save, export, use the AI co-pilot and connect your own agent through MCP. The Help (?) button in the
+toolbar opens it too.
 
 It follows the released versions (the latest `vX.Y.Z` tag) and shows its version in the bottom left corner of the canvas and of the user guide.
 
 For the AI co-pilot, each visitor enters their own API key, which stays in their browser.
-Compared with the Docker version, there is no agent connection (MCP) and no saving on a server, and
+Compared with the Docker version, there is no saving on a server and no headless mode, and
 some providers (OpenAI) refuse calls from a web page. The "Privacy" link on the page says what leaves the browser, and
 [Your data and API keys in the online version](docs/online-privacy.md) gives the details.
+
+### Connect an agent to the online version
+
+Your own AI agent, installed on your computer, drives the online editor through a small local relay,
+`bpmn-pilot-mcp`, that the agent starts itself. The relay only passes messages between the agent
+and the tab, on `127.0.0.1`: the diagram goes through no other server, and the relay writes nothing
+to disk.
+
+It is not the AI co-pilot. The co-pilot is built into the page and calls the provider with the API key
+you enter in Options. The MCP agent is your own assistant, with its own subscription, model and context:
+no API key is entered in the page.
+
+1. Install the relay in your agent:
+   - **Claude Desktop**: download `bpmn-pilot.mcpb` from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
+     and double-click it. Claude Desktop runs the relay itself: no Node.js to install.
+   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
+   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+     in their MCP settings (Node.js 20 or later).
+2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
+   no connection to your computer. Chrome and Edge ask once to allow access to the local network:
+   accept.
+3. Ask your agent: "Describe the diagram open in BPMN Pilot."
+
+The agent gets the same tools and prompts as with the Docker version. An export comes back to the
+agent, or waits in the page behind the Download button. Safari blocks the connection from an HTTPS
+page to the computer: use Chrome, Edge or Firefox. Details in [relay/README.md](relay/README.md).
+
+**One AI at a time.** The **AI co-pilot** works either with an **API key** (you write in its panel)
+or with your **MCP agent** (you talk to the agent in its own window), picked at the top of its panel.
+The other way is turned off: with the agent, the panel's chat is off; with the API key, the agent's
+calls are refused with a message that tells it why. Two AIs never edit the diagram at the same time.
+Online, the API key is the default and turning on **Local agent** picks the agent. In Docker, the
+MCP agent is the default. With the headless mode, picking **API key** in your tab
+sends the agent to the invisible tab: each AI then works on its own diagram.
+
+**Not for web assistants.** MCP here is for agents installed on your computer or your network (Claude
+Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…). Assistants used in a browser tab
+(claude.ai, ChatGPT, Le Chat…) run on their vendor's servers: they cannot reach the local relay, nor
+a private Docker server. Use their desktop app instead.
 
 The stable page measures its audience anonymously, without cookies: visits (help pages included), referrers, app version and the use of each function (diagram created, opened or exported,
 expert mode, installation and opening as a PWA, simulation, heatmap, event log analysis, layout, comparison, co-pilot opened or used, provider connected, attached file types,
@@ -403,18 +447,23 @@ Without a proxy login, anyone who finds the address can use the editor and your 
 and a token reduce the risk, they do not remove it. [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
 with Cloudflare Access is another way to put a login in front of it, with no open port.
 
-## Connect an agent (MCP)
+## Connect an agent to the Docker version (MCP)
 
-Click the **MCP** badge in the toolbar. The "Connect an agent" window gives the address to use
+The Docker version has its MCP server built in: no relay to install next to the agent. As online, the
+MCP agent is your own assistant, not the AI co-pilot of the page. Open the **AI co-pilot** and pick **MCP agent**
+at the top of its panel (the default in Docker), and use an agent installed on your computer or
+network: web assistants (claude.ai, ChatGPT…) cannot reach the server.
+
+In that panel, click the **MCP** state. The "Connect an agent" window gives the address to use
 (`http://localhost:8080/mcp`, or `https://your-domain/mcp`), and the setting to paste for Claude
 Code, Claude Desktop, GitHub Copilot in VS Code, Cursor or another MCP client. The agent draws in the editor tab used last, so keep it open.
 
 The agent reads and draws the diagram, tidies it up (`layout_diagram`), moves or duplicates specific
 shapes (`move_elements`, `duplicate_elements`), and backs out of a wrong call with `undo` and `redo`, like
-Ctrl+Z and Ctrl+Y. It fills in the expert fields (RACI, AI potential, risks and controls, user stories, process
+Ctrl+Z and Ctrl+Y. It sets timers in ISO 8601 and gets documents in English or French. It fills in the expert fields (RACI, AI potential, risks and controls, user stories, process
 identity), and `export_diagram` produces every file of the Export menu: report, procedure sheets, HTML
 documentation page, RACI matrix, user stories, decisions and BPMN for Camunda. Twelve MCP prompts, five of them
-for Expert mode, are ready to pick in the agent. The full list of tools is in [mcp/README.md](mcp/README.md).
+for Expert mode, are ready to pick in the agent. The full list of the 31 tools is in [mcp/README.md](mcp/README.md).
 
 A token protects this access: the same window generates one and tells you where to put it. It is
 optional on `localhost`, and required as soon as the editor is served under another name (see
@@ -440,7 +489,8 @@ How it works:
 
 - When an agent calls a tool and no editor tab is connected, the server opens the editor in an
   invisible tab of `renderer`. All tools work there exactly as in a real tab, images and PDF
-  included. The tab closes after `HEADLESS_IDLE_SECONDS` without a call (300 by default).
+  included. The tab closes after `HEADLESS_IDLE_SECONDS` without a call (300 by default),
+  and the next one picks the diagram up where it was.
 - Each diagram drawn this way is saved in My diagrams on the server (`bpmn-data/diagrams`), under a
   name such as `Agent 2026-11-28 14h05`. Nothing stays only in memory.
 - An open tab always comes first. But a series of calls started without a tab stays in the invisible
@@ -468,8 +518,15 @@ answers `"browser": true` when the server reaches Chromium.
 
 **In the Docker version**, the safest place is the server: the `.env` file next to
 `docker-compose.image.yml` (or `mcp/.env` from the source code). The key stays on the server and never
-reaches the browser. A key typed in the co-pilot's Options window is kept in the browser as below,
-then sent with each message to your server, which passes it on to the provider without storing it.
+reaches the browser.
+
+**Keys in the compose turn off keys in the browser.** As soon as the server has a key or a model of
+its own (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…), the co-pilot's
+Options window only offers "Server models": no provider to pick, no API key field. The server also
+refuses any key or provider address sent by a page, so no API key stays in a browser. To let users
+add their own providers as well (Ollama on their machine, for example), set `BROWSER_KEYS=on`.
+Without any server key, keys typed in Options are kept in the browser as below, then sent with each
+message to your server, which passes them on to the provider without storing them.
 
 **In the browser** (the online version, or keys typed in Options):
 
@@ -495,6 +552,7 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 |---|---|
 | `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`… (`mcp/.env`) | API keys for the AI co-pilot. See `mcp/.env.example`. |
 | `MCP_TOKEN` (`mcp/.env`) | Token that agents must send. The "Connect an agent" window generates one. Required when `MCP_ALLOWED_HOSTS` holds a name other than localhost. |
+| `BROWSER_KEYS` (`mcp/.env`) | API keys typed in the browser. Empty (default): turned off as soon as the server has its own keys or models, Options then only offers the server models. `on` accepts them as well, `off` always refuses them. |
 | `MCP_AUTH` (`mcp/.env`) | `off` opens `/mcp` without a token under a name other than localhost. Only on a network you trust, or behind a proxy that authenticates `/mcp`. |
 | `BPMN_PORT` | Port of the site (8080 by default). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | The address and name of the site when it is served under a domain name (see above). |
@@ -523,9 +581,16 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 - **Responsibilities**: assignee, systems used and RACI for each activity, plain-words conditions on
   decision branches. Procedure sheets in PDF, Markdown or Word, RACI matrix in Excel, and a single-file
   HTML documentation page: the read-only diagram, where a click on an element opens its sheet.
-- **Drawing**: palette, context pad, copy and paste, undo and redo buttons, tidy up, BPMN rule
-  checking, grid, minimap, and the Process panel for the properties of each
-  element.
+- **Drawing**: palette with three profiles (Full, Essential, Camunda 8), context pad, copy and paste,
+  undo and redo buttons, tidy up, BPMN rule checking, grid, minimap, timers in ISO 8601, and the Process
+  panel for the properties of each element. Pasting XML, Mermaid, a table or a grid over a diagram asks
+  before replacing it.
+- **Find your way**: search the labels and the documentation (Ctrl+F), a map of the diagram (sub-processes,
+  sub-levels, decision tables), zoom buttons and slider, keyboard shortcuts.
+- **Documentation**: a window for the documentation of each element (`bpmn:documentation`), in Markdown,
+  with templates suited to the element type and dictation on the device. Documented elements carry a marker.
+- **Presentation**: the diagram alone, full screen and read only, with pointer effects (laser, highlight,
+  click ripple) and the sheet of an element on a click.
 - **AI agent steps**: an ad-hoc sub-process marked as an AI agent, with its tools inside, a human review after it
   and an exit if the agent fails. The checks flag a missing review or exit, and one click completes the pattern.
 - **Compare**: two versions side by side, with what was added, removed or changed in color and the
@@ -538,17 +603,25 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   images, PDF files, office documents (Word, Excel, PowerPoint, OpenDocument) and text files (CSV,
   JSON, XML, Markdown…), whose text is read in the browser. You can also dictate: speech is recognized on the device (Chrome, Edge 139+ or Firefox 160+), and no audio leaves the browser. The model is chosen in Options. What it adds or changes is outlined on the
   canvas, a pill sums up the changes, and one click shows the before and after or undoes the whole
-  answer.
-- **Interface**: light or dark theme, English or French, resizable side panels. Made for a computer
-  screen: on a phone, it is mostly for viewing a diagram.
+  answer. Before drawing, it lists what is unclear; after each change, six checks run without AI and the
+  co-pilot fixes what fails (two rounds at most); provider, model and duration are noted under each answer.
+- **API key or MCP agent**: the AI co-pilot works either with an API key or with your own MCP agent,
+  picked at the top of its panel. One AI edits the diagram at a time.
+- **Your own AI agent (MCP)**: Claude Desktop, Claude Code, Cursor or GitHub Copilot in VS Code
+  reads, draws, checks and exports the diagram with the same tools and prompts, online through a local
+  relay or in Docker through its built-in server. It is not the AI co-pilot: no API key in the page.
+- **Interface**: light or dark theme, English or French, resizable side panels, installable as an app
+  (PWA) that also opens offline. Made for a computer screen: on a phone or tablet, it is for viewing a
+  diagram, moved with one finger and zoomed with two.
 
 ### Expert mode
 
 Each function is turned on separately in **Expert** > **Choose modules…**.
 
 - **Token simulation, heatmap and process report**: run tokens through the
-  process, with a speed slider. During the simulation, color the diagram by the number of tokens
-  through each element, played by hand or computed from branch probabilities. Export a process report
+  process, with a speed slider and a gateway autopilot. During the simulation, color the diagram by the number of tokens
+  through each element, played by hand or computed from branch probabilities (which the co-pilot can
+  propose). Export a process report
   (PDF, Markdown or Word) with the findings in three levels, improvement areas, the element sequence, the RACI matrix and, after a simulation, the heatmap
   and the process goals set on end events and activities, reached or not.
 - **Process mining**: compare an event log (CSV or XES) with the diagram, apply the real branch shares,

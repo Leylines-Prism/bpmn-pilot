@@ -19,7 +19,7 @@ MCP client  ──HTTP──▶  MCP server (Node, 127.0.0.1:3333)  ──WebSoc
 - When several tabs are open, the last one used receives calls from MCP clients. The built-in chat
   always draws in the tab where the conversation takes place.
 - With no tab open, tools answer with an explicit error, unless the headless mode is on (below).
-- An "MCP" badge in the toolbar shows whether the editor is connected to the server.
+- An "MCP" state in the AI co-pilot panel (with **MCP agent** picked) shows whether the editor is connected to the server.
 - Tools, instructions and the chat loop are defined in `src/ai/`, shared with the editor: the server
   runs from the full repository, not from the `mcp/` folder alone.
 
@@ -126,7 +126,7 @@ a domain name or from another machine, set these variables in a `.env` file next
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `CHAT_RELAY` | `off` | `off` turns off the providers set in the Options window: the server then only offers its own models and never calls an address sent by a page |
+| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty: refused as soon as the server has its own keys or models (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), so Options only offers the server models. `on` accepts them as well, `off` always refuses them. The old name `CHAT_RELAY` still works |
 | `BPMN_EDITOR_ORIGINS` | `https://bpmn.example.com` | addresses of the editor pages, with `http://` or `https://`, separated by commas. The WebSocket and the chat only accept them |
 | `MCP_ALLOWED_HOSTS` | `bpmn.example.com` | host names that MCP clients use |
 | `BPMN_BIND` | `0.0.0.0` | interface the site listens on (`127.0.0.1` by default). Only needed when the proxy runs on another machine |
@@ -164,6 +164,20 @@ The server also speaks MCP over stdio, for clients that launch it themselves:
 `node mcp/server.js --stdio` (or `MCP_TRANSPORT=stdio`). It still opens its HTTP port for the
 editor tabs, and its log goes to the error output. Directory checks use this mode.
 
+## Local relay for the online version
+
+`relay.js` is a reduced server for the online editor (https://bpmn.leylines.fr), which has no server
+of its own. The agent starts it and talks to it over stdio. It only opens the `/bridge` WebSocket (and
+`/healthz`) on `127.0.0.1:3333`, accepts only the online editor as `Origin` and local host names, and
+relays the same tools and prompts as `server.js` (shared in `mcp-server.js`). No chat, no saved
+diagrams, no exports folder, no headless mode: it writes nothing to disk.
+
+`npm run build:relay` at the root bundles it into one file, `relay/dist/bpmn-pilot-mcp.mjs`, published
+on npm as `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp`). `npm run pack:mcpb` also builds the Claude
+Desktop extension `relay/dist/bpmn-pilot.mcpb`, attached to each release. The page connects to it once
+**Local agent** is on in its "Connect an agent" window. To try it with `npm run dev:online`, start it
+with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
+
 ## Tools
 
 | Tool | Purpose |
@@ -171,16 +185,16 @@ editor tabs, and its log goes to the error output. Directory checks use this mod
 | `get_shapes` | lists the diagram's shapes and connections (id, type, name, position, links) |
 | `get_diagram_xml` | returns the diagram as BPMN 2.0 XML |
 | `get_diagram_image` | returns a PNG image of the diagram, as drawn on the canvas, so the model can check the layout or show it (with OpenAI-compatible providers, Mistral included, the built-in AI co-pilot cannot receive it) |
-| `export_diagram` | produces a file like the Export menu: the diagram (`bpmn`, `svg`, `png`, `pdf`) or one of its documents (`dmn` decisions, `forms` task forms as a .form file or a .zip, `camunda8` and `camunda7` BPMN, process report `report-pdf`, `report-md`, `report-docx`, procedure sheets `sheets-pdf`, `sheets-md`, `sheets-docx`, `doc-html` documentation page, `stories-md` user stories, `raci-xlsx` RACI matrix). Only the encrypted file stays out of it: a password has no place with an agent. The file is saved in `EXPORTS_DIR`, never replacing another one, and the editor shows a Download button: nothing is downloaded unless the user clicks it. With `returnFile`, the file is also returned to the client (PNG as an image, BPMN, SVG, DMN, .form, Markdown and HTML as text, PDF, Word and Excel as an embedded resource, 10 MB at most). An export of the diagram also lists the elements still lacking a sequence flow, without blocking it |
+| `export_diagram` | produces a file like the Export menu: the diagram (`bpmn`, `svg`, `png`, `pdf`) or one of its documents (`dmn` decisions, `forms` task forms as a .form file or a .zip, `camunda8` and `camunda7` BPMN, process report `report-pdf`, `report-md`, `report-docx`, procedure sheets `sheets-pdf`, `sheets-md`, `sheets-docx`, `doc-html` documentation page, `stories-md` user stories, `raci-xlsx` RACI matrix). Only the encrypted file stays out of it: a password has no place with an agent. The file is saved in `EXPORTS_DIR`, never replacing another one, and the editor shows a Download button: nothing is downloaded unless the user clicks it. With `returnFile`, the file is also returned to the client (PNG as an image, BPMN, SVG, DMN, .form, Markdown and HTML as text, PDF, Word and Excel as an embedded resource, 10 MB at most). An export of the diagram also lists the elements still lacking a sequence flow, without blocking it. `language` (`en` or `fr`) chooses the language of a document; without it, the language of the editor, or of the diagram labels when no tab is open. A Camunda export lists the timers still without a value |
 | `set_diagram_xml` | replaces the whole diagram. Unreadable XML, or XML without a drawn diagram, is rejected and the diagram stays unchanged |
 | `import_mermaid` | replaces the whole diagram with a Mermaid flowchart converted to BPMN and laid out automatically: tasks, decisions, events, call activities, data, notes, link labels as conditions, subgraphs as lanes (or expanded subprocesses with `subgraphs: "subprocesses"`). Returns the counts and the warnings, line by line. Other Mermaid diagrams are rejected and the diagram stays unchanged |
 | `get_diagram_mermaid` | returns the diagram as a Mermaid flowchart, for a README or a wiki |
 | `add_shapes` | adds shapes, after an element (`after`, automatic placement and connection), at a position, or to the right of the diagram. Also adds pools (`Participant`) and their lanes (`Lane`), and places a shape in a lane with `parent`. With `attachTo`, adds a boundary event (timer, error…) on a task. The result lists the elements still lacking a sequence flow (`unconnected`) |
 | `connect_shapes` | connects two shapes. The connection type follows the bpmn-js BPMN rules. The result lists the elements still lacking a sequence flow (`unconnected`) |
-| `update_elements` | renames elements or changes their type (Task to UserTask, timer event…), fills in their Documentation field, sets the assignee, systems used and RACI of an activity, the plain-words condition of a gateway branch, its AI potential with the reason, its risks, controls and regulatory requirements, its user stories and acceptance criteria, the process identity on the diagram root (owner, version, status, scope), or the probability of a gateway branch, marked as proposed by the AI until the user reviews it |
+| `update_elements` | renames elements or changes their type (Task to UserTask, timer event…), fills in their Documentation field, sets the assignee, systems used and RACI of an activity, the plain-words condition of a gateway branch, the value of a timer (ISO 8601: P5D, PT4H, R3/PT1H or a date), its AI potential with the reason, its risks, controls and regulatory requirements, its user stories and acceptance criteria, the process identity on the diagram root (owner, version, status, scope), or the probability of a gateway branch, marked as proposed by the AI until the user reviews it |
 | `style_elements` | sets the fill, stroke, text color and font (bold, italic, underline, size, typeface) of elements |
 | `remove_elements` | removes shapes or connections |
-| `layout_diagram` | tidies up the whole diagram, like the "Tidy up" button. One Ctrl+Z brings back the previous layout. Its former name, `auto_layout`, still works |
+| `layout_diagram` | tidies up the whole diagram, like the "Tidy up" button. One Ctrl+Z brings back the previous layout. |
 | `move_elements` | places shapes at a given centre, or shifts them, without touching the rest; connections follow |
 | `duplicate_elements` | copies shapes with the connections between them, below the originals or shifted |
 | `undo`, `redo` | step back or forward through the editor's history, like Ctrl+Z and Ctrl+Y: one tool call or one gesture per step |
@@ -302,7 +316,7 @@ They can also be placed in `mcp/.env`.
 | `MISTRAL_BASE_URL` | `https://api.mistral.ai/v1` | Mistral API address. `https://api.eu.mistral.ai/v1` keeps processing in the European Union |
 | `MISTRAL_REASONING_EFFORT` | none | sent as is as `reasoning_effort` (`low`, `medium`, `high`…). Without it, each model uses its own default |
 | `CHAT_MODEL` | the first in the list | model selected by default in the menu: `anthropic:claude-sonnet-5-5`, `openai:qwen3:14b`, or the id alone |
-| `CHAT_RELAY` | `on` | `off` turns off the providers set in the Options window: the server then only offers its own models (above) and never calls an address sent by a page |
+| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty: refused as soon as the server has its own keys or models (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), so Options only offers the server models. `on` accepts them as well, `off` always refuses them. The old name `CHAT_RELAY` still works |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` in the docker image) | folder of the diagrams saved on the server |
 | `VITE_MCP_BRIDGE_URL` (editor side) | `ws://127.0.0.1:3333/bridge` in development, `/bridge` in the compose file | bridge address. A relative address points to the site itself |
 
@@ -320,6 +334,8 @@ server tells it apart from real tabs (`mcp/renderer.js`, `mcp/bridge.js`).
 - After each call that changes the diagram, its XML is saved in My diagrams (one file per series,
   `Agent YYYY-MM-DD HHhMM`) and the open tabs show a banner with an **Open** button. Opening it closes
   the invisible tab, and the next calls go to that tab.
+- When a new invisible tab opens after an idle close, it reloads the diagram of the series and keeps
+  saving to the same file. The series ends when a user opens its diagram or deletes its file.
 - `GET /healthz/headless` tells whether the server reaches the browser.
 
 ## Prototype limits

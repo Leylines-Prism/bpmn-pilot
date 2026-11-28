@@ -158,6 +158,7 @@ a.btn { text-decoration: none; }
 }
 #mcp-status[data-state="connecting"]::before { background: var(--leyline-sky); }
 #mcp-status { font-family: var(--font-sans); background: transparent; cursor: pointer; }
+/* IA active (src/active-ai.js) : Co-pilote ou Agent MCP, une seule à la fois. */
 #mcp-status:hover { background: var(--surface-sunken); }
 #mcp-status:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
@@ -248,6 +249,22 @@ a.btn { text-decoration: none; }
   background: var(--white); border-radius: var(--radius-pill); border: 1px solid var(--mist);
 }
 
+/* Présentation et Ranger : en haut à droite du canevas, à droite de la minicarte. */
+#canvas-actions {
+  position: absolute; top: 20px; right: 20px; z-index: 100;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+}
+#canvas-actions .btn {
+  height: 42px; padding: 0 14px; gap: 6px; justify-content: center;
+  font: 500 13px/1 var(--font-sans); color: var(--night-800);
+  background: var(--white); border: 1px solid var(--mist); border-radius: var(--radius-sm); box-shadow: var(--elevation-1);
+}
+/* Ranger, plus discret : à la taille de son libellé. */
+#canvas-actions #btn-layout { height: 32px; padding: 0 10px; font-size: 12px; }
+#canvas-actions .btn:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+#canvas .djs-minimap { right: calc(20px + var(--actions-width, 140px) + 10px); }
+@container canvas (max-width: 560px) { #canvas-actions .btn { width: 42px; padding: 0; justify-content: center; font-size: 0; } #canvas .djs-minimap { right: 72px; } }
+
 /* Pastille de validation (bpmnlint) : une pilule neutre, l'état en couleur sur l'icône */
 #canvas .bjsl-button {
   display: inline-flex; align-items: center;
@@ -278,8 +295,9 @@ a.btn { text-decoration: none; }
 #canvas .lint-eye:hover { border-color: var(--leyline-sky-deep); }
 #canvas .lint-eye[aria-pressed="true"] { opacity: 0.7; }
 
-/* Erreurs du processus lui-même : badge fixe en bas à gauche du canevas, hors du diagramme */
-#canvas .lint-process-badge { position: absolute; left: 20px; bottom: 44px; z-index: 500; }
+/* Erreurs du processus lui-même : badge fixe en bas à gauche du canevas, hors du diagramme,
+   au-dessus des boutons Votre avis et Confidentialité. */
+#canvas .lint-process-badge { position: absolute; left: 20px; bottom: 62px; z-index: 500; }
 #canvas .lint-process-badge:empty { display: none; }
 #canvas .lint-process-badge .bjsl-overlay {
   display: inline-flex; align-items: center; gap: 8px;
@@ -315,8 +333,22 @@ a.btn { text-decoration: none; }
 }
 #credit a { color: inherit; text-decoration: none; }
 /* Version : petit encadré discret en bas à gauche du canevas, toujours clair comme lui. */
+/* Votre avis, Confidentialité et la version, côte à côte en bas à gauche du canevas, là où
+   l'ouverture des panneaux de droite ne les déplace pas. */
+#canvas-corner {
+  position: absolute; left: 16px; bottom: 16px; z-index: 100;
+  display: flex; align-items: center; gap: 8px;
+}
+#canvas-corner:empty { display: none; }
+#feedback-button { order: 1; }
+/* Canevas resserré (panneaux ouverts) : les deux boutons gardent leur pictogramme seul, libellé en
+   infobulle, pour laisser la place aux pastilles de validation centrées en bas. */
+@container canvas (max-width: 1000px) {
+  #canvas-corner #feedback-button, #canvas-corner #privacy-button { min-width: 0; width: 34px; height: 34px; padding: 0; gap: 0; font-size: 0; }
+}
+#privacy-button { order: 2; }
 #app-version {
-  position: absolute; left: 16px; bottom: 12px; z-index: 100;
+  order: 3;
   padding: 1px 6px; border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); color: var(--night-800); opacity: 0.6;
   font-size: 11px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
@@ -330,12 +362,11 @@ a.btn { text-decoration: none; }
   #canvas .lint-bar,
   #canvas .lint-process-badge { bottom: 148px; }
 }
-/* Boutons « Votre avis » et « Confidentialité », en bas à droite du canevas : même forme et
-   même taille, empilés et alignés à droite. La largeur minimale, réglée par langue, couvre le
+/* Boutons « Votre avis » et « Confidentialité » (dans #canvas-corner) : même forme et même
+   taille. La largeur minimale, réglée par langue, couvre le
    plus long des deux libellés, pour que les deux pilules aient exactement la même largeur. */
 #feedback-button,
 #privacy-button {
-  position: absolute; right: 16px; bottom: 56px; z-index: 100;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-width: 104px; padding: 5px 12px 5px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink);
@@ -354,10 +385,9 @@ a.btn { text-decoration: none; }
   #feedback-button, #privacy-button { transition: none; transform: none !important; }
 }
 /* « Confidentialité » reste plus discret (bordure et texte atténués, bouclier en couleur), posé
-   au-dessus de « Votre avis » s'il existe. */
+   à droite de « Votre avis » s'il existe. */
 #privacy-button { border-color: var(--line); color: var(--ink-muted); }
 #privacy-button svg { color: var(--warm); }
-#feedback-button ~ #privacy-button { bottom: 94px; }
 /* « Votre avis » porte le fin trait leyline (ciel, magenta, orange) du bouton Co-pilote IA. */
 #feedback-button {
   border: 1.5px solid transparent;
@@ -491,6 +521,21 @@ body #chat-panel header {
   padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line);
   font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink);
 }
+/* Source du co-pilote (src/active-ai.js) : clé API ou agent MCP, choisie en tête du panneau. */
+#chat-panel .ai-source { display: flex; align-items: center; gap: 2px; margin: var(--space-2) var(--space-3) 0; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-pill); align-self: flex-start; }
+#chat-panel .ai-source-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 6px 0 8px; }
+#chat-panel .ai-source .btn { font-size: 13px; line-height: 18px; padding: 3px 10px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted); }
+#chat-panel .ai-source .btn[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+#chat-panel .ai-source .btn[aria-checked="true"]::before { background: currentColor; }
+/* Source MCP : le panneau montre l'état de l'agent, la discussion et ses réglages s'effacent. */
+#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-settings, #chat-reset, #chat-voice-interim) { display: none !important; }
+#chat-mcp-view { padding: var(--space-3) var(--space-4); font-size: 14px; line-height: 20px; color: var(--ink); overflow-y: auto; }
+#chat-mcp-view p { margin: 0 0 var(--space-3); }
+#chat-mcp-view .hint { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+#chat-mcp-slot { margin: 0 0 var(--space-3); }
+#chat-mcp-slot #mcp-status { margin: 0 !important; }
+/* Bouton de la barre en source MCP : point d'état, orange quand un agent est relié. */
+#btn-chat.mcp-live .chat-btn-model::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--leyline-orange); box-shadow: var(--glow-node); }
 body #chat-log { padding: var(--space-4); gap: var(--space-3); font-size: 14px; line-height: 20px; }
 #chat-panel .chat-msg { border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--ink); }
 #chat-panel .chat-msg.user { background: var(--accent-soft); border-bottom-right-radius: var(--radius-sm); }
@@ -708,6 +753,13 @@ body #chat-input:focus-visible { outline: 2px solid var(--focus-ring); outline-o
 #options-dialog form { display: flex; flex-direction: column; gap: var(--space-3); }
 #options-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 #options-dialog .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+/* Clés fournies par le serveur (BROWSER_KEYS) : ni saisie ni case de mémorisation. */
+#options-dialog .server-only-note { display: none; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--leyline-sky-deep); background: var(--surface-sunken); border-radius: 6px; font-size: 13px; line-height: 18px; }
+#options-dialog.server-keys-only .server-only-note { display: block; }
+#options-dialog.server-keys-only .intro-keys,
+#options-dialog.server-keys-only .server-hint,
+#options-dialog.server-keys-only .keys-row,
+#options-dialog.server-keys-only .privacy { display: none; }
 #options-dialog .providers { display: flex; flex-direction: column; gap: var(--space-2); }
 #options-dialog .provider {
   border: 1px solid var(--line-strong); border-radius: var(--radius-md);
@@ -1010,15 +1062,21 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 /* Écran étroit : Ranger et Présentation passent en icône seule (infobulle au survol),
    pour laisser la place au nom du fichier et aux boutons de droite. */
 @media (max-width: 1440px) {
-  #btn-layout, #btn-present { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #toolbar #btn-chat .chat-btn-model { display: none; }
   #toolbar #btn-chat.has-model .chat-btn-full { display: inline; }
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
 }
 
-/* Plus étroit encore : le bouton Expert passe aussi en icône seule. */
-@media (max-width: 1200px) {
+/* Écran de portable (1366 px et moins, libellés français plus longs) : le bouton Expert passe
+   en icône seule, et l'indicateur MCP ne garde que son point (le texte reste en infobulle). */
+@media (max-width: 1366px) {
   #btn-expert { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #toolbar #mcp-status { font-size: 0 !important; gap: 0; padding: 4px 8px !important; }
+}
+
+/* Plus étroit encore : Mes diagrammes passe aussi en icône seule. */
+@media (max-width: 1280px) {
+  #btn-library { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
 }
 
 /* ── Fenêtre « Connecter un agent » (src/mcp-connect.js) ───────────────── */
@@ -1055,6 +1113,9 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #mcp-connect-dialog .grow { flex: 1; }
 #mcp-connect-dialog .status { color: var(--accent); font-size: 13px; min-height: 20px; }
 #mcp-connect-dialog .status:empty { display: none; }
+#mcp-connect-dialog .relay-state { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+#mcp-connect-dialog .relay-state[data-state="connected"] { color: var(--accent); }
+#mcp-connect-dialog .download { align-self: flex-start; display: inline-flex; text-decoration: none; }
 #mcp-connect-dialog h4 { font-size: 13px; line-height: 18px; font-weight: 600; margin-top: var(--space-2); }
 #mcp-connect-dialog ol.steps { display: flex; flex-direction: column; gap: var(--space-2); padding-left: 20px; margin: 0; color: var(--ink-muted); font-size: 13px; }
 #mcp-connect-dialog ol.steps > li > * + * { margin-top: var(--space-2); }
@@ -1194,31 +1255,31 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #modules-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 #modules-dialog .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
 #modules-dialog .mod-list { display: flex; flex-direction: column; gap: var(--space-2); }
-#modules-dialog .mod-row {
+#modules-dialog .mod-row, #mcp-connect-dialog .mod-row {
   display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3);
   border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer;
 }
-#modules-dialog .mod-row:hover { border-color: var(--accent); }
+#modules-dialog .mod-row:hover, #mcp-connect-dialog .mod-row:hover { border-color: var(--accent); }
 #modules-dialog .mod-row.disabled { cursor: default; opacity: 0.6; }
 #modules-dialog .mod-row.disabled:hover { border-color: var(--line); }
 #modules-dialog .mod-icon {
   flex: none; width: 20px; height: 20px; background-color: var(--accent);
   -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
-#modules-dialog .mod-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
-#modules-dialog .mod-detail { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+#modules-dialog .mod-text, #mcp-connect-dialog .mod-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+#modules-dialog .mod-detail, #mcp-connect-dialog .mod-detail { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
 #modules-dialog .mod-help { color: var(--accent); }
-#modules-dialog .mod-switch {
+#modules-dialog .mod-switch, #mcp-connect-dialog .mod-switch {
   appearance: none; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; cursor: pointer;
   background: radial-gradient(circle 7px at 10px 50%, var(--surface-raised) 6.5px, transparent 7px), var(--line-strong);
   transition: background 0.15s;
 }
-#modules-dialog .mod-switch:checked { background: radial-gradient(circle 7px at 24px 50%, #fff 6.5px, transparent 7px), var(--accent); }
+#modules-dialog .mod-switch:checked, #mcp-connect-dialog .mod-switch:checked { background: radial-gradient(circle 7px at 24px 50%, #fff 6.5px, transparent 7px), var(--accent); }
 #modules-dialog .mod-switch:disabled { cursor: default; }
-#modules-dialog .mod-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+#modules-dialog .mod-switch:focus-visible, #mcp-connect-dialog .mod-switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 #modules-dialog .actions { display: flex; align-items: center; gap: var(--space-2); }
 #modules-dialog .grow { flex: 1; }
-@media (prefers-reduced-motion: reduce) { #modules-dialog .mod-switch { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #modules-dialog .mod-switch, #mcp-connect-dialog .mod-switch { transition: none; } }
 
 #feedback-dialog::backdrop { background: rgba(5, 8, 18, 0.45); }
 #feedback-dialog form { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -1504,17 +1565,17 @@ body.panel-resizing iframe, body.panel-resizing #canvas { pointer-events: none; 
   position: absolute; top: 20px; left: 20px; z-index: 100;
   display: flex; flex-wrap: wrap; gap: 10px;
 }
-#history-buttons, #zoom-buttons {
+#history-buttons, #find-buttons, #zoom-buttons {
   display: inline-flex; overflow: hidden;
   border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); box-shadow: var(--elevation-1);
 }
-#history-buttons button, #zoom-buttons button {
+#history-buttons button, #find-buttons button, #zoom-buttons button {
   display: inline-flex; align-items: center; justify-content: center;
   width: 34px; height: 33px; padding: 0; border: 0; background: none; color: var(--night-800); cursor: pointer;
 }
-#history-buttons button + button, #zoom-buttons button + button { border-left: 1px solid var(--mist); }
-#history-buttons button::before, #zoom-buttons button[data-icon]::before {
+#history-buttons button + button, #find-buttons button + button, #zoom-buttons button + button { border-left: 1px solid var(--mist); }
+#history-buttons button::before, #find-buttons button::before, #zoom-buttons button[data-icon]::before {
   content: ""; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
@@ -1522,9 +1583,9 @@ body.panel-resizing iframe, body.panel-resizing #canvas { pointer-events: none; 
   width: auto; min-width: 54px; padding: 0 6px;
   font: 500 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-#history-buttons button:hover:not(:disabled), #zoom-buttons button:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+#history-buttons button:hover:not(:disabled), #find-buttons button:hover, #zoom-buttons button:hover { color: var(--leyline-sky-deep); background: var(--mist); }
 #history-buttons button:disabled { opacity: 0.35; cursor: default; }
-#history-buttons button:focus-visible, #zoom-buttons button:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: -2px; }
+#history-buttons button:focus-visible, #find-buttons button:focus-visible, #zoom-buttons button:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: -2px; }
 /* Canevas étroit : la minicarte occupe le haut à droite, les boutons passent juste en dessous,
    le zoom sous l'historique. */
 /* Glissière de zoom, ouverte par un clic sur le niveau de zoom, sous le groupe. */
@@ -1760,7 +1821,7 @@ body.presenting.pres-idle #presentation-bar { opacity: 0; }
 }
 #canvas .heatmap-badge.blocked { background: #DC2626; }
 #canvas .heatmap-legend {
-  position: absolute; left: 16px; bottom: 44px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
+  position: absolute; left: 16px; bottom: 62px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
   max-width: 300px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface-raised, #FFFFFF); color: var(--ink, inherit); font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
@@ -1936,7 +1997,7 @@ dialog .dlg-close:focus-visible,
 #mining-dialog .mining-viewer { height: min(420px, 50vh); border: 1px solid var(--line); border-radius: var(--radius-md); background: #FFFFFF; }
 
 #canvas .mining-panel {
-  position: absolute; left: 96px; bottom: 44px; z-index: 5; width: 320px; max-height: calc(100% - 120px); overflow: auto;
+  position: absolute; left: 96px; bottom: 62px; z-index: 5; width: 320px; max-height: calc(100% - 120px); overflow: auto;
   display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface-raised); color: var(--ink); font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
