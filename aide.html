@@ -423,24 +423,24 @@
           <table>
             <thead><tr><th>Format</th><th>Pour quoi faire</th></tr></thead>
             <tbody>
-              <tr><td>Fichier .bpmn</td><td>Garder le diagramme, le rouvrir ici ou dans un autre outil BPMN</td></tr>
-              <tr><td>Fichier .xml</td><td>Le même contenu, pour les outils qui attendent l'extension .xml</td></tr>
-              <tr><td>Fichier .bpmn chiffré…</td><td>Envoyer un processus sensible : le fichier est chiffré par un mot de passe (voir ci-dessous)</td></tr>
-              <tr><td>BPMN pour Camunda 8 ou 7</td><td>En mode Expert : un fichier prêt pour le moteur, voir <a href="#export-camunda">Export pour Camunda</a></td></tr>
-              <tr><td>Image SVG</td><td>Une image nette à toutes les tailles, pour le web ou un logiciel de dessin</td></tr>
-              <tr><td>Image PNG</td><td>Une image à coller dans un document, un e-mail ou une présentation</td></tr>
-              <tr><td>Document PDF</td><td>Envoyer le schéma ou l'archiver</td></tr>
+              <tr><td>Export fichier : .bpmn</td><td>Garder le diagramme, le rouvrir ici ou dans un autre outil BPMN</td></tr>
+              <tr><td>Export fichier : .xml</td><td>Le même contenu, pour les outils qui attendent l'extension .xml</td></tr>
+              <tr><td>Export fichier : Chiffré…</td><td>Envoyer un processus sensible : le fichier est chiffré par un mot de passe (voir ci-dessous)</td></tr>
+              <tr><td>BPMN pour Camunda : 8 ou 7</td><td>En mode Expert : un fichier prêt pour le moteur, voir <a href="#export-camunda">Export pour Camunda</a></td></tr>
+              <tr><td>Export diagramme : SVG</td><td>Une image nette à toutes les tailles, pour le web ou un logiciel de dessin</td></tr>
+              <tr><td>Export diagramme : PNG</td><td>Une image à coller dans un document, un e-mail ou une présentation</td></tr>
+              <tr><td>Export diagramme : PDF</td><td>Envoyer le schéma ou l'archiver</td></tr>
               <tr><td>Fiches de procédure (PDF, Markdown ou Word)</td><td>Une fiche par activité, dans l'ordre du flux, avec sa documentation, la personne assignée, les systèmes et le RACI (voir <a href="#documenter">Documenter les éléments</a>). Le document Word se modifie ensuite comme un autre.</td></tr>
               <tr><td>Page de documentation (HTML)</td><td>Une page unique, à ouvrir dans tout navigateur : le diagramme, où un clic sur un élément ouvre sa fiche, puis toutes les fiches (voir <a href="#page-documentation">ci-dessous</a>)</td></tr>
               <tr><td>Matrice RACI (Excel)</td><td>Un classeur : une ligne par activité, une colonne par rôle, et les lettres R, A, C, I (voir <a href="#responsabilites">Responsabilités</a>)</td></tr>
               <tr><td>Récits utilisateur (Markdown)</td><td>En mode Expert : les récits et critères d'acceptation de chaque activité, voir <a href="#recits-utilisateur">Récits utilisateur</a></td></tr>
-              <tr><td>Code XML à copier…</td><td>Copier le code pour le coller ailleurs, ou le télécharger</td></tr>
-              <tr><td>Code Mermaid à copier…</td><td>Le diagramme en flowchart Mermaid, à coller dans un README ou un wiki qui affiche Mermaid (GitHub, GitLab…). <span class="ui">Copier pour un README</span> l'entoure d'un bloc <code>```mermaid</code>. Les positions, les couleurs et le détail des types n'ont pas d'équivalent</td></tr>
+              <tr><td>Code à copier : XML…</td><td>Copier le code pour le coller ailleurs, ou le télécharger</td></tr>
+              <tr><td>Code à copier : Mermaid…</td><td>Le diagramme en flowchart Mermaid, à coller dans un README ou un wiki qui affiche Mermaid (GitHub, GitLab…). <span class="ui">Copier pour un README</span> l'entoure d'un bloc <code>```mermaid</code>. Les positions, les couleurs et le détail des types n'ont pas d'équivalent</td></tr>
               <tr><td>Imprimer…</td><td>Imprimer le schéma seul, sans l'éditeur autour : il tient sur une page, l'orientation suit sa forme</td></tr>
             </tbody>
           </table>
         </div>
-        <figure><img src="/src/help/img/fr-menu-exporter.webp" width="293" height="664" alt="Menu Exporter ouvert en mode Expert : Destination, Fichier .bpmn, Fichier .xml, Fichier .bpmn chiffré, BPMN pour Camunda 8 et 7, Image SVG et PNG, Document PDF, Fiches de procédure en PDF, Markdown et Word, Page de documentation (HTML), Matrice RACI (Excel), Récits utilisateur (Markdown), Code XML à copier, Code Mermaid à copier, Imprimer." loading="lazy" /><figcaption>Le menu Exporter, en mode Expert.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-menu-exporter.webp" width="293" height="583" alt="Menu Exporter ouvert en mode Expert : Destination, Export fichier en .bpmn, .xml ou chiffré, BPMN pour Camunda 8 et 7, Export diagramme en SVG, PNG ou PDF, Fiches de procédure en PDF, Markdown et Word, Page de documentation (HTML), Matrice RACI (Excel), Récits utilisateur (Markdown), Code à copier en XML ou Mermaid, Imprimer." loading="lazy" /><figcaption>Le menu Exporter, en mode Expert.</figcaption></figure>
         <!-- online -->
         <p>Dans la version Docker, le menu commence par une <span class="ui">Destination</span> : téléchargement, serveur ou les deux.</p>
         <!-- /online -->
@@ -458,7 +458,7 @@
         <p>Le fichier est aussi déposé dans le dossier exports du serveur, sans écraser un fichier existant.</p>
         <!-- /docker -->
         <h3 id="fichier-chiffre">Fichier chiffré (AES-256)<span class="ico" data-icon="lock" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Fichier .bpmn chiffré…</span> demande un mot de passe de 8 caractères au moins et télécharge un .bpmn.enc chiffré dans le navigateur (AES-256-GCM, clé PBKDF2-SHA-256, 600 000 tours). Le mot de passe n'est gardé nulle part : perdu, le fichier est perdu. Transmettez-le par un autre canal. Seul BPMN-Pilot rouvre ce fichier, sans le garder dans la sauvegarde automatique.</p>
+        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Chiffré…</span>, dans <span class="ui">Export fichier</span>, demande un mot de passe de 8 caractères au moins et télécharge un .bpmn.enc chiffré dans le navigateur (AES-256-GCM, clé PBKDF2-SHA-256, 600 000 tours). Le mot de passe n'est gardé nulle part : perdu, le fichier est perdu. Transmettez-le par un autre canal. Seul BPMN-Pilot rouvre ce fichier, sans le garder dans la sauvegarde automatique.</p>
         <figure><img src="/src/help/img/fr-mot-de-passe.webp" width="460" height="346" alt="Fenêtre Fichier .bpmn chiffré : explication du chiffrement, champs Mot de passe et Confirmer le mot de passe, boutons Annuler et Chiffrer et enregistrer." loading="lazy" /><figcaption>La fenêtre du mot de passe, avant l'enregistrement.</figcaption></figure>
         <h3>Imprimer<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Imprimer…</span> imprime le schéma seul sur une page, en paysage ou en portrait selon sa forme. Pour un très long processus, préférez le PDF ou le SVG.</p>
@@ -963,7 +963,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
 
       <section id="export-camunda" class="expert-part">
         <h2>Export pour Camunda (8 et 7)<span class="ico" data-icon="engine" aria-hidden="true"></span></h2>
-        <p><span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>BPMN pour Camunda 8</span> et <span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>BPMN pour Camunda 7</span>, dans Exporter, produisent un fichier qui s'ouvre dans Camunda Modeler sur la bonne plateforme :</p>
+        <p><span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>Camunda 8</span> et <span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>Camunda 7</span>, sous <span class="ui">BPMN pour Camunda</span> dans Exporter, produisent un fichier qui s'ouvre dans Camunda Modeler sur la bonne plateforme :</p>
         <ul>
           <li>chaque processus est marqué exécutable ;</li>
           <li>les conditions sont traduites en FEEL (<code>=montant &lt; 3000</code>) ou en JUEL (<code>${montant &lt; 3000}</code>), depuis le champ Condition ou le libellé du flux ;</li>

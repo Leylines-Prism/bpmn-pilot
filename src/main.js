@@ -524,6 +524,12 @@ for (const menu of document.querySelectorAll('#toolbar .menu[popover]')) {
     menu.style.left = r.left + 'px'
     menu.style.top = (r.bottom + 4) + 'px'
   })
+  // Sur un écran étroit, le menu reste entier dans la fenêtre au lieu de déborder à droite.
+  menu.addEventListener('toggle', (e) => {
+    if (e.newState !== 'open') return
+    const overflow = menu.getBoundingClientRect().right - (window.innerWidth - 8)
+    if (overflow > 0) menu.style.left = Math.max(8, parseFloat(menu.style.left) - overflow) + 'px'
+  })
   menu.addEventListener('click', (e) => {
     if (e.target.closest('button')) menu.hidePopover()
   })
