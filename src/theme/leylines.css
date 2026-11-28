@@ -1932,12 +1932,19 @@ dialog .dlg-close:focus-visible,
 #chat-panel #chat-mic:hover { background: var(--surface-raised); color: var(--ink); }
 #chat-panel #chat-mic:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 #chat-panel #chat-mic[data-state="preparing"] { color: var(--accent); cursor: progress; }
-#chat-panel #chat-mic[data-state="listening"] { background: #d93025; color: #fff; animation: chat-mic-pulse 1.4s ease-in-out infinite; }
-@keyframes chat-mic-pulse {
+/* Dictée en cours : bouton rond rouge, comme partout pour un micro qui enregistre (même rendu pour .doc-mic, dans doc/doc.css). */
+#chat-panel #chat-mic { border-radius: 50%; }
+#chat-panel #chat-mic[data-state="listening"] {
+  background: #D93025; color: #FFFFFF; border-color: #D93025; animation: mic-pulse 1.4s ease-in-out infinite;
+}
+#chat-panel #chat-mic[data-state="listening"]:hover { background: #B3261E; border-color: #B3261E; color: #FFFFFF; }
+@keyframes mic-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(217, 48, 37, 0.45); }
   50% { box-shadow: 0 0 0 5px rgba(217, 48, 37, 0); }
 }
 @media (prefers-reduced-motion: reduce) { #chat-panel #chat-mic[data-state="listening"] { animation: none; } }
+/* Le bouton rouge suffit : pas de rond rouge dans le vu-mètre. */
+#chat-panel #chat-voice-meter .voice-meter-dot { display: none; }
 #chat-panel #chat-voice-meter { padding: var(--space-1) var(--space-3); border-top: 1px solid var(--line); }
 
 /* Vu-mètre de la dictée (src/voice-input.js) : rond rouge, niveau du micro, nom du micro. */
@@ -1947,7 +1954,7 @@ dialog .dlg-close:focus-visible,
 .voice-meter-wave { flex: none; width: 72px; height: 18px; color: var(--accent); }
 .voice-meter-label { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes voice-dot { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .voice-meter-dot, .doc-toolbar .doc-mic[data-state="listening"]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-meter-dot { animation: none; } }
 #chat-panel #chat-voice-interim {
   padding: var(--space-1) var(--space-3); border-top: 1px solid var(--line);
   color: var(--ink-muted); font-style: italic; font-size: 13px;

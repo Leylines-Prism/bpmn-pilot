@@ -127,7 +127,7 @@ export function setupDocEditor(modeler) {
         <button type="button" class="btn doc-template-btn" aria-haspopup="menu" aria-expanded="false" title="${T('Insert the headings of a template', 'Insérer les titres d\'un modèle')}">${T('Template', 'Modèle')} ▾</button>
         <div class="doc-template-menu" role="menu" hidden></div>
       </span>
-      <button type="button" class="btn doc-mic" hidden>${MIC_ICON}<span>${T('Dictate', 'Dicter')}</span></button>
+      <button type="button" class="btn doc-mic" hidden>${MIC_ICON}</button>
       <span class="doc-voice-meter" aria-live="polite" hidden></span>
       <span class="doc-sep" aria-hidden="true"></span>
       <button type="button" class="btn doc-ai" data-icon="assistant">${T('Write with the co-pilot', 'Rédiger avec le Co-pilote')}</button>`
