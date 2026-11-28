@@ -78,7 +78,7 @@ même sans onglet ouvert. [Le lancer](#le-lancer-avec-docker)
 **Pour dessiner, rien de plus.** La palette, le menu contextuel et le co-pilote IA suffisent pour un
 schéma de processus lisible, sans connaître BPMN. Viennent ensuite :
 
-**Présentation** (bouton de la barre d'outils) : le schéma seul, en plein écran et en lecture, pour dérouler
+**Présentation** (bouton en haut à droite du canevas) : le schéma seul, en plein écran et en lecture, pour dérouler
 un processus en réunion. Le menu Pointeur cumule un pointeur laser, la surbrillance de l'élément survolé et de ses flux,
 une onde au clic et un curseur masqué à l'arrêt (touches 1 à 4). En mode Expert, la simulation de jetons s'y lance aussi.
 
@@ -490,10 +490,10 @@ utilisé : gardez-le ouvert.
 
 L'agent lit et dessine le diagramme, le range (`layout_diagram`), déplace ou duplique des formes
 précises (`move_elements`, `duplicate_elements`), et reprend un appel raté avec `undo` et `redo`, comme
-Ctrl+Z et Ctrl+Y. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
+Ctrl+Z et Ctrl+Y. Il règle les minuteries en ISO 8601 et obtient les documents en français ou en anglais. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
 fiche d'identité du processus), et `export_diagram` produit tous les fichiers du menu Exporter : rapport, fiches
 de procédure, page de documentation HTML, matrice RACI, récits utilisateur, décisions et BPMN pour Camunda. Douze
-prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des outils est dans [mcp/README.fr.md](mcp/README.fr.md).
+prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des 31 outils est dans [mcp/README.fr.md](mcp/README.fr.md).
 
 Un jeton protège cet accès : la même fenêtre en génère un et dit où le mettre. Il est facultatif
 sur `localhost`, et obligatoire dès que l'éditeur est servi sous un autre nom (voir
@@ -617,9 +617,17 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   clair sur les branches des décisions. Fiches de procédure en PDF, Markdown ou Word, matrice RACI en Excel,
   et une page de documentation HTML en un seul fichier : le diagramme en lecture seule, où un clic sur un
   élément ouvre sa fiche.
-- **Dessin** : palette, menu contextuel, copier-coller, boutons Annuler et Rétablir, rangement,
-  vérification des règles BPMN, grille, mini-carte, et le panneau Processus
-  pour les propriétés de chaque élément.
+- **Dessin** : palette à trois profils (Complet, Essentiel, Camunda 8), menu contextuel, copier-coller,
+  boutons Annuler et Rétablir, rangement, vérification des règles BPMN, grille, mini-carte, minuteries en
+  ISO 8601, et le panneau Processus pour les propriétés de chaque élément. Coller du XML, du Mermaid, un
+  tableau ou une grille sur un diagramme demande confirmation avant de le remplacer.
+- **Se repérer** : recherche dans les libellés et la documentation (Ctrl+F), plan du diagramme
+  (sous-processus, sous-niveaux, tables de décision), boutons et glissière de zoom, raccourcis clavier.
+- **Documentation** : une fenêtre pour la documentation de chaque élément (`bpmn:documentation`), en
+  Markdown, avec des modèles adaptés au type d'élément et la dictée sur l'appareil. Les éléments
+  documentés portent une pastille.
+- **Présentation** : le diagramme seul, en plein écran et en lecture seule, avec des effets de pointeur
+  (laser, surbrillance, onde au clic) et la fiche d'un élément d'un clic.
 - **Étapes d'agent IA** : un sous-processus ad hoc marqué comme agent IA, avec ses outils à l'intérieur, une revue
   humaine après lui et une sortie si l'agent échoue. La vérification signale une revue ou une sortie absente, et un clic complète le motif.
 - **Comparer** : deux versions côte à côte, avec en couleur ce qui a été ajouté, supprimé ou modifié,
@@ -632,22 +640,27 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   déposer des images, des PDF, des documents bureautiques (Word, Excel, PowerPoint, OpenDocument) et
   des fichiers texte (CSV, JSON, XML, Markdown…), dont le texte est lu dans le navigateur. On peut aussi dicter : la voix est reconnue sur l'appareil (Chrome, Edge 139+ ou Firefox 160+), sans que le son quitte le navigateur. Le modèle se choisit dans Options. Ce qu'il ajoute ou modifie est
   entouré sur le canevas, une pilule résume les changements, et un clic montre l'avant et l'après ou
-  annule toute la réponse.
+  annule toute la réponse. Avant de dessiner, il liste ce qui est flou ; après chaque changement, six
+  contrôles tournent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus) ; fournisseur,
+  modèle et durée sont notés sous chaque réponse.
+- **Clé API ou agent MCP** : le co-pilote IA fonctionne soit par clé API, soit avec votre propre agent
+  MCP, au choix en tête de son panneau. Une seule IA modifie le diagramme à la fois.
 - **Votre propre agent IA (MCP)** : Claude Desktop, Claude Code, Cursor ou GitHub Copilot dans VS Code
   lit, dessine, vérifie et exporte le diagramme avec les mêmes outils et les mêmes prompts, en ligne
   par un relais local ou en Docker par son serveur intégré. Ce n'est pas le co-pilote IA : aucune clé
   API dans la page.
-- **Interface** : thème clair ou sombre, anglais ou français, panneaux latéraux redimensionnables.
-  Pensé pour un écran d'ordinateur : sur un téléphone, il sert surtout à regarder un diagramme.
+- **Interface** : thème clair ou sombre, anglais ou français, panneaux latéraux redimensionnables,
+  installable comme une application (PWA) qui s'ouvre aussi hors ligne. Pensé pour un écran d'ordinateur :
+  sur un téléphone ou une tablette, il sert à regarder un diagramme, déplacé d'un doigt et zoomé à deux.
 
 ### Mode Expert
 
 Chaque fonction s'allume à part dans **Expert** > **Choisir les modules…**.
 
 - **Simulation de jetons, carte de chaleur et rapport de processus** : faire
-  circuler des jetons dans le processus, avec une glissière de vitesse. Pendant la simulation, colorer le diagramme selon
+  circuler des jetons dans le processus, avec une glissière de vitesse et un pilote automatique des passerelles. Pendant la simulation, colorer le diagramme selon
   le nombre de jetons passés par chaque élément, joués à la main ou calculés d'après les
-  probabilités des branches. Exporter un rapport de processus (PDF, Markdown ou Word) : constats en trois
+  probabilités des branches (que le co-pilote peut proposer). Exporter un rapport de processus (PDF, Markdown ou Word) : constats en trois
   niveaux, axes d'amélioration, séquence des éléments, matrice RACI et, après une simulation, carte de chaleur et
   objectifs du processus posés sur les fins et les activités, atteints ou non.
 - **Process mining** : confronter un journal d'événements (CSV ou XES) au diagramme, appliquer les

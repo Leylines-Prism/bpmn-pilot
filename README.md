@@ -76,7 +76,7 @@ server, saving on the server, and a built-in MCP server for your agents, even wi
 **To draw, nothing more.** The palette, the context pad and the AI co-pilot are enough for a readable
 process diagram, with no knowledge of BPMN. Then come:
 
-**Presentation** (toolbar button): the diagram alone, full screen and read-only, to walk a meeting
+**Presentation** (button at the top right of the canvas): the diagram alone, full screen and read-only, to walk a meeting
 through a process. A pointer menu combines a laser pointer, a highlight of the hovered element and its flows,
 a ripple on click and a cursor that hides when still (keys 1 to 4). In Expert mode, the token simulation runs there too.
 
@@ -460,10 +460,10 @@ Code, Claude Desktop, GitHub Copilot in VS Code, Cursor or another MCP client. T
 
 The agent reads and draws the diagram, tidies it up (`layout_diagram`), moves or duplicates specific
 shapes (`move_elements`, `duplicate_elements`), and backs out of a wrong call with `undo` and `redo`, like
-Ctrl+Z and Ctrl+Y. It fills in the expert fields (RACI, AI potential, risks and controls, user stories, process
+Ctrl+Z and Ctrl+Y. It sets timers in ISO 8601 and gets documents in English or French. It fills in the expert fields (RACI, AI potential, risks and controls, user stories, process
 identity), and `export_diagram` produces every file of the Export menu: report, procedure sheets, HTML
 documentation page, RACI matrix, user stories, decisions and BPMN for Camunda. Twelve MCP prompts, five of them
-for Expert mode, are ready to pick in the agent. The full list of tools is in [mcp/README.md](mcp/README.md).
+for Expert mode, are ready to pick in the agent. The full list of the 31 tools is in [mcp/README.md](mcp/README.md).
 
 A token protects this access: the same window generates one and tells you where to put it. It is
 optional on `localhost`, and required as soon as the editor is served under another name (see
@@ -581,9 +581,16 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 - **Responsibilities**: assignee, systems used and RACI for each activity, plain-words conditions on
   decision branches. Procedure sheets in PDF, Markdown or Word, RACI matrix in Excel, and a single-file
   HTML documentation page: the read-only diagram, where a click on an element opens its sheet.
-- **Drawing**: palette, context pad, copy and paste, undo and redo buttons, tidy up, BPMN rule
-  checking, grid, minimap, and the Process panel for the properties of each
-  element.
+- **Drawing**: palette with three profiles (Full, Essential, Camunda 8), context pad, copy and paste,
+  undo and redo buttons, tidy up, BPMN rule checking, grid, minimap, timers in ISO 8601, and the Process
+  panel for the properties of each element. Pasting XML, Mermaid, a table or a grid over a diagram asks
+  before replacing it.
+- **Find your way**: search the labels and the documentation (Ctrl+F), a map of the diagram (sub-processes,
+  sub-levels, decision tables), zoom buttons and slider, keyboard shortcuts.
+- **Documentation**: a window for the documentation of each element (`bpmn:documentation`), in Markdown,
+  with templates suited to the element type and dictation on the device. Documented elements carry a marker.
+- **Presentation**: the diagram alone, full screen and read only, with pointer effects (laser, highlight,
+  click ripple) and the sheet of an element on a click.
 - **AI agent steps**: an ad-hoc sub-process marked as an AI agent, with its tools inside, a human review after it
   and an exit if the agent fails. The checks flag a missing review or exit, and one click completes the pattern.
 - **Compare**: two versions side by side, with what was added, removed or changed in color and the
@@ -596,20 +603,25 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   images, PDF files, office documents (Word, Excel, PowerPoint, OpenDocument) and text files (CSV,
   JSON, XML, Markdown…), whose text is read in the browser. You can also dictate: speech is recognized on the device (Chrome, Edge 139+ or Firefox 160+), and no audio leaves the browser. The model is chosen in Options. What it adds or changes is outlined on the
   canvas, a pill sums up the changes, and one click shows the before and after or undoes the whole
-  answer.
+  answer. Before drawing, it lists what is unclear; after each change, six checks run without AI and the
+  co-pilot fixes what fails (two rounds at most); provider, model and duration are noted under each answer.
+- **API key or MCP agent**: the AI co-pilot works either with an API key or with your own MCP agent,
+  picked at the top of its panel. One AI edits the diagram at a time.
 - **Your own AI agent (MCP)**: Claude Desktop, Claude Code, Cursor or GitHub Copilot in VS Code
   reads, draws, checks and exports the diagram with the same tools and prompts, online through a local
   relay or in Docker through its built-in server. It is not the AI co-pilot: no API key in the page.
-- **Interface**: light or dark theme, English or French, resizable side panels. Made for a computer
-  screen: on a phone, it is mostly for viewing a diagram.
+- **Interface**: light or dark theme, English or French, resizable side panels, installable as an app
+  (PWA) that also opens offline. Made for a computer screen: on a phone or tablet, it is for viewing a
+  diagram, moved with one finger and zoomed with two.
 
 ### Expert mode
 
 Each function is turned on separately in **Expert** > **Choose modules…**.
 
 - **Token simulation, heatmap and process report**: run tokens through the
-  process, with a speed slider. During the simulation, color the diagram by the number of tokens
-  through each element, played by hand or computed from branch probabilities. Export a process report
+  process, with a speed slider and a gateway autopilot. During the simulation, color the diagram by the number of tokens
+  through each element, played by hand or computed from branch probabilities (which the co-pilot can
+  propose). Export a process report
   (PDF, Markdown or Word) with the findings in three levels, improvement areas, the element sequence, the RACI matrix and, after a simulation, the heatmap
   and the process goals set on end events and activities, reached or not.
 - **Process mining**: compare an event log (CSV or XES) with the diagram, apply the real branch shares,
