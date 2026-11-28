@@ -160,9 +160,9 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     <header><span class="chat-title-icon" data-icon="assistant" aria-hidden="true"></span><span class="chat-title"><span class="chat-title-name">${T('AI co-pilot', 'Co-pilote IA')}</span><span class="chat-title-model" hidden></span></span><button class="btn" type="button" id="chat-settings" title="${T('Providers, API keys and models', 'Fournisseurs, clés API et modèles')}">Options</button><button class="btn" type="button" id="chat-reset" title="${T('Start a new conversation; the diagram is kept', 'Commencer une nouvelle discussion ; le diagramme est conservé')}">${T('New chat', 'Nouvelle discussion')}</button></header>
     <div class="ai-source" role="radiogroup" aria-label="${T('Source of the co-pilot', 'Source du co-pilote')}"><span class="ai-source-label">${T('Works with', 'Fonctionne avec')}</span><button type="button" class="btn" role="radio" data-ai="copilot" data-icon="lock" title="${T('An AI model called with your API key (or the server models): you write in this panel', 'Un modèle d\'IA appelé avec votre clé API (ou les modèles du serveur) : vous écrivez dans ce panneau')}">${T('API key', 'Clé API')}</button><button type="button" class="btn" role="radio" data-ai="agent" data-icon="plug" title="${T('Your own AI agent, connected through MCP: you talk to it in its own window', 'Votre propre agent IA, relié par MCP : vous lui parlez dans sa propre fenêtre')}">${T('MCP agent', 'Agent MCP')}</button></div>
     <div id="chat-mcp-view" hidden>
-      <p>${T('Your own AI agent (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…) works on this diagram through MCP, with its own subscription and context. Talk to it in its own window: it calls the editor, this panel sends it nothing.', "Votre propre agent IA (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…) travaille sur ce diagramme par MCP, avec son abonnement et son contexte. Parlez-lui dans sa propre fenêtre : c'est lui qui appelle l'éditeur, ce panneau ne lui envoie rien.")}</p>
+      <p>${T('Your AI agent (Claude Desktop, Claude Code, Cursor…) works on this diagram through MCP. Write to it in its own window: this panel sends it nothing.', 'Votre agent IA (Claude Desktop, Claude Code, Cursor…) travaille sur ce diagramme par MCP. Écrivez-lui dans sa propre fenêtre : ce panneau ne lui transmet rien.')}</p>
       <div id="chat-mcp-slot"></div>
-      <p class="hint">${T('Click the MCP status above for the setup steps. Web assistants (claude.ai, ChatGPT, Le Chat in a browser tab) cannot connect: use their desktop app.', "Cliquez sur l'état MCP ci-dessus pour les étapes de connexion. Les assistants web (claude.ai, ChatGPT, Le Chat dans un onglet) ne peuvent pas se connecter : prenez leur application de bureau.")}</p>
+      <p class="hint">${T('The MCP status above gives the setup steps. Web assistants (claude.ai, ChatGPT, Le Chat) cannot connect: use their desktop app.', 'L\'état MCP ci-dessus donne les étapes de connexion. Les assistants web (claude.ai, ChatGPT, Le Chat) ne peuvent pas se connecter : utilisez leur application de bureau.')}</p>
     </div>
     <div id="chat-log" aria-live="polite"></div>
     <div id="chat-attachments" hidden></div>
@@ -173,7 +173,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       <div class="chat-input-wrap">
         <textarea id="chat-input" placeholder="${T('Describe the process to draw, or what to change… Documents, images and PDFs accepted.', 'Décrivez le processus à dessiner ou à modifier… Documents, images et PDF acceptés.')}"></textarea>
         <button type="button" id="chat-expand" title="${T('Expand the input', 'Agrandir la zone de saisie')}" aria-label="${T('Expand the input', 'Agrandir la zone de saisie')}">${EXPAND_ICON}</button>
-        <button type="button" id="chat-attach" title="${T('Attach a file: image, PDF, Word, Excel, PowerPoint, text, CSV, JSON… (you can also paste or drop it)', 'Joindre un fichier : image, PDF, Word, Excel, PowerPoint, texte, CSV, JSON… (on peut aussi le coller ou le glisser)')}" aria-label="${T('Attach a file', 'Joindre un fichier')}">${ATTACH_ICON}</button>
+        <button type="button" id="chat-attach" title="${T('Attach a file: image, PDF, Word, Excel, PowerPoint, text, CSV, JSON… (you can also paste or drop it)', 'Joindre un fichier : image, PDF, Word, Excel, PowerPoint, texte, CSV, JSON… (il peut aussi être collé ou glissé)')}" aria-label="${T('Attach a file', 'Joindre un fichier')}">${ATTACH_ICON}</button>
         <input type="file" id="chat-attach-input" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,${TEXT_FILE_ACCEPT}" multiple hidden>
         ${voiceSupported() ? `<button type="button" id="chat-mic">${MIC_ICON}</button>` : ''}
       </div>
@@ -375,8 +375,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     destination.textContent = text
     destination.classList.toggle('local', local)
     destination.title = T(
-      'With each message: your text, the attached files and the current diagram. The review and the automatic correction, when on in Options, send more requests to the same model.',
-      'À chaque message : votre texte, les fichiers joints et le diagramme en cours. La critique et l\'autocorrection, si elles sont actives dans Options, envoient des requêtes en plus au même modèle.',
+      'Each message sends your text, the attached files and the diagram. The review and the automatic correction add requests to the same model.',
+      'Chaque message envoie votre texte, les fichiers joints et le diagramme. La critique et l\'autocorrection ajoutent des requêtes au même modèle.',
     )
   }
   let serverDefault = null
@@ -388,7 +388,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         'notice',
         mode === 'online'
           ? T('To start, open Options and choose a provider: Anthropic, OpenAI, Mistral, xAI (Grok), Ollama or an OpenAI-compatible server.', 'Pour commencer, ouvrez Options et choisissez un fournisseur : Anthropic, OpenAI, Mistral, xAI (Grok), Ollama ou un serveur compatible OpenAI.')
-          : T('Chat is not set up: open Options to choose a provider, or add ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY to the server variables (Docker stack or mcp/.env), then restart the server.', "Le chat n'est pas configuré : ouvrez Options pour choisir un fournisseur, ou ajoutez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY dans les variables du serveur (pile Docker ou mcp/.env), puis relancez le serveur."),
+          : T('No provider set up: choose one in Options, or set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, then restart it.', 'Aucun fournisseur configuré : choisissez-en un dans Options, ou définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, puis redémarrez-le.'),
       ).classList.add('setup-hint')
       return
     }
@@ -1159,8 +1159,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     const s = Math.round((Date.now() - opened) / 1000)
     const after = s < 120 ? `${s} s` : `${Math.round(s / 60)} min`
     const err = new Error(T(
-      `The connection to the server was cut after ${after}, before the reply was complete. A proxy may have closed it, or the server stopped. If the model is slow on this machine, try a lighter one.`,
-      `La connexion au serveur a été coupée au bout de ${after}, avant la fin de la réponse. Un proxy a pu la fermer, ou le serveur s'est arrêté. Si le modèle est lent sur cette machine, essayez-en un plus léger.`,
+      `Connection to the server cut after ${after}, reply incomplete (proxy or server stop). If the model is slow, choose a lighter one.`,
+      `Connexion au serveur coupée après ${after}, réponse incomplète (proxy ou arrêt du serveur). Si le modèle est lent, choisissez-en un plus léger.`,
     ))
     err.streamCut = true
     return err

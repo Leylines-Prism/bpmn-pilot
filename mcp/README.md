@@ -285,7 +285,7 @@ into the folder by hand is added to the list under its file name. Size and date 
 ## Checking the providers
 
 `npm run check-providers` (in `mcp/`), or `docker compose exec mcp node mcp/check-providers.js` in
-docker, calls each model set on the server for real: text reply, tool call, image, PDF. Tools answer
+docker, actually calls each model set on the server: text reply, tool call, image, PDF. Tools answer
 with a sample diagram, so no editor tab is needed. A failure prints the provider's status and message,
 which tells a setting error (401, 404, unreachable address) from a limit of the model (no tool call,
 no vision, no PDF). A few hundred tokens per model.

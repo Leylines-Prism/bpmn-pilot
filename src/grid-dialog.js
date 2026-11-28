@@ -42,8 +42,8 @@ export function setupGridDialog({ openButton, onCreate, openTable }) {
     <form method="dialog">
       <h2>${T('Roles × tasks grid', 'Grille rôles × tâches')}</h2>
       <p class="hint">${T(
-        'For a workshop: name the roles in the columns, write the tasks in order, and click the cell of the role that performs each one. A task ending with "?" becomes a decision: Yes leads to the next task, No to an end you can reconnect. The diagram is built with one lane per role.',
-        'Pour un atelier : nommez les rôles en colonnes, écrivez les tâches dans l\'ordre, et cliquez la case du rôle qui réalise chacune. Une tâche qui finit par « ? » devient une décision : Oui mène à la tâche suivante, Non à une fin que l\'on pourra rebrancher. Le diagramme se construit avec un couloir par rôle.')}</p>
+        'Roles in columns, tasks in rows, in order: tick the role that performs each task. A task ending with "?" becomes a decision (Yes: next task, No: an end to reconnect). One lane per role.',
+        'Rôles en colonnes, tâches en lignes, dans l\'ordre : cochez le rôle qui réalise chaque tâche. Une tâche terminée par « ? » devient une décision (Oui : tâche suivante, Non : une fin à rebrancher). Un couloir par rôle.')}</p>
       <div class="grid-wrap"><table class="grid-table"><thead></thead><tbody></tbody></table></div>
       <div class="grid-tools">
         <button type="button" class="btn" data-icon="new" id="grid-add-task">${T('Add a task', 'Ajouter une tâche')}</button>
@@ -57,7 +57,7 @@ export function setupGridDialog({ openButton, onCreate, openTable }) {
         <button type="button" class="btn primary" id="grid-create">${T('Create the diagram', 'Créer le diagramme')}</button>
       </div>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#roles-grid', 'aide.html#grille-roles'] })
   document.body.appendChild(dialog)
 
   const head = dialog.querySelector('thead')

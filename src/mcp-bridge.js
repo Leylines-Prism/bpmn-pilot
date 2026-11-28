@@ -223,7 +223,7 @@ function setBadge(badge, state, client = null) {
       ? T('Local relay unreachable: start your agent, it starts the relay. Click for the steps.', 'Relais local non joignable : lancez votre agent, il démarre le relais. Cliquez pour les étapes.')
       : servedByDocker
       ? T('MCP server unreachable. Check that the mcp container is running (docker compose ps) and read its log (docker compose logs mcp).',
-          'Serveur MCP non joignable. Vérifiez que le conteneur mcp tourne (docker compose ps) et lisez son journal (docker compose logs mcp).')
+          'Serveur MCP non joignable. Vérifiez que le conteneur mcp est démarré (docker compose ps) et lisez son journal (docker compose logs mcp).')
       : T('MCP server unreachable. Start it with: cd mcp && npm start', 'Serveur MCP non joignable. Lancez-le avec : cd mcp && npm start')
     return
   }

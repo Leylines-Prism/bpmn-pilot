@@ -35,7 +35,7 @@ const FR = {
   '#export-file-title': { text: 'Export fichier' },
   '#btn-save': { text: '.bpmn', title: 'Fichier BPMN 2.0, lisible par les autres outils BPMN' },
   '#btn-save-xml': { text: '.xml', title: 'Même contenu que le .bpmn, avec l\'extension .xml' },
-  '#btn-mining': { text: 'Analyser un journal d\'événements (process mining)…', title: 'Charger un journal d\'événements exporté de votre ERP, CRM ou outil de tickets, et voir sur le diagramme ce qui se passe vraiment : passages, durées, écarts' },
+  '#btn-mining': { text: 'Analyser un journal d\'événements (process mining)…', title: 'Charger un journal d\'événements exporté de votre ERP, CRM ou outil de tickets, et voir sur le diagramme ce qui se passe réellement : passages, durées, écarts' },
   '#export-camunda-title': { text: 'BPMN pour Camunda' },
   '#btn-camunda-8': { text: 'Camunda 8', title: 'Fichier BPMN préparé pour Camunda 8 : plateforme indiquée, processus exécutable, conditions des passerelles en FEEL tirées du champ Condition ou du libellé du flux, tâches assignées en tâches utilisateur' },
   '#btn-camunda-7': { text: 'Camunda 7', title: 'Fichier BPMN préparé pour Camunda 7 : plateforme indiquée, processus exécutable, conditions des passerelles en JUEL tirées du champ Condition ou du libellé du flux, tâches assignées en tâches utilisateur' },

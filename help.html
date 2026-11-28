@@ -319,7 +319,7 @@
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/event-sub-process-typed-start-event.md" target="_blank" rel="noopener"><code>event-sub-process-typed-start-event</code></a></td><td>An event subprocess starts with a typed start event.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/ad-hoc-sub-process.md" target="_blank" rel="noopener"><code>ad-hoc-sub-process</code></a></td><td>An ad hoc subprocess contains no start or end event.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/link-event.md" target="_blank" rel="noopener"><code>link-event</code></a></td><td>Link events come in pairs (throw and catch) with the same name.</td><td>Standard</td><td>Error</td></tr>
-              <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/global.md" target="_blank" rel="noopener"><code>global</code></a></td><td>Messages, signals, errors and escalations have a unique name and are used somewhere.</td><td>Best practice</td><td>Warning</td></tr>
+              <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/global.md" target="_blank" rel="noopener"><code>global</code></a></td><td>Messages, signals, errors and escalations have a unique name and are used at least once.</td><td>Best practice</td><td>Warning</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/no-bpmndi.md" target="_blank" rel="noopener"><code>no-bpmndi</code></a></td><td>Every process element has a shape on the diagram.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><code>bpmnpilot/event-triggers</code></td><td>Each event has only a trigger the standard allows for its kind: no timer end event, no error start event outside an event subprocess, no non-interrupting error, cancel only in a transaction. See the <a href="#event-matrix">event matrix</a>.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><code>bpmnpilot/gateway-branch-names</code></td><td>Each branch leaving an exclusive or inclusive gateway carries the answer it stands for ("Yes", "No", "Amount &gt; 3000"). As soon as one branch has a condition, <code>conditional-flows</code> takes over.</td><td>Good practice</td><td>Warning</td></tr>
@@ -596,7 +596,7 @@
         <p>Open <span class="uib">Options</span> and choose a provider, with your own API key:</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Open <span class="uib">Options</span>. If the administrator set keys on the server (compose variables), <span class="ui">Server models</span> is the only choice: entering keys in the browser is turned off, and the server refuses any key sent by a page. There is nothing to enter, just pick the model. The administrator can turn key entry back on with <code>BROWSER_KEYS=on</code>.</p>
+        <p>Open <span class="uib">Options</span>. If the administrator set keys on the server (compose variables), <span class="ui">Server models</span> is the only choice: entering keys in the browser is turned off, and the server refuses any key sent by a page. There is nothing to enter: select the model. The administrator can turn key entry back on with <code>BROWSER_KEYS=on</code>.</p>
         <figure><img src="/src/help/img/en-options-cles-serveur.webp" width="640" height="482" alt="Co-pilot options window: Provider Server models, greyed out, with the note that API keys are provided by the server and entering keys in the browser is turned off, then the choice of the Claude Opus 5.5 model." loading="lazy" /><figcaption>Options when the server provides the keys.</figcaption></figure>
         <p>Without a key on the server, choose a provider and paste your API key:</p>
         <!-- /docker -->
@@ -902,7 +902,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="process-mining" class="expert-part">
         <h2>Analyze an event log (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Your software (ERP, CRM, ticketing tool) records what really happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
+        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
         <ol>
           <li>Pick a CSV (one row per step done) or an XES file, compressed or not. <span class="uib">Try with the example</span> loads 412 fictitious orders.</li>
           <li>Check the guessed columns: case, step and date are required, end and resource optional.</li>
@@ -940,7 +940,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>in the chat, a three-line summary: where AI pays off first, and which risks to frame;</li>
           <li>in the <a href="#process-report">process report</a>, a table that gathers it all.</li>
         </ul>
-        <p>It is a proposal to review: correct the rating in the panel when it does not fit your reality. You can also fill these fields by hand, without the co-pilot. The command needs a model set for the co-pilot and the <span class="ui">AI potential</span> module (<a href="#modules">Choose modules</a>).</p>
+        <p>It is a proposal to review: correct the rating in the panel when it does not match your situation. You can also fill these fields by hand, without the co-pilot. The command needs a model set for the co-pilot and the <span class="ui">AI potential</span> module (<a href="#modules">Choose modules</a>).</p>
       </section>
 
       <section id="risks-compliance" class="expert-part">
@@ -1251,7 +1251,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <h2>Send feedback<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg></h2>
         <p>A bug, an idea, a question? <span class="uib">Feedback</span>, at the bottom left of the canvas, tells you where to write. You can also open an issue on <a href="https://github.com/Leylines-Prism/bpmn-pilot/issues" target="_blank" rel="noopener">GitHub<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>.</p>
         <h3 id="support">Support development</h3>
-        <p>BPMN-Pilot is free, with no subscription. My buddy Claude runs on caffeine. If the editor is useful to you, a coffee on Ko-fi keeps the project going.</p>
+        <p>BPMN-Pilot is free, with no subscription. If the editor is useful to you, a coffee on Ko-fi supports its development.</p>
         <p><a class="kofi-btn" href="https://ko-fi.com/leylines_prism" target="_blank" rel="noopener" data-support="help"><svg class="kofi-cup" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 12.5z"/><path d="M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 2.5v2.5M12 2.5v2.5"/><path d="M3 21h14"/></svg>Support on Ko-fi</a></p>
       </section>
 

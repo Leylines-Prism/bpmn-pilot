@@ -97,7 +97,7 @@ const AiReasonEntry = attrEntry('aiPotentialReason', () => T('Why, and safeguard
 
 // Risques et conformité (mode Expert).
 const RisksEntry = attrEntry('risks', () => T('Risks', 'Risques'),
-  () => T('One per line: what can go wrong at this step (error, delay, fraud, personal data…).', 'Un par ligne : ce qui peut mal tourner à cette étape (erreur, retard, fraude, données personnelles…).'), { multiline: true })
+  () => T('One per line: what can go wrong at this step (error, delay, fraud, personal data…).', 'Un par ligne : ce qui peut échouer à cette étape (erreur, retard, fraude, données personnelles…).'), { multiline: true })
 const ControlsEntry = attrEntry('controls', () => T('Controls', 'Contrôles'),
   () => T('One per line: what prevents or detects these risks (review, double check, threshold, log…).', 'Un par ligne : ce qui prévient ou détecte ces risques (relecture, double contrôle, seuil, trace…).'), { multiline: true })
 const RequirementsEntry = attrEntry('requirements', () => T('Requirements', 'Exigences'),

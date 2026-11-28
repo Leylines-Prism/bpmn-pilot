@@ -1066,8 +1066,8 @@ if (IS_DEV_SITE) {
   if (OTHER_SITE) badge.href = OTHER_SITE
   badge.textContent = 'Dev'
   badge.title = T(
-    `Development version ${APP_VERSION}: it follows the latest changes and keeps its own diagrams and settings. Click to open the stable version.`,
-    `Version de développement ${APP_VERSION} : elle suit les dernières modifications et garde ses propres diagrammes et réglages. Cliquez pour ouvrir la version stable.`,
+    `Development version ${APP_VERSION}, with its own diagrams and settings. Click to open the stable version.`,
+    `Version de développement ${APP_VERSION}, avec ses propres diagrammes et réglages. Cliquez pour ouvrir la version stable.`,
   )
   document.querySelector('#toolbar .brand').append(badge)
 }

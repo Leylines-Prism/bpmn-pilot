@@ -58,8 +58,8 @@ Deux façons de l'utiliser, au choix :
 
 **En ligne : [bpmn.leylines.fr](https://bpmn.leylines.fr)**
 
-Rien à installer, aucun compte : ouvrez le lien et dessinez. Le co-pilote IA marche avec votre propre
-clé API, votre agent MCP se relie par un petit relais local, et vos diagrammes restent dans votre
+Rien à installer, aucun compte : ouvrez le lien et dessinez. Le co-pilote IA fonctionne avec votre propre
+clé API, votre agent MCP se relie par un relais local, et vos diagrammes restent dans votre
 navigateur. [En savoir plus](#lutiliser-en-ligne)
 
 </td>
@@ -104,7 +104,7 @@ servez : l'éditeur reste sobre pour les autres (voir la
 - **Rapport de processus** en PDF, en Markdown ou en Word : chiffres clés, constats par niveau, axes
   d'amélioration, événements de fin, activités par couloir, matrice RACI.
 - **Analyse d'un journal d'événements (process mining)** : chargez un export CSV ou XES de votre ERP,
-  CRM ou outil de tickets et voyez sur le diagramme ce qui se passe vraiment : passages, attentes et
+  CRM ou outil de tickets et voyez sur le diagramme ce qui se passe réellement : passages, attentes et
   durées, goulets d'étranglement, dossiers qui s'écartent du modèle. Le journal est lu dans le
   navigateur et n'est envoyé nulle part. Sans diagramme, tirez du journal une première version du
   processus. Un exemple fictif de 412 commandes est fourni.
@@ -202,12 +202,12 @@ Les outils s'exécutent dans un onglet de l'éditeur, qui doit seulement rester 
 
 > [!WARNING]
 > **Version Docker seulement : pas faite pour être exposée sur internet, par conception.** Cela
-> concerne la copie que vous faites tourner, pas la version en ligne ci-dessus. Prévue pour votre
+> concerne la copie que vous exploitez, pas la version en ligne ci-dessus. Prévue pour votre
 > machine ou un réseau privé, la version Docker n'a pas d'identification. Le risque reste limité,
 > mais la publier revient à ouvrir à tous un service sans authentification : vos clés API peuvent
 > être utilisées ou volées, et les diagrammes stockés dans le conteneur (les fichiers BPMN de « Mes
 > diagrammes ») peuvent être lus ou supprimés. Par défaut, elle ne répond que sur cette machine
-> (`127.0.0.1`). Si vous la mettez quand même sur internet, c'est à vos risques.
+> (`127.0.0.1`). Toute exposition sur internet se fait à vos risques.
 
 ## L'utiliser en ligne
 
@@ -238,7 +238,7 @@ contexte : aucune clé API n'est saisie dans la page.
 
 1. Installez le relais dans votre agent :
    - **Claude Desktop** : téléchargez `bpmn-pilot.mcpb` dans la [dernière version publiée](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
-     et double-cliquez dessus. Claude Desktop fait tourner le relais lui-même : pas de Node.js à installer.
+     et double-cliquez dessus. Claude Desktop exécute lui-même le relais : pas de Node.js à installer.
    - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
    - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
      dans leurs réglages MCP (Node.js 20 ou plus).
@@ -262,7 +262,7 @@ travaille alors sur son propre diagramme.
 
 **Pas pour les assistants web.** Le MCP sert ici aux agents installés sur votre poste ou votre réseau
 (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…). Les assistants utilisés dans un
-onglet du navigateur (claude.ai, ChatGPT, Le Chat…) tournent sur les serveurs de leur éditeur : ils
+onglet du navigateur (claude.ai, ChatGPT, Le Chat…) s'exécutent sur les serveurs de leur éditeur : ils
 ne peuvent joindre ni le relais local ni un serveur Docker privé. Prenez plutôt leur application de
 bureau.
 
@@ -289,7 +289,7 @@ non : un service worker ([src/pwa/sw.js](src/pwa/sw.js)) met en cache les fichie
 (Cache API). Il ne traite que les requêtes vers le site lui-même : les appels aux fournisseurs
 d'IA et la mesure d'audience ne passent jamais par lui. Le co-pilote IA a besoin du réseau pour
 joindre son fournisseur. Une nouvelle version s'annonce par un bandeau avec un bouton Recharger :
-rien ne se recharge tout seul. Sur iPhone et iPad, la PWA installée a son propre stockage
+rien ne se recharge automatiquement. Sur iPhone et iPad, la PWA installée a son propre stockage
 (localStorage et IndexedDB), séparé de Safari : pour passer un diagramme de l'un à l'autre, passez par un fichier .bpmn.
 
 ## Le lancer avec Docker
@@ -314,7 +314,7 @@ Puis ouvrir http://localhost:8080. Sans `curl`, `wget https://raw.githubusercont
 - **Co-pilote IA** : créez un fichier `.env` dans le même dossier avec votre clé API (Anthropic,
   OpenAI, Mistral, ou un Ollama local), par exemple `ANTHROPIC_API_KEY=sk-ant-...`, puis relancez la
   commande `up -d`. Toutes les variables sont listées dans [mcp/.env.example](mcp/.env.example).
-  Une clé peut aussi se saisir dans la fenêtre Options du co-pilote. Sans clé, l'éditeur marche ;
+  Une clé peut aussi se saisir dans la fenêtre Options du co-pilote. Sans clé, l'éditeur fonctionne ;
   seul le co-pilote est éteint.
 - **Vos fichiers** (Mes diagrammes sur le serveur, exports) sont dans le dossier `bpmn-data`, à côté
   de `docker-compose.image.yml` : voir [Vos fichiers](#vos-fichiers-version-docker).
@@ -388,7 +388,7 @@ Où est le dossier :
   comme sous Linux. Un court service `data-init` le prépare avant le serveur (crée `diagrams/` et
   `exports/`, les donne à l'utilisateur du serveur), puis s'arrête : son état « Exited (0) » est
   normal.
-- **Linux** : le serveur tourne sous l'utilisateur 1000, sans root, pour que les fichiers vous
+- **Linux** : le serveur s'exécute sous l'utilisateur 1000, sans root, pour que les fichiers vous
   appartiennent. Si `id -u` et `id -g` donnent d'autres nombres, ajoutez `PUID=` et `PGID=` avec ces
   nombres au fichier `.env`. Si le serveur ne peut toujours pas écrire dans le dossier, il le dit dans
   son journal au démarrage (`docker compose logs mcp`) et dans l'erreur de l'export, avec le dossier
@@ -401,7 +401,7 @@ Où est le dossier :
   BPMN Pilot.
 
 Sécurité : les fichiers ne sont lisibles que par leur propriétaire et son groupe (0640, dossiers 0750).
-Le serveur tourne sur un système de fichiers en lecture seule, sauf ce dossier, sans aucune capacité
+Le serveur s'exécute sur un système de fichiers en lecture seule, sauf ce dossier, sans aucune capacité
 Linux et sans élévation de privilèges. Il n'accepte que les cinq formats d'export, vérifie que chaque
 fichier correspond à son format, prend 20 Mo au plus par export et nettoie les noms de fichiers (pas
 de dossier, pas de fichier caché, pas de nom réservé par Windows).
@@ -448,15 +448,15 @@ BPMN_EDITOR_ORIGINS=https://bpmn.example.com
 MCP_ALLOWED_HOSTS=bpmn.example.com
 ```
 
-Relancez `docker compose up -d`. D'autres proxys marchent aussi : ils doivent transmettre l'en-tête
+Relancez `docker compose up -d`. D'autres proxys conviennent aussi : ils doivent transmettre l'en-tête
 `Host` et accepter le WebSocket sur `/bridge` (détails dans
 [mcp/README.fr.md](mcp/README.fr.md#derrière-un-nom-de-domaine)).
 
 ### Sur internet, à vos propres risques
 
 Ce projet n'est ni conçu ni testé pour être exposé sur internet, et n'offre aucune garantie si vous
-le faites. Si vous le choisissez quand même, placez une connexion devant les pages et réglez le
-jeton. Voici un exemple avec [Caddy](https://caddyserver.com/), qui obtient tout seul le certificat
+le faites. Si vous le retenez malgré tout, placez une connexion devant les pages et réglez le
+jeton. Voici un exemple avec [Caddy](https://caddyserver.com/), qui obtient automatiquement le certificat
 de votre domaine. Faites pointer le DNS du domaine vers la machine, réglez les deux variables et le
 jeton ci-dessus, puis utilisez ce `Caddyfile` :
 
@@ -518,7 +518,7 @@ docker compose -f docker-compose.headless.yml up -d
 Fonctionnement :
 
 - Quand un agent appelle un outil et qu'aucun onglet de l'éditeur n'est relié, le serveur ouvre
-  l'éditeur dans un onglet invisible de `renderer`. Tous les outils y marchent comme dans un vrai
+  l'éditeur dans un onglet invisible de `renderer`. Tous les outils y fonctionnent comme dans un vrai
   onglet, images et PDF compris. L'onglet se ferme après `HEADLESS_IDLE_SECONDS` sans appel (300 par
   défaut), et le suivant reprend le diagramme là où il en était.
 - Chaque diagramme ainsi dessiné est enregistré dans Mes diagrammes sur le serveur
@@ -535,7 +535,7 @@ Fonctionnement :
 
 Sécurité : `renderer` est sur un réseau Docker interne sans accès à Internet, ne publie aucun port, et
 ne voit ni les clés API ni le dossier de données. Il n'ouvre que l'éditeur du même fichier compose.
-Chromium tourne sous un utilisateur sans droits root, sans capacité Linux et sur un système de
+Chromium s'exécute sous un utilisateur sans droits root, sans capacité Linux et sur un système de
 fichiers en lecture seule. Il prend 300 à 600 Mo de mémoire tant qu'un onglet est ouvert (plafond
 `HEADLESS_MEMORY`, 1 Go par défaut). Les règles du jeton MCP ci-dessus s'appliquent toujours.
 
@@ -638,10 +638,10 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   Processus copie un style sur d'autres éléments et reprend d'un clic ceux déjà dans le diagramme.
 - **Co-pilote IA** : décrivez un processus et il le dessine, dans votre langue. Vous pouvez coller ou
   déposer des images, des PDF, des documents bureautiques (Word, Excel, PowerPoint, OpenDocument) et
-  des fichiers texte (CSV, JSON, XML, Markdown…), dont le texte est lu dans le navigateur. On peut aussi dicter : la voix est reconnue sur l'appareil (Chrome, Edge 139+ ou Firefox 160+), sans que le son quitte le navigateur. Le modèle se choisit dans Options. Ce qu'il ajoute ou modifie est
+  des fichiers texte (CSV, JSON, XML, Markdown…), dont le texte est lu dans le navigateur. La saisie peut aussi être dictée : la voix est reconnue sur l'appareil (Chrome, Edge 139+ ou Firefox 160+), sans que le son quitte le navigateur. Le modèle se choisit dans Options. Ce qu'il ajoute ou modifie est
   entouré sur le canevas, une pilule résume les changements, et un clic montre l'avant et l'après ou
   annule toute la réponse. Avant de dessiner, il liste ce qui est flou ; après chaque changement, six
-  contrôles tournent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus) ; fournisseur,
+  contrôles s'exécutent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus) ; fournisseur,
   modèle et durée sont notés sous chaque réponse.
 - **Clé API ou agent MCP** : le co-pilote IA fonctionne soit par clé API, soit avec votre propre agent
   MCP, au choix en tête de son panneau. Une seule IA modifie le diagramme à la fois.
@@ -715,8 +715,8 @@ appréciées.
 
 **Testeurs recherchés pour les fournisseurs d'IA.** Le co-pilote est essayé au quotidien avec les
 modèles Anthropic seulement. OpenAI, Mistral, xAI (Grok), Ollama et les serveurs compatibles OpenAI sont pris en
-charge d'après leur documentation, mais rarement essayés pour de vrai. Si vous utilisez l'un d'eux,
-tout retour aide, que ça marche ou non : ouvrez une [issue](https://github.com/Leylines-Prism/bpmn-pilot/issues)
+charge d'après leur documentation, mais rarement éprouvés en conditions réelles. Si vous utilisez l'un d'eux,
+tout retour est utile, qu'il soit positif ou non : ouvrez une [issue](https://github.com/Leylines-Prism/bpmn-pilot/issues)
 ou une [discussion](https://github.com/Leylines-Prism/bpmn-pilot/discussions) avec le fournisseur,
 le modèle et ce que vous avez essayé (dessin, images, PDF).
 
@@ -734,7 +734,7 @@ mais tout est lu.
 
 ## Soutenir le développement
 
-BPMN-Pilot est gratuit, sans abonnement. Mon copain Claude carbure à la caféine. S'il vous fait gagner du temps, un café sur Ko-fi fait vivre le projet :
+BPMN-Pilot est gratuit, sans abonnement. S'il vous fait gagner du temps, un café sur Ko-fi soutient son développement :
 
 [![Soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-Soutenir%20le%20projet-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/leylines_prism)
 

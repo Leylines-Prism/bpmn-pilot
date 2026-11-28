@@ -42,12 +42,12 @@ export function setupLocalMcpConnect({ badge, onChange }) {
     <form method="dialog">
       <h2>${T('Connect an agent', 'Connecter un agent')}</h2>
       <p class="hint">${T(
-        'Your own AI agent, installed on this computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…), can read and draw in the diagram open in this tab, through the MCP protocol. The agent starts a small local relay, bpmn-pilot-mcp: the diagram goes from the agent to this tab on your computer, through no other server. The agent also gets the files it produces directly (BPMN, PNG, SVG, PDF, Word, Excel, reports…), with no download step.',
-        'Votre propre agent IA, installé sur cet ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), peut lire et dessiner dans le diagramme ouvert dans cet onglet, par le protocole MCP. L\'agent lance un petit relais local, bpmn-pilot-mcp : le diagramme va de l\'agent à cet onglet sur votre ordinateur, sans passer par aucun autre serveur. L\'agent récupère aussi directement les fichiers produits (BPMN, PNG, SVG, PDF, Word, Excel, rapports…), sans téléchargement.',
+        'Your AI agent installed on this computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot…) reads and draws in this diagram through MCP. It goes through a local relay, bpmn-pilot-mcp: the data stays on your computer, and the files it produces (BPMN, PDF, Word, reports…) come straight back to it.',
+        'Votre agent IA installé sur cet ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot…) lit et dessine dans ce diagramme par MCP. Il passe par un relais local, bpmn-pilot-mcp : les données restent sur votre ordinateur, et les fichiers produits (BPMN, PDF, Word, rapports…) lui reviennent directement.',
       )}</p>
       <p class="hint">${T(
-        '<strong>Not to be confused with the AI co-pilot.</strong> The co-pilot is built into the page and calls the provider with the API key you enter in Options. Here, your agent works with its own subscription, model and context: no API key is entered in this page.',
-        '<strong>À ne pas confondre avec le Co-pilote IA.</strong> Le Co-pilote est intégré à la page et appelle le fournisseur avec la clé API saisie dans Options. Ici, votre agent travaille avec son propre abonnement, son modèle et son contexte : aucune clé API n\'est saisie dans cette page.',
+        '<strong>Distinct from the AI co-pilot</strong>, which uses the API key entered in Options: the agent uses its own subscription, model and context.',
+        '<strong>Différent du Co-pilote IA</strong>, qui utilise la clé API saisie dans Options : l\'agent utilise son propre abonnement, son modèle et son contexte.',
       )}</p>
       <p class="warn" ${safari ? '' : 'hidden'}>${T(
         'Safari blocks the connection from this page to a program on the computer. Use Chrome, Edge or Firefox.',
@@ -61,10 +61,10 @@ export function setupLocalMcpConnect({ badge, onChange }) {
       <div class="agent-panel" data-agent="desktop">
         <ol class="steps">
           <li><p class="hint">${T('Download the BPMN Pilot extension:', 'Téléchargez l\'extension BPMN Pilot :')}</p>
-            <a class="btn primary download" data-icon="save" href="${MCPB_URL}" download>${T('Download bpmn-pilot.mcpb', 'Télécharger bpmn-pilot.mcpb')}</a></li>
+            <a class="btn primary download" data-icon="save" href="${MCPB_URL}" target="_blank" rel="noopener">${T('Download bpmn-pilot.mcpb', 'Télécharger bpmn-pilot.mcpb')}</a></li>
           <li><p class="hint">${T(
-            'Double-click the downloaded file: Claude Desktop opens it. Click Install. Nothing else to install: Claude Desktop runs the relay itself.',
-            'Double-cliquez sur le fichier téléchargé : Claude Desktop l\'ouvre. Cliquez sur Installer. Rien d\'autre à installer : Claude Desktop fait tourner le relais lui-même.',
+            'Double-click the downloaded file, then Install in Claude Desktop. Nothing else needs installing.',
+            'Double-cliquez sur le fichier téléchargé, puis sur Installer dans Claude Desktop. Aucune autre installation n\'est nécessaire.',
           )}</p></li>
         </ol>
       </div>
@@ -90,17 +90,17 @@ export function setupLocalMcpConnect({ badge, onChange }) {
       <h3>${T('2. Allow this page', '2. Autoriser cette page')}</h3>
       <label class="mod-row">
         <span class="mod-text"><strong>${T('Local agent', 'Agent local')}</strong><span class="mod-detail">${T(
-          'This tab connects to the relay at 127.0.0.1 (this computer). Your browser may ask you to allow access to devices on your local network: accept.',
-          'Cet onglet se relie au relais à l\'adresse 127.0.0.1 (cet ordinateur). Votre navigateur peut demander d\'autoriser l\'accès aux appareils de votre réseau local : acceptez.',
+          'This tab connects to the relay on 127.0.0.1. If the browser asks for local network access, accept.',
+          'Cet onglet se connecte au relais sur 127.0.0.1. Si le navigateur demande l\'accès au réseau local, acceptez.',
         )}</span></span>
         <input type="checkbox" class="mod-switch" role="switch" id="mcp-local-switch">
       </label>
       <p class="relay-state" id="mcp-relay-state" role="status"></p>
 
-      <h3>${T('3. Check that it works', '3. Vérifier que ça marche')}</h3>
+      <h3>${T('3. Check the connection', '3. Vérifier le fonctionnement')}</h3>
       <p class="hint">${T(
-        'Ask your agent: "Describe the diagram open in BPMN Pilot." It works in the tab used last: keep it open while the agent draws.',
-        'Demandez à votre agent : « Décris le diagramme ouvert dans BPMN Pilot. » Il travaille dans le dernier onglet utilisé : gardez-le ouvert pendant qu\'il dessine.',
+        'Ask the agent: "Describe the diagram open in BPMN Pilot." It works in the tab used last: keep it open.',
+        'Demandez à l\'agent : « Décris le diagramme ouvert dans BPMN Pilot. » Il travaille dans le dernier onglet utilisé : laissez-le ouvert.',
       )}</p>
 
       <p class="status" id="mcp-copy-status" role="status"></p>
@@ -109,7 +109,7 @@ export function setupLocalMcpConnect({ badge, onChange }) {
         <button type="submit" class="btn" value="close">${T('Close', 'Fermer')}</button>
       </div>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#local-agent', 'aide.html#agent-local'] })
 
   const $ = (sel) => dialog.querySelector(sel)
   const set = (id, text) => { $(`#${id} code`).textContent = text }

@@ -116,7 +116,7 @@ async function showView(view) {
   out.textContent = '{}'
   current.viewer = new Form({ container: host, additionalModules })
   current.viewer.on('submit', ({ data, errors }) => {
-    out.textContent = Object.keys(errors || {}).length ? T('The form has errors: see the fields in red.', 'Le formulaire a des erreurs : voyez les champs en rouge.') : JSON.stringify(data, null, 2)
+    out.textContent = Object.keys(errors || {}).length ? T('The form has errors: see the fields in red.', 'Le formulaire a des erreurs : voir les champs en rouge.') : JSON.stringify(data, null, 2)
   })
   try {
     await current.viewer.importSchema(currentSchema(), current.sampleData || {})

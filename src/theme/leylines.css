@@ -164,7 +164,7 @@ a.btn { text-decoration: none; }
 
 /* ── Zone de travail : canevas et panneaux en cartes ─────────────────── */
 
-#main { display: flex; flex: 1; overflow: hidden; gap: var(--space-2); padding: var(--space-2); background: var(--surface); }
+#main { display: flex; flex: 1; overflow: hidden; gap: var(--space-2); padding: var(--space-2); padding-top: calc(var(--space-2) / 2); background: var(--surface); }
 
 #canvas {
   flex: 1; position: relative; overflow: hidden;
@@ -1664,6 +1664,8 @@ dialog .dlg-head {
 }
 dialog .dlg-head h2 { flex: 1; min-width: 0; margin-bottom: 0; }
 dialog .dlg-close { flex: none; font-size: 20px; }
+dialog .dlg-head .dlg-help { flex: none; width: 22px; height: 22px; min-width: 0; padding: 0; align-self: center; margin-block: 0; border: none; background: transparent; color: var(--text-muted, inherit); }
+dialog .dlg-head .dlg-help:hover { color: var(--accent, inherit); }
 
 /* ── Mode présentation (src/presentation.js) : le schéma seul, en plein écran ── */
 body.presenting > :not(#main):not(#presentation-bar):not(#presentation-hint):not(#presentation-fx):not(#presentation-doc):not(#plan-panel):not(dialog) { display: none !important; }

@@ -71,8 +71,8 @@ export function setupPrivacy({ container, env = import.meta.env }) {
   const agent = section('agent', T('With your AI agent (MCP)', 'Avec votre agent IA (MCP)'), `
           <p>${T('Your own AI agent (Claude Desktop, Claude Code, Cursor…) is not the AI co-pilot: it keeps its own subscription and uses no API key from this page.',
                  "Votre propre agent IA (Claude Desktop, Claude Code, Cursor…) n'est pas le co-pilote IA : il garde son propre abonnement et n'utilise aucune clé API de cette page.")}</p>
-          <p>${T('Until you turn on <strong>Local agent</strong> in the MCP window, the page opens no connection to your computer. Once it is on, the diagram goes between this tab and the agent through a relay on your computer, through no other server, and the relay writes nothing to disk.',
-                 "Tant que vous n'activez pas <strong>Agent local</strong> dans la fenêtre MCP, la page n'ouvre aucune connexion vers votre ordinateur. Une fois activé, le diagramme circule entre cet onglet et l'agent par un relais sur votre ordinateur, sans passer par aucun autre serveur, et le relais n'écrit rien sur le disque.")}</p>
+          <p>${T('Until <strong>Local agent</strong> is on, the page opens no connection to your computer. Then the diagram goes through a local relay, with no other server and nothing written to disk.',
+                 'Tant qu\'<strong>Agent local</strong> n\'est pas activé, la page n\'ouvre aucune connexion vers votre ordinateur. Ensuite, le diagramme passe par un relais local, sans autre serveur ni écriture sur le disque.')}</p>
           <p>${T('What the agent does with it then depends on the agent and its provider.',
                  "Ce que l'agent en fait ensuite dépend de l'agent et de son fournisseur.")}</p>`)
 
@@ -113,8 +113,8 @@ export function setupPrivacy({ container, env = import.meta.env }) {
             ? T('The page loads no third-party scripts.', 'La page ne charge aucun script tiers.')
             : T('The page sets no cookies, measures no audience and loads no third-party scripts.', "La page ne dépose aucun cookie, ne mesure pas l'audience et ne charge aucun script tiers.")}</p>
           <p class="pv-docker">${T(
-            `For data sovereignty, deploy the <a href="${DOCKER_URL.en}" target="_blank" rel="noopener">Docker version, available on GitHub${GITHUB_ICON}</a>: the editor runs on your machine or network, API keys stay server-side, and no third-party host logs your requests. Your AI agent connects to its built-in MCP server, with no relay to install, and can even work with no tab open.`,
-            `Pour la souveraineté de vos données, déployez la <a href="${DOCKER_URL.fr}" target="_blank" rel="noopener">version Docker, disponible sur GitHub${GITHUB_ICON}</a> : l'éditeur s'exécute sur votre machine ou votre réseau, les clés API restent côté serveur, et aucun hébergeur tiers ne journalise vos accès. Votre agent IA se relie à son serveur MCP intégré, sans relais à installer, et peut même travailler sans onglet ouvert.`)}</p>`)
+            `For data sovereignty, deploy the <a href="${DOCKER_URL.en}" target="_blank" rel="noopener">Docker version, available on GitHub${GITHUB_ICON}</a>: the editor runs on your machine or network, API keys stay on the server and no third-party host logs your access. Your AI agent uses the built-in MCP server, even with no tab open.`,
+            `Pour la souveraineté de vos données, déployez la <a href="${DOCKER_URL.fr}" target="_blank" rel="noopener">version Docker, disponible sur GitHub${GITHUB_ICON}</a> : l'éditeur s'exécute sur votre machine ou votre réseau, les clés API restent sur le serveur et aucun hébergeur tiers ne journalise vos accès. Votre agent IA utilise le serveur MCP intégré, même sans onglet ouvert.`)}</p>`)
 
   const dialog = document.createElement('dialog')
   dialog.id = 'privacy-dialog'

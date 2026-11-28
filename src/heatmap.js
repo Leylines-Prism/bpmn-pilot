@@ -88,7 +88,7 @@ export function setupHeatmap(modeler, { branchHint = () => null } = {}) {
   bar.className = 'heatmap-bar'
   bar.innerHTML = `
     <button type="button" class="heatmap-toggle" aria-pressed="false" title="${T('Color the diagram by the number of tokens that went through each element', 'Colorer le diagramme selon le nombre de jetons passés par chaque élément')}">${T('Heatmap', 'Carte de chaleur')}</button>
-    <span class="heatmap-run-group" title="${T(`Compute this number of tokens at once (1 to ${num(MAX_RUNS)}), following the probabilities set on the gateway flows`, `Calculer ce nombre de jetons d'un coup (de 1 à ${num(MAX_RUNS)}), selon les probabilités des flux sortants des passerelles`)}">
+    <span class="heatmap-run-group" title="${T(`Compute this number of tokens at once (1 to ${num(MAX_RUNS)}), following the probabilities set on the gateway flows`, `Calculer ce nombre de jetons en une fois (de 1 à ${num(MAX_RUNS)}), selon les probabilités des flux sortants des passerelles`)}">
       <button type="button" class="heatmap-run">${T('Run', 'Lancer')}</button>
       <input type="number" class="heatmap-runs" min="1" max="${MAX_RUNS}" step="1" value="${BATCH_RUNS}" inputmode="numeric" aria-label="${T('Number of tokens to run', 'Nombre de jetons à lancer')}">
       <span class="heatmap-runs-unit">${T('tokens', 'jetons')}</span>
