@@ -342,6 +342,9 @@ des vrais onglets (`mcp/renderer.js`, `mcp/bridge.js`).
 - Après chaque appel qui modifie le diagramme, son XML est enregistré dans Mes diagrammes (un fichier
   par série, `Agent AAAA-MM-JJ HHhMM`) et les onglets ouverts affichent un bandeau avec un bouton
   **Ouvrir**. L'ouvrir ferme l'onglet invisible, et les appels suivants vont à cet onglet.
+- Quand un nouvel onglet invisible s'ouvre après une fermeture pour inactivité, il recharge le
+  diagramme de la série et continue d'enregistrer dans le même fichier. La série prend fin quand un
+  utilisateur ouvre son diagramme ou supprime son fichier.
 - `GET /healthz/headless` dit si le serveur joint le navigateur.
 
 ## Limites du prototype

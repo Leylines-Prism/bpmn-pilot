@@ -520,7 +520,7 @@ Fonctionnement :
 - Quand un agent appelle un outil et qu'aucun onglet de l'éditeur n'est relié, le serveur ouvre
   l'éditeur dans un onglet invisible de `renderer`. Tous les outils y marchent comme dans un vrai
   onglet, images et PDF compris. L'onglet se ferme après `HEADLESS_IDLE_SECONDS` sans appel (300 par
-  défaut).
+  défaut), et le suivant reprend le diagramme là où il en était.
 - Chaque diagramme ainsi dessiné est enregistré dans Mes diagrammes sur le serveur
   (`bpmn-data/diagrams`), sous un nom comme `Agent 2026-11-28 14h05`. Rien ne reste seulement en
   mémoire.

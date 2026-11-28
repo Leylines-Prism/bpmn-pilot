@@ -126,9 +126,23 @@ test('a page cannot pass itself off as the invisible tab without its key', async
   await s.bridge.call('get_shapes', {}) // ouvre l'onglet invisible, clé « kkk… »
   const fake = fakeTab(s.port, { name: 'intruder', headless: 'x'.repeat(32) })
   s.tabs.push(fake)
+  const closed = new Promise((r) => fake.ws.on('close', (code) => r(code)))
   await fake.ready
+  assert.equal(await closed, 4003, 'a wrong key is sent away')
   await wait(30)
-  assert.equal(s.bridge.status().tabs, 1, 'a wrong key leaves it an ordinary tab')
+  assert.equal(s.bridge.status().tabs, 0)
+  await s.close()
+})
+
+test('an invisible tab left over by a restarted server never answers as a visible tab', async () => {
+  const s = await setup()
+  const stale = fakeTab(s.port, { name: 'stale', headless: 'z'.repeat(32) })
+  s.tabs.push(stale)
+  const closed = new Promise((r) => stale.ws.on('close', (code) => r(code)))
+  await stale.ready
+  assert.equal(await closed, 4003)
+  assert.deepEqual(await s.bridge.call('get_shapes', {}), { from: 'invisible' })
+  assert.equal(stale.calls.length, 0)
   await s.close()
 })
 
@@ -143,6 +157,25 @@ test('a tab that opens the diagram takes over the series', async () => {
   visible.ws.send(JSON.stringify({ type: 'headless-take', id: 'abc' }))
   await wait(30)
   assert.deepEqual(taken, ['abc'])
+  await s.close()
+})
+
+test('a new invisible tab gets the resume hook before the first call', async () => {
+  const s = await setup()
+  const order = []
+  s.bridge.onHeadlessOpen = async (send) => order.push(['open', await send('set_diagram_xml', { xml: '<x/>' })])
+  await s.bridge.call('add_shapes', {})
+  order.push(['call'])
+  assert.deepEqual(order, [['open', { from: 'invisible' }], ['call']])
+  const tab = s.tabs.find((t) => t.calls.length)
+  assert.deepEqual(tab.calls.slice(0, 2), ['set_diagram_xml', 'add_shapes'])
+  await s.close()
+})
+
+test('a failing resume hook does not block the call', async () => {
+  const s = await setup()
+  s.bridge.onHeadlessOpen = async () => { throw new Error('gone') }
+  assert.deepEqual(await s.bridge.call('add_shapes', {}), { from: 'invisible' })
   await s.close()
 })
 
@@ -171,6 +204,24 @@ test('the renderer opens and closes pages through the DevTools HTTP interface', 
   await r.close()
   assert.equal(requests[1][1], 'http://localhost:9222/json/close/T1')
   assert.equal(r.target, null)
+})
+
+test('at start, the renderer closes invisible tabs left by a previous server', async () => {
+  const requests = []
+  const fetchImpl = async (url) => {
+    requests.push(url)
+    return {
+      ok: true,
+      json: async () => [
+        { id: 'OLD', type: 'page', url: 'http://editor:8080/?headless=abc' },
+        { id: 'BLANK', type: 'page', url: 'about:blank' },
+        { id: 'W', type: 'service_worker', url: 'http://editor:8080/sw.js?headless=abc' },
+      ],
+    }
+  }
+  const r = new HeadlessRenderer({ cdpUrl: 'http://localhost:9222', editorUrl: 'http://editor:8080', log: () => {}, fetchImpl })
+  assert.equal(await r.closeStale(), 1)
+  assert.deepEqual(requests, ['http://localhost:9222/json/list', 'http://localhost:9222/json/close/OLD'])
 })
 
 test('a returned file becomes an image or an embedded resource', () => {

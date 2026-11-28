@@ -119,10 +119,12 @@ export function connectMcpBridge(modeler, url, options = {}) {
       }
     })
 
-    ws.addEventListener('close', () => {
+    ws.addEventListener('close', (event) => {
       state.tabId = null
       if (stopped) return
       setBadge(badge, 'disconnected')
+      // 4003 : onglet invisible d'une session précédente du serveur, il ne doit plus se relier.
+      if (event.code === 4003) return
       retryTimer = setTimeout(connect, retryDelay)
       retryDelay = Math.min(retryDelay * 2, RETRY_MAX_MS)
     })

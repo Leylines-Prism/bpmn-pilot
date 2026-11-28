@@ -8,6 +8,7 @@ import { CreateAppendAnythingModule } from 'bpmn-js-create-append-anything'
 import BpmnColorPickerModule from 'bpmn-js-color-picker'
 import { COLORS, CustomColorModule } from './color-palette.js'
 import { LabelStyleModule } from './label-style.js'
+import { TaskIconLabelModule } from './task-icon-label.js'
 import { AppearancePanelModule } from './appearance-panel.js'
 import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
@@ -190,6 +191,7 @@ const modeler = new BpmnModeler({
     BpmnColorPickerModule,
     CustomColorModule,
     LabelStyleModule,
+    TaskIconLabelModule,
     AppearancePanelModule,
     NativeCopyPasteModule,
     LintModule,

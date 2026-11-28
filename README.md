@@ -489,7 +489,8 @@ How it works:
 
 - When an agent calls a tool and no editor tab is connected, the server opens the editor in an
   invisible tab of `renderer`. All tools work there exactly as in a real tab, images and PDF
-  included. The tab closes after `HEADLESS_IDLE_SECONDS` without a call (300 by default).
+  included. The tab closes after `HEADLESS_IDLE_SECONDS` without a call (300 by default),
+  and the next one picks the diagram up where it was.
 - Each diagram drawn this way is saved in My diagrams on the server (`bpmn-data/diagrams`), under a
   name such as `Agent 2026-11-28 14h05`. Nothing stays only in memory.
 - An open tab always comes first. But a series of calls started without a tab stays in the invisible

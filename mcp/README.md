@@ -334,6 +334,8 @@ server tells it apart from real tabs (`mcp/renderer.js`, `mcp/bridge.js`).
 - After each call that changes the diagram, its XML is saved in My diagrams (one file per series,
   `Agent YYYY-MM-DD HHhMM`) and the open tabs show a banner with an **Open** button. Opening it closes
   the invisible tab, and the next calls go to that tab.
+- When a new invisible tab opens after an idle close, it reloads the diagram of the series and keeps
+  saving to the same file. The series ends when a user opens its diagram or deletes its file.
 - `GET /healthz/headless` tells whether the server reaches the browser.
 
 ## Prototype limits

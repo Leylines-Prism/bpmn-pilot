@@ -82,6 +82,7 @@ const bridge = new EditorBridge({
   log,
   renderer,
   onHeadlessCall: (tool, send) => saveHeadlessDiagram(tool, send),
+  onHeadlessOpen: (send) => resumeHeadlessDiagram(send),
   // Un onglet visible a ouvert le diagramme de la série en cours : l'onglet invisible se ferme
   // (tout est déjà enregistré), et les appels suivants vont à cet onglet.
   onHeadlessTake: (id) => {
@@ -315,14 +316,26 @@ const diagrams = new DiagramStore()
 // Après chaque appel qui modifie le diagramme de l'onglet invisible, son XML est enregistré dans
 // « Mes diagrammes » : un fichier par série d'appels, nommé d'après sa date. Les onglets visibles
 // en sont prévenus et proposent de l'ouvrir. Rien ne reste seulement en mémoire.
-let headlessSession = null // { targetId, id, name }
+// La série survit à la fermeture de l'onglet invisible pour inactivité : l'onglet suivant reprend
+// son diagramme (resumeHeadlessDiagram) et continue le même fichier. Elle s'arrête quand un onglet
+// visible reprend le diagramme, ou quand le fichier a été supprimé.
+let headlessSession = null // { id, name }
 const two = (n) => String(n).padStart(2, '0')
+async function resumeHeadlessDiagram(send) {
+  if (!headlessSession) return
+  const item = await diagrams.get(headlessSession.id)
+  if (!item?.xml) {
+    headlessSession = null
+    return
+  }
+  await send('set_diagram_xml', { xml: item.xml })
+  log(`[headless] diagramme repris : ${headlessSession.name}`)
+}
 async function saveHeadlessDiagram(tool, send) {
   if (READ_ONLY_TOOLS.has(tool) || !renderer?.target) return
-  if (headlessSession?.targetId !== renderer.target.id) {
+  if (!headlessSession) {
     const d = new Date()
     headlessSession = {
-      targetId: renderer.target.id,
       id: randomUUID(),
       name: `Agent ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}h${two(d.getMinutes())}`,
     }
@@ -474,6 +487,7 @@ const httpServer = app.listen(PORT, HOST, (err) => {
     log(`Mode sans navigateur actif : navigateur ${HEADLESS.cdpUrl}, éditeur ${HEADLESS.editorUrl}, fermeture après ${HEADLESS.idleMs / 1000} s sans appel.`)
     renderer.reachable().then((ok) => {
       if (!ok) log(`Attention : le navigateur sans écran (${HEADLESS.cdpUrl}) ne répond pas. Le service renderer est-il démarré ?`)
+      else renderer.closeStale().then((n) => n && log(`[headless] ${n} onglet(s) invisible(s) d'une session précédente fermé(s)`), () => {})
     })
   }
   for (const warning of chat.warnings) log(`Attention : ${warning}`)

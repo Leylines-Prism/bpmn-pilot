@@ -17,12 +17,13 @@ const CALL_TIMEOUT_MS = 20000
 const HEADLESS_START_MS = 30000
 
 export class EditorBridge {
-  constructor({ allowedOrigins, log = console.error, renderer = null, onHeadlessCall = null, onHeadlessTake = null }) {
+  constructor({ allowedOrigins, log = console.error, renderer = null, onHeadlessCall = null, onHeadlessTake = null, onHeadlessOpen = null }) {
     this.allowedOrigins = new Set(allowedOrigins)
     this.log = log
     this.renderer = renderer
     this.onHeadlessCall = onHeadlessCall // (tool, call) après chaque appel réussi dans l'onglet invisible
     this.onHeadlessTake = onHeadlessTake // (id) un onglet visible reprend le diagramme dessiné sans éditeur
+    this.onHeadlessOpen = onHeadlessOpen // (call) un onglet invisible vient de s'ouvrir, avant le premier appel
     this.sticky = false // la série d'appels MCP en cours se fait dans l'onglet invisible
     this.headlessWaiters = new Map() // clé -> resolve, en attendant que l'onglet invisible se relie
     this.starting = null // ouverture en cours de l'onglet invisible
@@ -70,6 +71,14 @@ export class EditorBridge {
       if (msg.type === 'hello' || msg.type === 'active') {
         // L'onglet invisible se présente avec la clé tirée à son ouverture : il n'entre jamais
         // en compte comme « dernier onglet utilisé ».
+        // Un onglet invisible dont la clé n'est plus la bonne (laissé ouvert dans le navigateur
+        // sans écran par un serveur redémarré) répondrait comme un onglet visible : il est
+        // renvoyé, et ne se relie plus (code 4003).
+        if (msg.type === 'hello' && typeof msg.headless === 'string' && this.renderer?.target?.key !== msg.headless) {
+          this.log(`[bridge] onglet ${client.id} : onglet invisible périmé, renvoyé`)
+          ws.close(4003, 'stale headless tab')
+          return
+        }
         if (msg.type === 'hello' && typeof msg.headless === 'string' && this.renderer?.target?.key === msg.headless) {
           client.headless = true
           this.headlessWaiters.get(msg.headless)?.({ ws, client })
@@ -188,8 +197,13 @@ export class EditorBridge {
           this.renderer.close()
           reject(new Error(`The headless editor did not start within ${HEADLESS_START_MS / 1000} s.`))
         }, HEADLESS_START_MS)
-        this.headlessWaiters.set(key, (target) => {
+        this.headlessWaiters.set(key, async (target) => {
           clearTimeout(timer)
+          try {
+            await this.onHeadlessOpen?.((name, a) => this.#send(target, name, a))
+          } catch (err) {
+            this.log(`[headless] reprise du diagramme impossible : ${err.message}`)
+          }
           resolve(target)
         })
       })
