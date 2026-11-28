@@ -60,6 +60,9 @@
   border: 1.5px solid transparent;
   background: linear-gradient(var(--surface-raised), var(--surface-raised)) padding-box, var(--leyline) border-box;
 }
+/* Rédiger avec le Co-pilote : tout à droite de la barre. */
+.doc-toolbar .doc-ai { margin-left: auto; }
+.doc-toolbar .doc-sep:has(+ .doc-ai) { display: none; }
 .doc-toolbar .doc-ai:disabled { opacity: 0.55; cursor: not-allowed; }
 .doc-template-wrap { position: relative; }
 .doc-template-menu {
