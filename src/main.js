@@ -30,6 +30,7 @@ import { setupExportDestination } from './export-destination.js'
 import { printDiagram } from './print-diagram.js'
 import { setupHistory } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
+import { setupTouchNavigation } from './touch-navigation.js'
 import { setupDiagramPlan } from './diagram-plan.js'
 
 import 'bpmn-js/dist/assets/bpmn-js.css'
@@ -218,6 +219,7 @@ setupHistory({
   redoButton: document.getElementById('btn-redo'),
 })
 setupZoomButtons(modeler, document.getElementById('zoom-buttons'))
+setupTouchNavigation(modeler)
 const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan') })
 
 // Onglet invisible du mode sans navigateur (version Docker) : le serveur l'ouvre avec ?headless=<clé>.
