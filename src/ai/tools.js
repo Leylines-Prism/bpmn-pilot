@@ -23,8 +23,8 @@ Do not worry about exact positions: layout_diagram tidies everything at the end.
 To adjust a few shapes afterwards, move_elements places or shifts them; duplicate_elements copies a fragment;
 undo and redo step through the editor's history, one tool call per step.
 
-Deadlines and exceptions on a task: add a boundary event with attachTo (for example a timer "3 days"),
-then draw the exception path from it with "after".
+Deadlines and exceptions on a task: add a boundary event with attachTo (for example a timer named "3 days"),
+then draw the exception path from it with "after". Give every timer its value with update_elements timer (P3D, PT4H…): a process engine refuses a timer without one.
 
 Size guide: task 100×80, event 36×36, gateway 50×50. The x and y coordinates are the centre of the shape.
 Colors and text formatting: style_elements sets the fill, stroke, text color and font of shapes and connections.
@@ -199,11 +199,15 @@ export function buildTools(z) {
           .string()
           .max(120)
           .optional()
-          .describe('File name without extension. Default: the name of the diagram in the editor, followed by the kind of document (for example "Order - procedure sheets")'),
+          .describe('File name without extension. The kind of document is added after it (for example "Order - procedure sheets"). Default: the name of the diagram in the editor, else the name of its pool or process'),
         returnFile: z
           .boolean()
           .optional()
           .describe('true to receive the file content in the result (10 MB at most), for example to use the image or the PDF directly'),
+        language: z
+          .enum(['en', 'fr'])
+          .optional()
+          .describe('Language of the document text (headings, labels around the content): en or fr. Default: the language of the editor, or the language of the diagram labels when no editor tab is open'),
       },
       annotations: edit(false, false),
     },
@@ -225,7 +229,7 @@ export function buildTools(z) {
       description:
         'Replaces the whole open diagram with a process converted from a Mermaid flowchart (flowchart or graph), then laid out automatically. ' +
         'Rectangles become tasks, {decisions} exclusive gateways, ((circles)) and ([stadiums]) start, intermediate or end events according to their links, ' +
-        '[[subroutines]] call activities, [(cylinders)] data stores, [/parallelograms/] and documents data objects, comments text annotations, ' +
+        '[[subroutines]] call activities, [(cylinders)] data stores, [/parallelograms/] and documents data objects, @{ shape: comment } (or brace) nodes text annotations linked to the step they point at; %% lines are Mermaid code comments and are left out, ' +
         '@{ shape: fork } parallel gateways, @{ shape: delay } timer events. Link labels become flow names (the conditions after a gateway). ' +
         'A step with several outgoing links gets a split gateway: exclusive if the links are labelled, parallel otherwise. Missing start and end events are added. ' +
         'Subgraphs become lanes, or expanded subprocesses with subgraphs "subprocesses". Styles, clicks and the direction are ignored. ' +
@@ -362,6 +366,8 @@ export function buildTools(z) {
                 .nullable()
                 .optional()
                 .describe('Sequence flows leaving an exclusive, inclusive, complex or event-based gateway only: probability of this branch in %, used by the heatmap simulation. null to clear it'),
+              timer: z.string().max(100).nullable().optional()
+                .describe('Timer events only: when it fires, in ISO 8601 as process engines read it. A duration such as P5D (5 days) or PT4H (4 hours), a cycle such as R3/PT1H, or a date such as 2026-12-24T09:00:00Z. Required before a Camunda export can run. null or empty to clear it'),
               condition: z.string().max(300).nullable().optional()
                 .describe('Sequence flows leaving an exclusive or inclusive gateway only: the rule in plain words, e.g. "Advance < 3000". Shown on the flow while it has no other label. null or empty to clear it'),
               assignee: z.string().max(200).optional().describe('Activities only: person or precise role who performs it (R), in addition to the lane. Empty string to clear it'),
@@ -671,6 +677,10 @@ export function buildTools(z) {
           .boolean()
           .optional()
           .describe('Compute 100 tokens first, following the gateway probabilities, to add instance counts, rework and the share of each end event'),
+        language: z
+          .enum(['en', 'fr'])
+          .optional()
+          .describe('Language of the document text (headings, labels around the content): en or fr. Default: the language of the editor, or the language of the diagram labels when no editor tab is open'),
       },
     },
     {

@@ -18,7 +18,7 @@ import lintConfig from './lint/lint-config.js'
 import { LintProcessBadgeModule } from './lint-process-badge.js'
 import { LintNavigatorModule } from './lint-navigator.js'
 import TranslateModule from './i18n/translate.js'
-import { lang, T } from './i18n/lang.js'
+import { detectLang, lang, T, withLang } from './i18n/lang.js'
 import { translatePanelTitles } from './i18n/panel-titles.js'
 import { setupPanelPopup } from './panel-popup.js'
 import { applyStaticTexts } from './i18n/static-texts.js'
@@ -576,8 +576,9 @@ document.getElementById('btn-pdf').addEventListener('click', async (e) => {
 // l'IA produise exactement le fichier d'un export à la main.
 // Un fichier qui n'a rien à montrer (aucun RACI, aucun récit, aucune décision) lève une erreur
 // marquée notice : le bouton l'affiche telle quelle, l'outil la renvoie à l'agent.
-function nothingToExport(en, fr) {
-  return Object.assign(new Error(en), { notice: T(en, fr) })
+// agent : ce que l'agent doit appeler pour remplir le manque (son message à lui).
+function nothingToExport(en, fr, agent) {
+  return Object.assign(new Error(agent || en), { notice: T(en, fr) })
 }
 
 // Rapport de processus (menu Expert et outil get_process_report). Il reprend les comptes
@@ -589,7 +590,8 @@ async function processReport({ simulate = false } = {}) {
   const { checkDiagram } = await import('./diagram-checks.js')
   const checks = await checkDiagram(modeler).catch((err) => { console.warn('Quality checks for the report:', err); return null })
   const decisionReport = await decisions.report().catch((err) => { console.warn('Decisions for the report:', err); return null })
-  return buildReport(modeler, { name: baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport() })
+  // Sans nom de fichier (nouveau diagramme, onglet invisible) : pas de « diagramme.bpmn » dans le rapport.
+  return buildReport(modeler, { name: baseName() === DEFAULT_NAME ? '' : baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport() })
 }
 
 // Export Word : le texte de l'export Markdown, en styles Word, avec l'image du diagramme.
@@ -606,12 +608,12 @@ async function wordFile(markdown, report) {
 async function buildDocument(format) {
   if (format === 'dmn') {
     const xml = decisions.service.getXml()
-    if (!xml) throw nothingToExport('This diagram has no decision yet: create one from a business rule task.', 'Ce diagramme n\'a pas encore de décision : créez-en une depuis une tâche de règle métier.')
+    if (!xml) throw nothingToExport('This diagram has no decision yet: create one from a business rule task.', 'Ce diagramme n\'a pas encore de décision : créez-en une depuis une tâche de règle métier.', 'This diagram has no decision yet: add a BusinessRuleTask, then call set_decision_table with linkTo set to its id.')
     return { content: xml, name: baseName(), ext: 'dmn', type: 'application/xml' }
   }
   if (format === 'forms') {
     const file = await forms.exportFile()
-    if (!file) throw nothingToExport('This diagram has no form yet: create one from a user task or a start event (Expert > Task forms).', 'Ce diagramme n\'a pas encore de formulaire : créez-en un depuis une tâche utilisateur ou un événement de début (Expert > Formulaires des tâches).')
+    if (!file) throw nothingToExport('This diagram has no form yet: create one from a user task or a start event (Expert > Task forms).', 'Ce diagramme n\'a pas encore de formulaire : créez-en un depuis une tâche utilisateur ou un événement de début (Expert > Formulaires des tâches).', 'This diagram has no form yet: call set_task_form on a UserTask or a start event.')
     return file
   }
   if (!hasShapes(modeler)) throw nothingToExport('The diagram is empty: nothing to export.', 'Le diagramme est vide : rien à exporter.')
@@ -644,7 +646,8 @@ async function buildDocument(format) {
     const { storiesToMarkdown, activitiesWithStories } = await import('./user-stories.js')
     if (!activitiesWithStories(report).length) {
       throw nothingToExport('No activity has a user story or an acceptance criterion yet. Select an activity and fill in the User stories group of the Process panel, or ask the co-pilot (Expert > User stories by activity).',
-        'Aucune activité n\'a encore de récit utilisateur ni de critère d\'acceptation. Sélectionnez une activité et remplissez le groupe Récits utilisateur du panneau Processus, ou demandez au Co-pilote (Expert > Récits utilisateur par activité).')
+        'Aucune activité n\'a encore de récit utilisateur ni de critère d\'acceptation. Sélectionnez une activité et remplissez le groupe Récits utilisateur du panneau Processus, ou demandez au Co-pilote (Expert > Récits utilisateur par activité).',
+        'No activity has a user story or an acceptance criterion yet: set userStories and acceptanceCriteria on activities with update_elements, then export again.')
     }
     return { content: storiesToMarkdown(report), name: `${baseName()} - ${T('user stories', 'récits utilisateur')}`, ext: 'md', type: 'text/markdown' }
   }
@@ -652,7 +655,8 @@ async function buildDocument(format) {
     // Cas normal d'un diagramme sans RACI : on dit quoi remplir, sans parler d'échec.
     if (!report.raci) {
       throw nothingToExport('No activity has an Accountable (A), Consulted (C) or Informed (I) role yet. Select an activity and fill in the Responsibilities (RACI) group of the Process panel.',
-        'Aucune activité n\'a encore de rôle Approbateur (A), Consultés (C) ou Informés (I). Sélectionnez une activité et remplissez le groupe Responsabilités (RACI) du panneau Processus.')
+        'Aucune activité n\'a encore de rôle Approbateur (A), Consultés (C) ou Informés (I). Sélectionnez une activité et remplissez le groupe Responsabilités (RACI) du panneau Processus.',
+        'No activity has an Accountable (A), Consulted (C) or Informed (I) role yet: set accountable, consulted and informed on activities with update_elements, then export again.')
     }
     const { raciRows } = await import('./raci.js')
     const bytes = await rowsToXlsx(raciRows(report.raci, T), 'RACI')
@@ -662,10 +666,11 @@ async function buildDocument(format) {
 }
 
 // Message d'état après un export pour Camunda : conditions écrites, tâches converties, reste à faire.
-function camundaSummary({ target, conditions, converted, left, forms: linkedForms }) {
+function camundaSummary({ target, conditions, converted, left, forms: linkedForms, timers = [] }) {
   let msg = T(`Exported for Camunda ${target}: ${conditions} condition(s) written`, `Exporté pour Camunda ${target} : ${conditions} condition(s) écrite(s)`)
   if (converted) msg += T(`, ${converted} assigned task(s) turned into user tasks`, `, ${converted} tâche(s) assignée(s) passée(s) en tâche utilisateur`)
   if (left) msg += T(`, ${left} branch condition(s) to write in Camunda Modeler`, `, ${left} condition(s) de branche à écrire dans Camunda Modeler`)
+  if (timers.length) msg += T(`, ${timers.length} timer(s) without a duration to set in Camunda Modeler before deploying`, `, ${timers.length} minuterie(s) sans durée à régler dans Camunda Modeler avant le déploiement`)
   if (linkedForms) msg += T(`, ${linkedForms} linked form(s) to deploy with it (Export > Task forms)`, `, ${linkedForms} formulaire(s) lié(s) à déployer avec lui (Exporter > Formulaires des tâches)`)
   return msg
 }
@@ -797,9 +802,28 @@ document.getElementById('btn-ai-analysis').addEventListener('click', () => {
   askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr))
 })
 
-async function processReportForAi({ simulate } = {}) {
+// Langue d'un document demandé par un agent : celle qu'il demande, sinon celle de l'interface.
+// Dans l'onglet invisible (aucune personne pour choisir), celle des libellés du diagramme.
+function documentLang(language) {
+  if (language) return language
+  if (!HEADLESS_KEY) return lang
+  const names = modeler.get('elementRegistry').getAll().map((el) => el.businessObject?.name)
+  return detectLang(names) || lang
+}
+
+// Nom du diagramme pour un export d'agent : celui de la barre d'outils, sinon celui du pool ou
+// du processus (l'onglet invisible n'a pas de nom de fichier).
+function diagramTitle() {
+  const name = baseName()
+  if (name !== DEFAULT_NAME) return name
+  const root = modeler.getDefinitions()?.rootElements || []
+  const named = root.find((e) => e.$type === 'bpmn:Collaboration')?.participants?.find((p) => p.name?.trim()) || root.find((e) => e.$type === 'bpmn:Process' && e.name?.trim())
+  return cleanName(named?.name || '') || name
+}
+
+async function processReportForAi({ simulate, language } = {}) {
   if (!hasShapes(modeler)) throw new Error('The diagram is empty: nothing to report.')
-  return reportToMarkdown(await processReport({ simulate }))
+  return withLang(documentLang(language), async () => reportToMarkdown(await processReport({ simulate })))
 }
 
 // Outil export_diagram (serveur MCP et chat intégré) : le fichier est produit ici,
@@ -817,19 +841,24 @@ async function returnedFile(file, name, bytes) {
   return { name, mimeType: file.type, data: btoa(binary) }
 }
 
-async function exportForAi({ format, name, returnFile = false }) {
+async function exportForAi({ format, name, returnFile = false, language }) {
   const isDocument = DOCUMENT_FORMATS.includes(format)
   if (!isDocument && !EXPORT_FORMATS.includes(format)) throw new Error(`Unknown format: ${format}. Use one of: ${[...EXPORT_FORMATS, ...DOCUMENT_FORMATS].join(', ')}.`)
   if (format !== 'bpmn' && format !== 'dmn' && !hasShapes(modeler)) throw new Error('The diagram is empty: nothing to export.')
   let file
   try {
-    file = isDocument ? await buildDocument(format) : await renderExport(modeler, format)
+    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format) : renderExport(modeler, format)))
   } catch (err) {
     // Rien à exporter (aucun RACI, aucun récit…) : le message dit quoi remplir, tel quel.
     if (err.notice) throw err
     throw new Error(err.message === 'png-unavailable' ? 'The browser could not draw the diagram as a PNG image.' : `Export failed: ${err.message}`, { cause: err })
   }
-  const base = (name !== undefined ? cleanName(name) : '') || file.name || baseName()
+  // Le nom donné par l'agent remplace celui du diagramme, et garde le genre du document
+  // (« Congés - rapport de processus ») : sinon tous les PDF porteraient le même nom.
+  const current = baseName()
+  const suffix = file.name?.startsWith(current) ? file.name.slice(current.length) : ''
+  const stem = (name !== undefined ? cleanName(name) : '') || diagramTitle()
+  const base = file.name && !file.name.startsWith(current) ? file.name : stem + suffix
   const bytes = exportSize(file.content)
   let saved = null
   let serverError = null
@@ -848,7 +877,7 @@ async function exportForAi({ format, name, returnFile = false }) {
     format,
     fileName: saved || `${base}.${file.ext}`,
     bytes,
-    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}) } } : {}),
+    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}) } } : {}),
     ...(saved ? { savedOnServer: `exports/${saved}` } : {}),
     ...(serverError ? { serverSaveFailed: serverError } : {}),
     downloadOffered: true,

@@ -30,7 +30,9 @@ import { fitView } from './fit-view.js'
 import { mermaidToDiagram } from './mermaid-import.js'
 import { bpmnToMermaid } from './mermaid-export.js'
 import { T } from './i18n/lang.js'
-import { FONTS, applyFont, applyTextColor, fontOf, hasText, resetText, textColorOf } from './label-style.js'
+import { isTimerDefinition, timerKind, timerOf } from './timer-definition.js'
+import { hasTaskIcon } from './task-icon-label.js'
+import { FONTS, applyFont, applyTextColor, fillOf, fontOf, hasText, luminance, resetText, textColorOf } from './label-style.js'
 import { miningTools } from './mining/mining-tools.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
@@ -312,12 +314,36 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     return Object.fromEntries(IDENTITY_FIELDS.map((k) => [k, holder?.get?.(`bpmnpilot:${k}`)]).filter(([, v]) => v))
   }
 
+  function contrast(a, b) {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+    return (x + 0.05) / (y + 0.05)
+  }
+  function readability(element, spec) {
+    const notes = []
+    const di = element.di
+    const stroke = di?.get?.('color:border-color') || di?.get?.('bioc:stroke') || '#000000'
+    const fill = fillOf(element)
+    // Libellé dans la forme (activités, pools) : sur son fond. Libellé à côté : sur le canevas.
+    const background = element.label ? '#FFFFFF' : fill
+    if (spec.textColor === undefined && hasText(element) && !textColorOf(element) && contrast(stroke, background) < 4.5) {
+      applyTextColor(commandStack, [element], 'auto')
+      notes.push(`Text set to ${textColorOf(element)}: the stroke ${stroke} is hard to read on ${background}. Pass textColor to choose another.`)
+    }
+    if (hasTaskIcon(element) && contrast(stroke, fill) < 3) {
+      notes.push(`The task icon is drawn with the stroke: ${stroke} on the fill ${fill} is hard to see. Use a lighter fill or a darker stroke.`)
+    }
+    return notes
+  }
+
   function describe(element) {
     const bo = getBusinessObject(element)
     const out = { id: element.id, type: element.type }
     if (bo.name) out.name = bo.name
     const eventDef = bo.eventDefinitions?.[0]
     if (eventDef) out.eventDefinition = eventDef.$type
+    const timer = timerOf(eventDef)
+    if (timer) out.timer = timer.value
+    else if (isTimerDefinition(eventDef)) out.timer = null
     if (element.host) out.attachedTo = element.host.id
     if (bo.cancelActivity === false || bo.isInterrupting === false) out.interrupting = false
     const marker = markerOf(bo)
@@ -563,9 +589,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
 
     // Produit le fichier comme le menu Exporter. Rien ne se télécharge sans clic de l'utilisateur.
     // Un export du diagramme qui laisse des éléments sans flux réussit, avec un avertissement pour l'agent.
-    async export_diagram({ format, name, returnFile }) {
+    async export_diagram({ format, name, returnFile, language }) {
       if (!exportDiagram) throw new Error('Exporting is not available in this editor.')
-      const result = await exportDiagram({ format, name, returnFile })
+      const result = await exportDiagram({ format, name, returnFile, language })
       if (!DIAGRAM_FORMATS.includes(format)) return result
       const notice = unconnectedNotice(modeler.getDefinitions(), { exporting: true })
       return notice.unconnected && result && typeof result === 'object' ? { ...result, ...notice } : result
@@ -743,6 +769,16 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
               documentation: text ? [bpmnFactory.create('bpmn:Documentation', { text })] : [],
             })
           }
+          if (spec.timer !== undefined) {
+            const definition = getBusinessObject(element).eventDefinitions?.find(isTimerDefinition)
+            if (!definition) throw new Error(`timer applies only to a timer event (eventDefinition TimerEventDefinition): ${spec.id}`)
+            const value = (spec.timer || '').trim()
+            const kind = value ? timerKind(value) : null
+            if (value && !kind) throw new Error(`timer must be ISO 8601: a duration such as P5D or PT4H, a cycle such as R3/PT1H, or a date such as 2026-12-24T09:00:00Z. Got "${value}" on ${spec.id}`)
+            const props = { timeDuration: undefined, timeCycle: undefined, timeDate: undefined }
+            if (kind) props[kind] = bpmnFactory.create('bpmn:FormalExpression', { body: value })
+            modeling.updateModdleProperties(element, definition, props)
+          }
           if (spec.probability !== undefined) {
             if (!isBranchFlow(element)) throw new Error(`probability applies only to a sequence flow leaving an exclusive, inclusive, complex or event-based gateway: ${spec.id}`)
             const bo = getBusinessObject(element)
@@ -778,6 +814,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     },
 
     // Mêmes commandes que les groupes Forme et Texte du panneau : Ctrl+Z les annule avec le reste.
+    // Lisibilité après un changement de couleur. Sans couleur de texte réglée, bpmn-js écrit le
+    // texte avec la couleur du contour : peu lisible sur le fond, il passe en noir ou blanc.
+    // Les icônes des tâches sont dessinées avec le contour : on le signale, sans le changer.
     style_elements({ elements }) {
       return atomic(() => {
         const styled = []
@@ -802,7 +841,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
           if (Object.keys(font).length) applyFont(commandStack, [element], font)
           // Après le fond : « auto » choisit le noir ou le blanc d'après le nouveau fond.
           if (spec.textColor !== undefined) applyTextColor(commandStack, [element], spec.textColor === 'auto' ? 'auto' : hexColor(spec.textColor))
-          styled.push({ id: element.id, style: styleOf(element) || {} })
+          const notes = Object.keys(colors).length ? readability(element, spec) : []
+          styled.push({ id: element.id, style: styleOf(element) || {}, ...(notes.length ? { notes } : {}) })
         }
         return { styled }
       })
@@ -1040,9 +1080,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       }
     },
 
-    async get_process_report({ simulate } = {}) {
+    async get_process_report({ simulate, language } = {}) {
       if (!processReport) throw new Error('The process report is not available in this editor.')
-      return processReport({ simulate: !!simulate })
+      return processReport({ simulate: !!simulate, language })
     },
 
     // Analyse du processus, enregistrée dans le .bpmn pour le rapport (src/copilot-analysis.js).

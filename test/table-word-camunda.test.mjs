@@ -121,7 +121,7 @@ const GATEWAY = `<?xml version="1.0" encoding="UTF-8"?>
 
 test('Camunda 8 export: platform, executable, FEEL conditions from labels, Camunda user task', async () => {
   const { xml, summary } = await toCamunda(new BpmnModdle({ bpmnpilot: pilot }), GATEWAY, 8)
-  assert.deepEqual(summary, { processes: 1, conditions: 1, userTasks: 1, assignees: 1, converted: 0, left: 1, forms: 0 })
+  assert.deepEqual(summary, { processes: 1, conditions: 1, userTasks: 1, assignees: 1, converted: 0, left: 1, forms: 0, timers: [] })
   assert.match(xml, /modeler:executionPlatform="Camunda Cloud"/)
   assert.match(xml, /modeler:executionPlatformVersion="8\.\d+\.\d+"/)
   assert.match(xml, /isExecutable="true"/)
@@ -238,4 +238,21 @@ test('connector labels keep numbers with commas and slashes, and split on semico
   ])
   assert.deepEqual(table.steps.find((s) => s.key === '2').flowLabels, ['< 1,000', '>= 1,000'])
   assert.deepEqual(table.steps.find((s) => s.key === '3').flowLabels, ['Yes/No', 'Other'])
+})
+
+test('Camunda export lists timers without a duration, cycle or date', async () => {
+  const xml = GATEWAY.replace('<bpmn:endEvent id="E">', '<bpmn:intermediateCatchEvent id="T1" name="5 days"><bpmn:timerEventDefinition /></bpmn:intermediateCatchEvent><bpmn:intermediateCatchEvent id="T2"><bpmn:timerEventDefinition><bpmn:timeDuration>P5D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent><bpmn:endEvent id="E">')
+  const { summary } = await toCamunda(new BpmnModdle({ bpmnpilot: pilot }), xml, 8)
+  assert.deepEqual(summary.timers, ['5 days (T1)'])
+})
+
+test('timer values are ISO 8601 durations, cycles or dates', async () => {
+  const { timerKind } = await import('../src/timer-definition.js')
+  assert.equal(timerKind('P5D'), 'timeDuration')
+  assert.equal(timerKind('PT4H30M'), 'timeDuration')
+  assert.equal(timerKind('R3/PT1H'), 'timeCycle')
+  assert.equal(timerKind('2026-12-24T09:00:00Z'), 'timeDate')
+  assert.equal(timerKind('5 jours'), null)
+  assert.equal(timerKind('P'), null)
+  assert.equal(timerKind('PT'), null)
 })

@@ -22,6 +22,7 @@
 // Rien n'est inventé au-delà : les types de travail des tâches de service, les messages
 // et les minuteries restent à régler dans Camunda Modeler, qui les signale.
 
+import { timerOf } from './timer-definition.js'
 export const CAMUNDA_TARGETS = {
   8: { platform: 'Camunda Cloud', version: '8.10.0' },
   7: { platform: 'Camunda Platform', version: '7.24.0' },
@@ -116,7 +117,7 @@ export async function toCamunda(moddle, xml, target) {
   // Une version déjà marquée pour l'autre moteur est remplacée.
   delete defs.$attrs[target === 8 ? 'xmlns:camunda' : 'xmlns:zeebe']
 
-  const summary = { processes: 0, conditions: 0, userTasks: 0, assignees: 0, converted, left: 0, forms: 0 }
+  const summary = { processes: 0, conditions: 0, userTasks: 0, assignees: 0, converted, left: 0, forms: 0, timers: [] }
   const processes = defs.rootElements.filter((e) => e.$type === 'bpmn:Process')
   for (const process of processes) {
     process.isExecutable = true
@@ -125,6 +126,10 @@ export async function toCamunda(moddle, xml, target) {
       process.$attrs['camunda:historyTimeToLive'] = '180'
     }
     for (const el of walk(process)) {
+      // Minuterie sans durée, cycle ni date : le moteur refuse le déploiement.
+      for (const def of el.eventDefinitions || []) {
+        if (def.$type === 'bpmn:TimerEventDefinition' && !timerOf(def)) summary.timers.push(el.name ? `${el.name} (${el.id})` : el.id)
+      }
       // Assigné à : affectation de la tâche utilisateur dans le moteur.
       const assignee = (el.get?.('bpmnpilot:assignee') || '').trim()
       if (assignee && el.$type === 'bpmn:UserTask') {
