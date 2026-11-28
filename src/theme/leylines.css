@@ -255,7 +255,7 @@ a.btn { text-decoration: none; }
   display: flex; flex-direction: column; align-items: stretch; gap: 8px;
 }
 #canvas-actions .btn {
-  height: 42px; padding: 0 14px; gap: 6px; justify-content: flex-start;
+  height: 42px; padding: 0 14px; gap: 6px; justify-content: center;
   font: 500 13px/1 var(--font-sans); color: var(--night-800);
   background: var(--white); border: 1px solid var(--mist); border-radius: var(--radius-sm); box-shadow: var(--elevation-1);
 }
