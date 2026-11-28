@@ -168,7 +168,8 @@ a.btn { text-decoration: none; }
 html.ai-agent #btn-chat { opacity: 0.55; }
 #chat-ai-off { margin: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-left: 3px solid var(--leyline-sky-deep); background: var(--surface-sunken); border-radius: 6px; font-size: 13px; line-height: 18px; }
 #chat-ai-off .btn { margin-top: var(--space-2); border: 1px solid var(--line); }
-@media (max-width: 1400px) { #ai-switch .ai-switch-label { display: none; } }
+/* Moins de 1600 px : le sélecteur ne garde que ses pictogrammes (libellés en infobulle). */
+@media (max-width: 1600px) { #ai-switch .btn { width: 30px; padding: 3px 0; gap: 0; justify-content: center; font-size: 0; } }
 html.ai-agent #chat-form { opacity: 0.5; pointer-events: none; }
 #mcp-status:hover { background: var(--surface-sunken); }
 #mcp-status:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -1030,6 +1031,8 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
    pour laisser la place au nom du fichier et aux boutons de droite. */
 @media (max-width: 1440px) {
   #btn-layout, #btn-present { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  /* Place du sélecteur d'IA (src/active-ai.js) : Expert passe en icône seule dès 1440 px. */
+  #btn-expert { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #toolbar #btn-chat .chat-btn-model { display: none; }
   #toolbar #btn-chat.has-model .chat-btn-full { display: inline; }
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
