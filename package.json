@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "pretest": "npm run lint:pack",
     "test": "node --test \"test/*.test.mjs\" \"test/fuzz/*.test.js\"",
+    "wiki": "node scripts/help-wiki.mjs --out wiki-out",
     "build:relay": "node relay/build.mjs",
     "pack:mcpb": "npm run build:relay && mcpb pack relay/dist/mcpb relay/dist/bpmn-pilot.mcpb"
   },

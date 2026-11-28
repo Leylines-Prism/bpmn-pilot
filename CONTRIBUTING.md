@@ -93,6 +93,12 @@ To avoid that, release in this order:
 Do not let main move between steps 2 and 3: the release must hold the same code as main after the
 merge.
 
+A published release also rebuilds the repository wiki from the in-app help (`aide.html`,
+`help.html`): one page per section, with the screenshots of that tag
+(`.github/workflows/wiki.yml`, `scripts/help-wiki.mjs`). The wiki is overwritten each time, so
+fix the help in the repository, not in the wiki. `npm run wiki` builds the pages in `wiki-out/`
+to preview them.
+
 ## License
 
 By contributing, you agree that your contribution is released under the project's
