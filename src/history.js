@@ -5,7 +5,9 @@
 // « Ranger », et la mise en page ou le remplacement du diagramme par l'IA. Avant
 // chacune, on garde une copie du diagramme (au plus MAX_COPIES, en mémoire).
 // Une fois l'historique remonté jusqu'au rechargement, Annuler recharge cette
-// copie, et Rétablir revient en avant.
+// copie, et Rétablir revient en avant. Les gestes faits avant le rechargement ne
+// sont pas perdus : chacun devient une copie (au plus MAX_COPIES en tout), et
+// Annuler les remonte un par un.
 //
 // Ouvrir un fichier ou créer un diagramme change de document : les copies sont oubliées.
 
@@ -39,13 +41,37 @@ export function setupHistory({ modeler, undoButton, redoButton }) {
 
   const getXml = async () => (await modeler.saveXML({ format: true })).xml
 
+  // Copie du diagramme avant chacun des derniers gestes de l'historique de bpmn-js, la
+  // plus ancienne d'abord. On remonte les gestes un par un, puis on les rejoue.
+  async function stepCopies() {
+    const copies = []
+    let steps = 0
+    try {
+      while (commandStack.canUndo() && steps < MAX_COPIES - 1) {
+        commandStack.undo()
+        steps++
+        copies.unshift(await getXml())
+      }
+    } finally {
+      for (; steps > 0; steps--) commandStack.redo()
+    }
+    return copies
+  }
+
   async function reloadWithCopy(fn) {
-    const xml = await getXml()
+    busy++
+    let copies, xml
+    try {
+      copies = await stepCopies()
+      xml = await getXml()
+    } finally {
+      busy--
+    }
     busy++
     try {
       const result = await fn()
-      past.push(xml)
-      if (past.length > MAX_COPIES) past.shift()
+      past.push(...copies, xml)
+      if (past.length > MAX_COPIES) past.splice(0, past.length - MAX_COPIES)
       future = []
       return result
     } finally {
