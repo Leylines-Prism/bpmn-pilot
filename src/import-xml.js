@@ -5,6 +5,7 @@ import { layoutProcess } from 'bpmn-auto-layout'
 import { fitView } from './fit-view.js'
 import { T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { REPLACE_CANCELLED } from './replace-confirm.js'
 
 // bpmn-auto-layout suit les listes incoming/outgoing des éléments, que beaucoup
 // d'outils n'écrivent pas. On les reconstruit à partir des flux de séquence.
@@ -35,7 +36,8 @@ async function layoutWithoutDi(modeler, xml) {
 function explain(err) {
   const msg = String(err && err.message || err)
   if (/unparsable content|unexpected end|missing start tag|non-whitespace before first tag|unclosed tag/i.test(msg)) {
-    return 'le texte n\'est pas du XML BPMN lisible (' + msg.split('\n')[0] + ')'
+    const detail = msg.split('\n')[0]
+    return T(`the text is not readable BPMN XML (${detail})`, `le texte n'est pas du XML BPMN lisible (${detail})`)
   }
   if (/failed to parse document as <bpmn:Definitions>/i.test(msg)) {
     return T('the document is not a BPMN 2.0 diagram (root element <definitions> expected)', 'le document n\'est pas un diagramme BPMN 2.0 (élément racine <definitions> attendu)')
@@ -117,6 +119,7 @@ export function setupXmlDialog({ openButton, fileInput, onImport }) {
     error.textContent = ''
     const failure = await onImport(text.value, null)
     importBtn.disabled = false
+    if (failure === REPLACE_CANCELLED) return
     if (failure) {
       error.textContent = T('Import failed: ', 'Import impossible : ') + failure
     } else {

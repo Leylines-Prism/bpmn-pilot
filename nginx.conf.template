@@ -7,6 +7,9 @@ limit_req_status 429;
 
 server {
     listen 8080;
+    # Redirections relatives : derrière un proxy qui termine le TLS sur un autre port,
+    # une redirection absolue enverrait vers http://hôte:8080.
+    absolute_redirect off;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;

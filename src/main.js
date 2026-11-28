@@ -94,6 +94,7 @@ import { rowsToXlsx } from './sheet-io.js'
 import { setupGridDialog } from './grid-dialog.js'
 import { setupMermaidDialog, setupMermaidExport } from './mermaid-dialog.js'
 import { looksLikeMermaid } from './mermaid-import.js'
+import { confirmReplace, REPLACE_CANCELLED } from './replace-confirm.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -390,6 +391,7 @@ setupXmlDialog({
       mermaidDialog.openWith(xml, { message: T('Mermaid text recognized: check the preview, then create the diagram.', 'Texte Mermaid reconnu : vérifiez l\'aperçu, puis créez le diagramme.') })
       return
     }
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, null)
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'xml' } : { source: 'xml' })
     return failure
@@ -402,6 +404,7 @@ const tableDialog = setupTableDialog({
   openButton: document.getElementById('btn-import-table'),
   download: (content, name, ext, type) => download(content, `${name}.${ext}`, type),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the table', 'Diagramme créé depuis le tableau'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'tableau' } : { source: 'tableau' })
@@ -414,6 +417,7 @@ setupGridDialog({
   openButton: document.getElementById('btn-import-grid'),
   openTable: (rows) => tableDialog.openWith(rows),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the grid', 'Diagramme créé depuis la grille'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'grille' } : { source: 'grille' })
@@ -425,6 +429,7 @@ setupGridDialog({
 const mermaidDialog = setupMermaidDialog({
   openButton: document.getElementById('btn-import-mermaid'),
   onCreate: async (xml, name) => {
+    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from Mermaid', 'Diagramme créé depuis Mermaid'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'mermaid' } : { source: 'mermaid' })

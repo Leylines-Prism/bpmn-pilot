@@ -1035,9 +1035,16 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
 }
 
-/* Plus étroit encore : le bouton Expert passe aussi en icône seule. */
-@media (max-width: 1200px) {
+/* Écran de portable (1366 px et moins, libellés français plus longs) : le bouton Expert passe
+   en icône seule, et l'indicateur MCP ne garde que son point (le texte reste en infobulle). */
+@media (max-width: 1366px) {
   #btn-expert { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #toolbar #mcp-status { font-size: 0 !important; gap: 0; padding: 4px 8px !important; }
+}
+
+/* Plus étroit encore : Mes diagrammes passe aussi en icône seule. */
+@media (max-width: 1280px) {
+  #btn-library { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
 }
 
 /* ── Fenêtre « Connecter un agent » (src/mcp-connect.js) ───────────────── */

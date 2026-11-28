@@ -7,6 +7,7 @@
 
 import { T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { readTable, tableToXml } from './table-import.js'
 
 // Lignes de tableau tirées de la grille : en-tête puis une ligne par tâche, enchaînées
@@ -144,6 +145,7 @@ export function setupGridDialog({ openButton, onCreate, openTable }) {
     if (table.errors.length) { error.textContent = table.errors[0]; return }
     const name = T('Process', 'Processus')
     const failure = await onCreate(tableToXml(table, { name, T }), name)
+    if (failure === REPLACE_CANCELLED) return
     if (failure) error.textContent = T('Creation failed: ', 'Création impossible : ') + failure
     else { reset(); dialog.close() }
   })

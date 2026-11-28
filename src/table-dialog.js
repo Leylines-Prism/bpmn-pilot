@@ -4,6 +4,7 @@
 
 import { T, num } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { readTable, tableToXml, templateRows } from './table-import.js'
 import { parseDelimited, readSheetFile, rowsToXlsx } from './sheet-io.js'
 
@@ -115,6 +116,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     const name = fileName || T('Process', 'Processus')
     const failure = await onCreate(tableToXml(table, { name, T }), name)
     create.disabled = false
+    if (failure === REPLACE_CANCELLED) return
     if (failure) {
       error.textContent = T('Creation failed: ', 'Création impossible : ') + failure
     } else {
