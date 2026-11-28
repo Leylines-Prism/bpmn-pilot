@@ -76,8 +76,13 @@
       </div>
       <button class="btn expert-only mod-forms-only" id="btn-save-forms" title="The task forms of this diagram as form-js files (.form, or a .zip of them), to deploy with the process in Camunda 8" data-icon="form" role="menuitem">Task forms (.form files)</button>
       <button class="btn dmn-only expert-only" id="btn-save-dmn" title="The decisions of this diagram as a DMN 1.3 file, for Camunda Modeler or a decision engine" data-icon="table" role="menuitem">Decisions (.dmn file)</button>
-      <button class="btn expert-only mod-camunda-export-only" id="btn-camunda-8" title="BPMN file prepared for Camunda 8: platform set, executable process, gateway conditions in FEEL from the Condition field or the flow label, assigned tasks as user tasks" data-icon="engine" role="menuitem">BPMN for Camunda 8</button>
-      <button class="btn expert-only mod-camunda-export-only" id="btn-camunda-7" title="BPMN file prepared for Camunda 7: platform set, executable process, gateway conditions in JUEL from the Condition field or the flow label, assigned tasks as user tasks" data-icon="engine" role="menuitem">BPMN for Camunda 7</button>
+      <div class="expert-only mod-camunda-export-only" role="group" aria-labelledby="export-camunda-title">
+        <div class="menu-subtitle" id="export-camunda-title">BPMN for Camunda</div>
+        <div class="menu-formats">
+          <button class="btn" id="btn-camunda-8" title="BPMN file prepared for Camunda 8: platform set, executable process, gateway conditions in FEEL from the Condition field or the flow label, assigned tasks as user tasks" data-icon="engine" role="menuitem">Camunda 8</button>
+          <button class="btn" id="btn-camunda-7" title="BPMN file prepared for Camunda 7: platform set, executable process, gateway conditions in JUEL from the Condition field or the flow label, assigned tasks as user tasks" data-icon="engine" role="menuitem">Camunda 7</button>
+        </div>
+      </div>
       <div class="menu-sep" role="separator"></div>
       <div role="group" aria-labelledby="export-diagram-title">
         <div class="menu-subtitle" id="export-diagram-title">Diagram export</div>
@@ -96,12 +101,18 @@
           <button class="btn" id="btn-sheets-docx" title="The same procedure sheets, as an editable Word document" data-icon="word" role="menuitem">Word</button>
         </div>
       </div>
+      <div class="menu-sep" role="separator"></div>
       <button class="btn" id="btn-doc-html" title="One self-contained web page: the diagram, and the sheet of each element on a click. Opens in any browser, without BPMN Pilot" data-icon="doc" role="menuitem">Documentation page (HTML)</button>
       <button class="btn" id="btn-raci-xlsx" title="Who performs, answers for, is consulted on and informed of each activity, as an Excel workbook" data-icon="table" role="menuitem">RACI matrix (Excel)</button>
       <button class="btn expert-only mod-user-stories-only" id="btn-stories-md" title="The user stories and acceptance criteria of each activity, in the order of the flow, as Markdown" data-icon="code" role="menuitem">User stories (Markdown)</button>
       <div class="menu-sep" role="separator"></div>
-      <button class="btn" id="btn-xml" title="Show the BPMN XML, ready to copy" data-icon="code" role="menuitem">XML code to copy…</button>
-      <button class="btn" id="btn-mermaid" title="The diagram as a Mermaid flowchart, to paste into a README or a wiki" data-icon="flowchart" role="menuitem">Mermaid code to copy…</button>
+      <div role="group" aria-labelledby="export-code-title">
+        <div class="menu-subtitle" id="export-code-title">Code to copy</div>
+        <div class="menu-formats">
+          <button class="btn" id="btn-xml" title="Show the BPMN XML, ready to copy" data-icon="code" role="menuitem">XML…</button>
+          <button class="btn" id="btn-mermaid" title="The diagram as a Mermaid flowchart, to paste into a README or a wiki" data-icon="flowchart" role="menuitem">Mermaid…</button>
+        </div>
+      </div>
       <button class="btn" id="btn-print" title="Print, or save as PDF from the browser's dialog" data-icon="print" role="menuitem">Print…</button>
     </div>
     <button class="btn" id="btn-library" data-icon="library" title="Save, reopen, rename or delete diagrams (Ctrl+S saves)">My diagrams</button>

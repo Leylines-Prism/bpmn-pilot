@@ -426,7 +426,7 @@
               <tr><td>File export: .bpmn</td><td>Keep the diagram, reopen it here or in another BPMN tool</td></tr>
               <tr><td>File export: .xml</td><td>The same content, for tools that expect the .xml extension</td></tr>
               <tr><td>File export: Encrypted…</td><td>Send a sensitive process: the file is encrypted with a password (see below)</td></tr>
-              <tr><td>BPMN for Camunda 8 or 7</td><td>In Expert mode: a file ready for the engine, see <a href="#camunda-export">Export for Camunda</a></td></tr>
+              <tr><td>BPMN for Camunda: 8 or 7</td><td>In Expert mode: a file ready for the engine, see <a href="#camunda-export">Export for Camunda</a></td></tr>
               <tr><td>Diagram export: SVG</td><td>A sharp image at any size, for the web or a drawing program</td></tr>
               <tr><td>Diagram export: PNG</td><td>An image to paste into a document, an email or a slide</td></tr>
               <tr><td>Diagram export: PDF</td><td>Send or archive the diagram</td></tr>
@@ -434,13 +434,13 @@
               <tr><td>Documentation page (HTML)</td><td>A single page, to open in any browser: the diagram, where a click on an element opens its sheet, then all the sheets (see <a href="#documentation-page">below</a>)</td></tr>
               <tr><td>RACI matrix (Excel)</td><td>A workbook: one row per activity, one column per role, and the letters R, A, C, I (see <a href="#responsibilities">Responsibilities</a>)</td></tr>
               <tr><td>User stories (Markdown)</td><td>In Expert mode: the user stories and acceptance criteria of each activity, see <a href="#user-stories">User stories</a></td></tr>
-              <tr><td>XML code to copy…</td><td>Copy the code to paste it elsewhere, or download it</td></tr>
-              <tr><td>Mermaid code to copy…</td><td>The diagram as a Mermaid flowchart, to paste into a README or a wiki that displays Mermaid (GitHub, GitLab…). <span class="ui">Copy for a README</span> wraps it in a <code>```mermaid</code> block. Positions, colors and detailed types have no equivalent</td></tr>
+              <tr><td>Code to copy: XML…</td><td>Copy the code to paste it elsewhere, or download it</td></tr>
+              <tr><td>Code to copy: Mermaid…</td><td>The diagram as a Mermaid flowchart, to paste into a README or a wiki that displays Mermaid (GitHub, GitLab…). <span class="ui">Copy for a README</span> wraps it in a <code>```mermaid</code> block. Positions, colors and detailed types have no equivalent</td></tr>
               <tr><td>Print…</td><td>Print the diagram alone, without the editor around it: it fits on one page, and the orientation follows its shape</td></tr>
             </tbody>
           </table>
         </div>
-        <figure><img src="/src/help/img/en-menu-exporter.webp" width="295" height="584" alt="Export menu open in Expert mode: Destination, File export in .bpmn, .xml or encrypted, BPMN for Camunda 8 and 7, Diagram export in SVG, PNG or PDF, Procedure sheets in PDF, Markdown and Word, Documentation page (HTML), RACI matrix (Excel), User stories (Markdown), XML code to copy, Mermaid code to copy, Print." loading="lazy" /><figcaption>The Export menu, in Expert mode.</figcaption></figure>
+        <figure><img src="/src/help/img/en-menu-exporter.webp" width="295" height="583" alt="Export menu open in Expert mode: Destination, File export in .bpmn, .xml or encrypted, BPMN for Camunda 8 and 7, Diagram export in SVG, PNG or PDF, Procedure sheets in PDF, Markdown and Word, Documentation page (HTML), RACI matrix (Excel), User stories (Markdown), Code to copy in XML or Mermaid, Print." loading="lazy" /><figcaption>The Export menu, in Expert mode.</figcaption></figure>
         <!-- online -->
         <p>In the Docker version, the menu starts with a <span class="ui">Destination</span>: download, server or both.</p>
         <!-- /online -->
@@ -963,7 +963,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="camunda-export" class="expert-part">
         <h2>Export for Camunda (8 and 7)<span class="ico" data-icon="engine" aria-hidden="true"></span></h2>
-        <p><span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>BPMN for Camunda 8</span> and <span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>BPMN for Camunda 7</span>, under Export, produce a file that opens in Camunda Modeler on the right platform:</p>
+        <p><span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>Camunda 8</span> and <span class="uib"><span class="ico" data-icon="engine" aria-hidden="true"></span>Camunda 7</span>, in the <span class="ui">BPMN for Camunda</span> group of the Export menu, produce a file that opens in Camunda Modeler on the right platform:</p>
         <ul>
           <li>each process is marked executable;</li>
           <li>conditions are translated to FEEL (<code>=amount &lt; 3000</code>) or JUEL (<code>${amount &lt; 3000}</code>), from the Condition field or the flow label;</li>
