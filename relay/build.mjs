@@ -3,6 +3,7 @@
 // `mcpb pack`). Lancé par `npm run build:relay` à la racine.
 
 import { build } from 'rolldown'
+import { fileURLToPath } from 'node:url'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import * as z from 'zod/v4'
 import { buildTools } from '../src/ai/tools.js'
@@ -13,10 +14,10 @@ const read = (path) => JSON.parse(readFileSync(here(path), 'utf8'))
 const version = read('./package.json').version
 
 await build({
-  input: here('../mcp/relay.js').pathname,
+  input: fileURLToPath(here('../mcp/relay.js')),
   platform: 'node',
   transform: { define: { __RELAY_VERSION__: JSON.stringify(version) } },
-  output: { file: here('./dist/bpmn-pilot-mcp.mjs').pathname, format: 'esm' },
+  output: { file: fileURLToPath(here('./dist/bpmn-pilot-mcp.mjs')), format: 'esm' },
   logLevel: 'warn',
 })
 
