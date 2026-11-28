@@ -1081,12 +1081,12 @@ if (import.meta.env.MODE === 'online') {
         headlessKey: HEADLESS_KEY,
         onHeadlessDiagram: (item) => headlessOffer?.show(item),
       })
-      // IA active : l'agent MCP par défaut (usage premier de cette version), imposé dans
-      // l'onglet invisible du mode sans écran.
-      setupActiveAi({ defaultAi: 'agent', forced: HEADLESS_KEY ? 'agent' : null })
       // Le chat intégré passe par le même serveur, route /chat.
       const chatUrl = mcpBridgeUrl.replace(/^ws/, 'http').replace(/\/bridge$/, '/chat')
       createChatPanel({ mode: 'server', chatUrl, bridge })
+      // Source du co-pilote : l'agent MCP par défaut (usage premier de cette version), imposé
+      // dans l'onglet invisible du mode sans écran. Après le panneau, qui reçoit l'état MCP.
+      setupActiveAi({ defaultAi: 'agent', forced: HEADLESS_KEY ? 'agent' : null })
       // Clic sur le badge MCP : adresse et configurations pour connecter un agent.
       const mcpUrl = mcpBridgeUrl.replace(/^ws/, 'http').replace(/\/bridge$/, '/mcp')
       setupMcpConnect({ badge: bridge.badge, mcpUrl, infoUrl: chatUrl })

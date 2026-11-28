@@ -17,7 +17,7 @@ Client MCP  ──HTTP──▶  serveur MCP (Node, 127.0.0.1:3333)  ──WebSo
 - L'onglet exécute l'outil avec l'API de modélisation de bpmn-js (`src/mcp-bridge.js`) et renvoie le résultat.
 - Si plusieurs onglets sont ouverts, c'est le dernier utilisé qui reçoit les appels des clients MCP. Le chat intégré, lui, dessine toujours dans l'onglet où l'on discute.
 - Sans onglet ouvert, les outils répondent par une erreur explicite, sauf en mode sans écran (plus bas).
-- Un badge « MCP » dans la barre d'outils indique si l'éditeur est relié au serveur.
+- Un état « MCP » dans le panneau Co-pilote IA (avec **Agent MCP** choisi) indique si l'éditeur est relié au serveur.
 - Les outils, les consignes et la boucle du chat sont définis dans `src/ai/`, partagé avec l'éditeur : le serveur se lance depuis le dépôt complet, pas depuis le seul dossier `mcp/`.
 
 ## Chat intégré

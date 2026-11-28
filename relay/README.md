@@ -8,7 +8,7 @@ This is not the AI co-pilot built into the page, which calls a provider with an 
 
 It is made for agents installed on your computer (Claude Desktop, Claude Code, Cursor, VS Code…). Assistants used in a browser tab, such as claude.ai or ChatGPT, run on their vendor's servers and cannot reach the relay.
 
-In the editor, pick **MCP agent** in the **AI** selector of the toolbar: only one AI edits the diagram at a time, and turning on **Local agent** picks the agent for you.
+In the editor, open the **AI co-pilot** and pick **MCP agent** at the top of its panel: only one AI edits the diagram at a time, and turning on **Local agent** picks the agent for you.
 
 The relay only passes messages between the agent and the tab. It writes nothing to disk, calls no service and accepts no page other than the BPMN Pilot editor.
 
@@ -23,7 +23,7 @@ The relay only passes messages between the agent and the tab. It writes nothing 
    With Claude Code: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`.
    With Claude Desktop, install the `bpmn-pilot.mcpb` extension from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest) instead: no Node.js needed.
 
-2. Open [bpmn.leylines.fr](https://bpmn.leylines.fr), click **MCP** in the toolbar and turn on **Local agent**. Your browser may ask to allow access to the local network: accept.
+2. Open [bpmn.leylines.fr](https://bpmn.leylines.fr), open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Your browser may ask to allow access to the local network: accept.
 
 3. Ask your agent: "Describe the diagram open in BPMN Pilot."
 

@@ -242,7 +242,7 @@ contexte : aucune clé API n'est saisie dans la page.
    - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
    - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
      dans leurs réglages MCP (Node.js 20 ou plus).
-2. Dans l'éditeur, cliquez sur **MCP** dans la barre d'outils et activez **Agent local**. Jusque-là, la
+2. Dans l'éditeur, ouvrez le **Co-pilote IA**, choisissez **Agent MCP**, cliquez sur l'état MCP et activez **Agent local**. Jusque-là, la
    page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser
    l'accès au réseau local : acceptez.
 3. Demandez à votre agent : « Décris le diagramme ouvert dans BPMN Pilot. »
@@ -251,12 +251,13 @@ L'agent a les mêmes outils et les mêmes prompts qu'avec la version Docker. Un 
 ou attend dans la page derrière le bouton Télécharger. Safari bloque la connexion d'une page HTTPS vers
 l'ordinateur : utilisez Chrome, Edge ou Firefox. Détails dans [relay/README.md](relay/README.md).
 
-**Une seule IA à la fois.** Le sélecteur **IA** de la barre d'outils choisit l'IA active :
-**Co-pilote** ou **Agent MCP**. L'autre est coupée : avec l'agent, le co-pilote est grisé ; avec le
-co-pilote, les appels de l'agent sont refusés avec un message qui lui dit pourquoi. Deux IA ne
-modifient jamais le diagramme en même temps. En ligne, le co-pilote est choisi par défaut, et
-activer **Agent local** choisit l'agent. En Docker, l'agent MCP est choisi par défaut. Avec le mode
-sans écran, choisir le co-pilote dans votre onglet envoie l'agent dans l'onglet invisible : chaque IA
+**Une seule IA à la fois.** Le **Co-pilote IA** fonctionne soit par **clé API** (vous écrivez dans
+son panneau), soit avec votre **agent MCP** (vous parlez à l'agent dans sa propre fenêtre), au choix
+en tête de son panneau. L'autre façon est coupée : avec l'agent, la discussion du panneau est
+coupée ; avec la clé API, les appels de l'agent sont refusés avec un message qui lui dit pourquoi.
+Deux IA ne modifient jamais le diagramme en même temps. En ligne, la clé API est le choix par
+défaut, et activer **Agent local** choisit l'agent. En Docker, l'agent MCP est choisi par défaut.
+Avec le mode sans écran, choisir **Clé API** dans votre onglet envoie l'agent dans l'onglet invisible : chaque IA
 travaille alors sur son propre diagramme.
 
 **Pas pour les assistants web.** Le MCP sert ici aux agents installés sur votre poste ou votre réseau
@@ -477,12 +478,12 @@ avec Cloudflare Access est une autre façon de placer une connexion devant, sans
 ## Connecter un agent à la version Docker (MCP)
 
 La version Docker a son serveur MCP intégré : aucun relais à installer à côté de l'agent. Comme en
-ligne, l'agent MCP est votre propre assistant, pas le co-pilote IA de la page. Choisissez **Agent
-MCP** dans le sélecteur **IA** de la barre d'outils (le choix par défaut en Docker), et prenez un
+ligne, l'agent MCP est votre propre assistant, pas le co-pilote IA de la page. Ouvrez le **Co-pilote IA** et
+choisissez **Agent MCP** en tête de son panneau (le choix par défaut en Docker), et prenez un
 agent installé sur votre poste ou votre réseau : les assistants web (claude.ai, ChatGPT…) ne peuvent
 pas joindre le serveur.
 
-Cliquez sur le badge **MCP** de la barre d'outils. La fenêtre « Connecter un agent » donne l'adresse à
+Dans ce panneau, cliquez sur l'état **MCP**. La fenêtre « Connecter un agent » donne l'adresse à
 utiliser (`http://localhost:8080/mcp`, ou `https://votre-domaine/mcp`), et le réglage à coller pour
 Claude Code, Claude Desktop, GitHub Copilot dans VS Code, Cursor ou un autre client MCP. L'agent dessine dans le dernier onglet de l'éditeur
 utilisé : gardez-le ouvert.

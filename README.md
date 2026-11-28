@@ -233,7 +233,7 @@ no API key is entered in the page.
    - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
    - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
      in their MCP settings (Node.js 20 or later).
-2. In the editor, click **MCP** in the toolbar and turn on **Local agent**. Until then, the page opens
+2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
    no connection to your computer. Chrome and Edge ask once to allow access to the local network:
    accept.
 3. Ask your agent: "Describe the diagram open in BPMN Pilot."
@@ -242,11 +242,12 @@ The agent gets the same tools and prompts as with the Docker version. An export 
 agent, or waits in the page behind the Download button. Safari blocks the connection from an HTTPS
 page to the computer: use Chrome, Edge or Firefox. Details in [relay/README.md](relay/README.md).
 
-**One AI at a time.** The **AI** selector in the toolbar picks the active AI: **Co-pilot** or **MCP
-agent**. The other one is turned off: with the agent, the co-pilot is greyed out; with the co-pilot,
-the agent's calls are refused with a message that tells it why. Two AIs never edit the diagram at
-the same time. Online, the co-pilot is the default and turning on **Local agent** picks the agent.
-In Docker, the MCP agent is the default. With the headless mode, picking the co-pilot in your tab
+**One AI at a time.** The **AI co-pilot** works either with an **API key** (you write in its panel)
+or with your **MCP agent** (you talk to the agent in its own window), picked at the top of its panel.
+The other way is turned off: with the agent, the panel's chat is off; with the API key, the agent's
+calls are refused with a message that tells it why. Two AIs never edit the diagram at the same time.
+Online, the API key is the default and turning on **Local agent** picks the agent. In Docker, the
+MCP agent is the default. With the headless mode, picking **API key** in your tab
 sends the agent to the invisible tab: each AI then works on its own diagram.
 
 **Not for web assistants.** MCP here is for agents installed on your computer or your network (Claude
@@ -449,11 +450,11 @@ with Cloudflare Access is another way to put a login in front of it, with no ope
 ## Connect an agent to the Docker version (MCP)
 
 The Docker version has its MCP server built in: no relay to install next to the agent. As online, the
-MCP agent is your own assistant, not the AI co-pilot of the page. Pick **MCP agent** in the **AI**
-selector of the toolbar (the default in Docker), and use an agent installed on your computer or
+MCP agent is your own assistant, not the AI co-pilot of the page. Open the **AI co-pilot** and pick **MCP agent**
+at the top of its panel (the default in Docker), and use an agent installed on your computer or
 network: web assistants (claude.ai, ChatGPT…) cannot reach the server.
 
-Click the **MCP** badge in the toolbar. The "Connect an agent" window gives the address to use
+In that panel, click the **MCP** state. The "Connect an agent" window gives the address to use
 (`http://localhost:8080/mcp`, or `https://your-domain/mcp`), and the setting to paste for Claude
 Code, Claude Desktop, GitHub Copilot in VS Code, Cursor or another MCP client. The agent draws in the editor tab used last, so keep it open.
 

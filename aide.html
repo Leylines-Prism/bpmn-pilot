@@ -577,15 +577,20 @@
         <!-- online -->
         <p>Le Co-pilote utilise votre clé API, saisie dans <span class="uib">Options</span>. Pour faire dessiner votre propre agent IA (Claude Desktop, Claude Code, Cursor…) avec son abonnement et son contexte, sans clé dans la page, voir <a href="#agent-local">Connecter votre agent IA (MCP)</a>.</p>
         <!-- /online -->
-        <h3 id="ia-active">Une seule IA à la fois (IA active)</h3>
-        <p>Le sélecteur <span class="ui">IA</span> de la barre d'outils choisit qui modifie le diagramme : <span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilote</span> ou <span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>Agent MCP</span>. L'autre est coupée : avec l'agent, le panneau du co-pilote est grisé et ses fonctions du menu Expert aussi ; avec le co-pilote, l'agent reçoit un message qui lui demande de faire changer ce choix. Deux IA ne modifient donc jamais le diagramme en même temps. Le navigateur retient ce choix.</p>
+        <h3 id="ia-active">Clé API ou agent MCP : une seule IA à la fois</h3>
+        <p>Le <span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilote IA</span> fonctionne de deux façons, choisies en tête de son panneau, sur la ligne <span class="ui">Fonctionne avec</span> :</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Clé API</span> : un modèle d'IA appelé avec votre clé (ou les modèles du serveur). Vous écrivez dans le panneau.</li>
+          <li><span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>Agent MCP</span> : votre propre agent IA, installé sur votre poste, travaille sur le diagramme par MCP. Vous lui parlez dans sa propre fenêtre ; le panneau affiche alors l'état de la connexion (« MCP : prêt », puis le nom de l'agent) et, d'un clic, les étapes pour le relier.</li>
+        </ul>
+        <p>Une seule façon agit à la fois : avec l'agent, la discussion du panneau et les fonctions du co-pilote du menu Expert sont coupées ; avec la clé API, l'agent reçoit un message qui lui demande de faire changer ce choix. Deux IA ne modifient donc jamais le diagramme en même temps. Le navigateur retient ce choix.</p>
         <!-- online -->
-        <p>Par défaut, c'est le co-pilote. Activer <span class="ui">Agent local</span> dans la fenêtre <span class="uib">MCP</span> choisit l'agent.</p>
+        <p>Par défaut, c'est le co-pilote. Activer <span class="ui">Agent local</span> dans la fenêtre de connexion choisit l'agent.</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Par défaut, c'est l'agent MCP. Avec le <a href="#sans-navigateur">mode sans écran</a>, choisir le co-pilote dans votre onglet envoie l'agent dans l'onglet invisible : le co-pilote travaille sur le diagramme que vous avez sous les yeux, l'agent sur le sien, enregistré dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
+        <p>Par défaut, c'est l'agent MCP. Avec le <a href="#sans-navigateur">mode sans écran</a>, choisir <span class="ui">Clé API</span> dans votre onglet envoie l'agent dans l'onglet invisible : le co-pilote travaille sur le diagramme que vous avez sous les yeux, l'agent sur le sien, enregistré dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
         <!-- /docker -->
-        <figure><img src="/src/help/img/fr-ia-active.webp" width="526" height="330" alt="Sélecteur IA de la barre d'outils, Agent MCP choisi, et le panneau du co-pilote avec la mention : Votre agent MCP est l'IA active, le co-pilote est coupé, et un bouton Utiliser le co-pilote." loading="lazy" /><figcaption>Agent MCP choisi : le co-pilote attend.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-ia-active.webp" width="372" height="378" alt="Panneau Co-pilote IA, ligne Fonctionne avec : Clé API ou Agent MCP. Agent MCP est choisi : le panneau explique que l'agent travaille depuis sa propre fenêtre et montre l'état MCP : Claude Code." loading="lazy" /><figcaption>Agent MCP choisi : le panneau montre l'agent relié.</figcaption></figure>
         <h3>1. Choisir un fournisseur de LLM</h3>
         <!-- online -->
         <p>Ouvrez <span class="uib">Options</span> et choisissez un fournisseur, avec votre propre clé API :</p>
@@ -1111,8 +1116,8 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <p>Votre propre agent IA, installé sur votre ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), lit et dessine dans le diagramme ouvert dans cet onglet, avec les mêmes outils et les mêmes prompts que dans la <a href="#docker">version Docker</a>. Il passe par un petit relais local, <code>bpmn-pilot-mcp</code>, qu'il lance lui-même : le diagramme va de l'agent à l'onglet sur votre ordinateur, sans passer par aucun autre serveur, et le relais n'écrit rien sur le disque.</p>
         <p><strong>À ne pas confondre avec le <a href="#assistant">Co-pilote IA</a>.</strong> Le Co-pilote est intégré à la page et appelle le fournisseur avec la clé API saisie dans <span class="uib">Options</span>. L'agent MCP est votre propre assistant, avec son abonnement, son modèle et son contexte (messagerie, documents, mémoire) : aucune clé API n'est saisie dans la page.</p>
         <ol>
-          <li>Cliquez sur <span class="uib">MCP</span> dans la barre d'outils et choisissez votre agent. Pour Claude Desktop, <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Télécharger bpmn-pilot.mcpb</span>, puis double-cliquez sur le fichier : Claude Desktop fait tourner le relais lui-même, sans Node.js à installer. Pour les autres agents, copiez la ligne ou le bloc proposé dans leurs réglages MCP (Node.js 20 ou plus).</li>
-          <li>Activez <span class="ui">Agent local</span> : l'<a href="#ia-active">IA active</a> passe à Agent MCP. Jusque-là, la page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser l'accès au réseau local : acceptez.</li>
+          <li>Ouvrez le <span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilote IA</span>, choisissez <span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>Agent MCP</span>, cliquez sur l'état <span class="uib">MCP</span> et choisissez votre agent. Pour Claude Desktop, <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Télécharger bpmn-pilot.mcpb</span>, puis double-cliquez sur le fichier : Claude Desktop fait tourner le relais lui-même, sans Node.js à installer. Pour les autres agents, copiez la ligne ou le bloc proposé dans leurs réglages MCP (Node.js 20 ou plus).</li>
+          <li>Activez <span class="ui">Agent local</span> (s'il n'est pas déjà choisi, le co-pilote passe à <a href="#ia-active">Agent MCP</a>). Jusque-là, la page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser l'accès au réseau local : acceptez.</li>
           <li>Demandez à votre agent : « Décris le diagramme ouvert dans BPMN Pilot. » Le bouton passe à « MCP : » suivi du nom de l'agent.</li>
         </ol>
         <figure><img src="/src/help/img/fr-agent-local.webp" width="1200" height="1187" alt="Fenêtre Connecter un agent : choix de l'agent (Claude Desktop, Claude Code, VS Code, Cursor), bouton Télécharger bpmn-pilot.mcpb, interrupteur Agent local activé et mention Relié au relais local." loading="lazy" /><figcaption>La fenêtre Connecter un agent, agent local relié.</figcaption></figure>
@@ -1132,7 +1137,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>des clés API sur le serveur, jamais dans le navigateur ;</li>
           <li>tous les fournisseurs, OpenAI compris ;</li>
           <li>des enregistrements et des exports sur le serveur, retrouvés depuis tout navigateur ;</li>
-          <li>un serveur MCP intégré, sans relais à installer à côté de l'agent : Claude Code, Claude Desktop ou GitHub Copilot dans VS Code dessinent dans l'éditeur ouvert, mettent en forme, rangent, annulent. Le badge MCP de la barre d'outils donne l'adresse et les réglages à coller ;</li>
+          <li>un serveur MCP intégré, sans relais à installer à côté de l'agent : Claude Code, Claude Desktop ou GitHub Copilot dans VS Code dessinent dans l'éditeur ouvert, mettent en forme, rangent, annulent. l'état MCP du panneau Co-pilote IA donne l'adresse et les réglages à coller ;</li>
           <li>le mode sans écran, où l'agent travaille sans onglet ouvert.</li>
         </ul>
         <p>Le serveur MCP s'adresse aux agents installés sur un poste ou un serveur de votre réseau. Les assistants utilisés dans un onglet du navigateur (claude.ai, ChatGPT, Le Chat…) ne peuvent pas le joindre : voir les <a href="#faq">questions fréquentes</a>.</p>
@@ -1214,13 +1219,13 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <!-- online -->
         <details class="faq">
           <summary>Mon agent MCP ne dessine pas.</summary>
-          <p>Vérifiez que l'<a href="#ia-active">IA active</a> est <span class="uib">Agent MCP</span>, que <span class="ui">Agent local</span> est activé dans <span class="uib">MCP</span>, et que l'agent tourne : c'est lui qui démarre le relais. Si la fenêtre reste « En attente du relais », redémarrez l'agent. S'il signale que le port 3333 est déjà pris, un autre agent fait déjà tourner le relais : fermez-le. Dans Chrome ou Edge, l'accès au réseau local refusé se rétablit par le cadenas de la barre d'adresse.</p>
+          <p>Vérifiez que le Co-pilote IA fonctionne avec l'<a href="#ia-active">agent MCP</a>, que <span class="ui">Agent local</span> est activé dans la fenêtre de connexion, et que l'agent tourne : c'est lui qui démarre le relais. Si la fenêtre reste « En attente du relais », redémarrez l'agent. S'il signale que le port 3333 est déjà pris, un autre agent fait déjà tourner le relais : fermez-le. Dans Chrome ou Edge, l'accès au réseau local refusé se rétablit par le cadenas de la barre d'adresse.</p>
         </details>
         <!-- /online -->
         <!-- docker -->
         <details class="faq">
           <summary>Mon agent MCP ne dessine pas.</summary>
-          <p>Vérifiez que l'<a href="#ia-active">IA active</a> est <span class="uib">Agent MCP</span>. L'agent dessine dans le dernier onglet de l'éditeur utilisé : gardez-le ouvert, ou passez au <a href="#sans-navigateur">mode sans écran</a>. Le badge doit indiquer « MCP : prêt », puis le nom de l'agent dès qu'il se connecte (« MCP : Claude Code »). Un clic redonne l'adresse et les réglages.</p>
+          <p>Vérifiez que le Co-pilote IA fonctionne avec l'<a href="#ia-active">agent MCP</a>. L'agent dessine dans le dernier onglet de l'éditeur utilisé : gardez-le ouvert, ou passez au <a href="#sans-navigateur">mode sans écran</a>. Dans le panneau du co-pilote, l'état doit indiquer « MCP : prêt », puis le nom de l'agent dès qu'il se connecte (« MCP : Claude Code »). Un clic redonne l'adresse et les réglages.</p>
           <p>Une erreur 401 « MCP is closed » veut dire que l'éditeur est servi sous un autre nom que localhost, sans jeton. Générez un jeton dans <span class="ui">Connecter un agent</span>, mettez-le dans <code>MCP_TOKEN</code>, relancez, et recollez le réglage dans l'agent.</p>
         </details>
         <details class="faq">

@@ -19,7 +19,7 @@ MCP client  ──HTTP──▶  MCP server (Node, 127.0.0.1:3333)  ──WebSoc
 - When several tabs are open, the last one used receives calls from MCP clients. The built-in chat
   always draws in the tab where the conversation takes place.
 - With no tab open, tools answer with an explicit error, unless the headless mode is on (below).
-- An "MCP" badge in the toolbar shows whether the editor is connected to the server.
+- An "MCP" state in the AI co-pilot panel (with **MCP agent** picked) shows whether the editor is connected to the server.
 - Tools, instructions and the chat loop are defined in `src/ai/`, shared with the editor: the server
   runs from the full repository, not from the `mcp/` folder alone.
 
