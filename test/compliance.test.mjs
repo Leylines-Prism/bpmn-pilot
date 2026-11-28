@@ -29,10 +29,10 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`
 
-async function report(xml = XML) {
+async function report(xml = XML, hidden = []) {
   const { rootElement: definitions } = await moddle().fromXML(xml)
   const modeler = { getDefinitions: () => definitions, get: (name) => (name === 'translate' ? (s) => s : null) }
-  return buildReport(modeler, { name: 'claims', lint: {} })
+  return buildReport(modeler, { name: 'claims', lint: {}, hidden })
 }
 
 test('risks and controls are one per line, requirements split on semicolons only', () => {
@@ -105,4 +105,14 @@ test('Risks, Controls and Requirements columns of a table land on the tasks', as
   assert.equal(task.get('bpmnpilot:risks'), 'Mauvais RIB\nDoublon')
   assert.equal(task.get('bpmnpilot:controls'), 'Double validation')
   assert.equal(task.get('bpmnpilot:requirements'), 'RGPD art. 30 ; ISO 9001')
+})
+
+test('a compliance module turned off leaves risks, the matrix and the identity out of the documents', async () => {
+  const r = await report(undefined, ['compliance'])
+  assert.equal(r.compliance, null)
+  assert.equal(r.identity, null)
+  assert.ok(r.sequence.every((s) => !s.risks.length && !s.controls.length && !s.requirements.length))
+  assert.ok(!r.findings.some((f) => f.title === 'Risk without control'))
+  const text = reportToMarkdown(r) + sheetsToMarkdown(r)
+  for (const word of ['Fake receipt', 'Finance director', 'GDPR art. 30']) assert.ok(!text.includes(word), word)
 })

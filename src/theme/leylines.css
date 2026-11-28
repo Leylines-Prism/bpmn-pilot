@@ -1252,7 +1252,7 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
   box-shadow: var(--elevation-1); padding: var(--space-6);
 }
 #modules-dialog {
-  margin: auto; width: min(520px, calc(100vw - 32px));
+  margin: auto; width: min(960px, calc(100vw - 32px));
   border: 1px solid var(--line); border-radius: var(--radius-lg);
   background: var(--surface-raised); color: var(--ink);
   box-shadow: var(--elevation-1); padding: var(--space-6);
@@ -1261,7 +1261,9 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #modules-dialog form { display: flex; flex-direction: column; gap: var(--space-3); }
 #modules-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 #modules-dialog .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
-#modules-dialog .mod-list { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Deux colonnes, pour que la fenêtre tienne sans défiler ; une seule sur un écran étroit. */
+#modules-dialog .mod-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+@media (max-width: 760px) { #modules-dialog .mod-list { grid-template-columns: 1fr; } }
 #modules-dialog .mod-row, #mcp-connect-dialog .mod-row {
   display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3);
   border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer;

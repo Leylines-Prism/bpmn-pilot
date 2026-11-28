@@ -173,7 +173,14 @@ function allLanes(laneSets, out = []) {
 
 // options : { name (nom du fichier), simulation (résultat de la carte de chaleur), lint (résultats
 // bpmnlint), checks (rapport de checkDiagram, src/diagram-checks.js) }
-export async function buildReport(modeler, { name = '', simulation = null, lint = null, checks = null, decisions = null, mining = null } = {}) {
+// hidden : identifiants des modules Expert coupés (src/expert-modules.js). Leurs sections
+// et leurs constats sortent du rapport, des fiches et de la page HTML ; les données restent
+// dans le .bpmn.
+export async function buildReport(modeler, { name = '', simulation = null, lint = null, checks = null, decisions = null, mining = null, hidden = [] } = {}) {
+  const on = (id) => !hidden.includes(id)
+  if (!on('simulation')) simulation = null
+  if (!on('process-mining')) mining = null
+  if (!on('dmn')) decisions = null
   const definitions = modeler.getDefinitions()
   const translate = modeler.get('translate')
   const { processes, participants } = collectContainers(definitions)
@@ -334,7 +341,7 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
   }
 
   // Objectifs chiffrés, mesurés par la dernière série de jetons.
-  const goals = nodes.filter((n) => goalOf(n)).map((n) => {
+  const goals = nodes.filter((n) => on('simulation') && goalOf(n)).map((n) => {
     const goal = goalOf(n)
     const measured = measureGoal(n, simulation)
     return { bo: n, goal, measured, status: measured === null ? 'unmeasured' : goalMet(goal, measured) ? 'met' : 'missed' }
@@ -383,7 +390,7 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
 
   // Risques sans contrôle (mode Expert, groupe Risques et conformité).
   for (const n of order) {
-    if (isActivity(n) && splitLines(n.get?.('bpmnpilot:risks')).length && !splitLines(n.get?.('bpmnpilot:controls')).length) {
+    if (on('compliance') && isActivity(n) && splitLines(n.get?.('bpmnpilot:risks')).length && !splitLines(n.get?.('bpmnpilot:controls')).length) {
       add({
         kind: 'risk-control', level: 'todo', element: n, source: 'check',
         title: T('Risk without control', 'Risque sans contrôle'),
@@ -394,7 +401,7 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
 
   // Probabilités proposées par le Co-pilote IA et pas encore revues : un constat par passerelle.
   for (const n of nodes) {
-    if (!isGateway(n)) continue
+    if (!on('simulation') || !isGateway(n)) continue
     const branches = out(n)
     const ai = branches.filter(isAiProbability)
     if (!ai.length) continue
@@ -458,13 +465,13 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
     accountable: clean(n.get?.('bpmnpilot:accountable')),
     consulted: clean(n.get?.('bpmnpilot:consulted')),
     informed: clean(n.get?.('bpmnpilot:informed')),
-    aiPotential: AI_POTENTIAL[n.get?.('bpmnpilot:aiPotential')] ? n.get('bpmnpilot:aiPotential') : null,
-    aiPotentialReason: clean(n.get?.('bpmnpilot:aiPotentialReason')),
-    risks: isActivity(n) ? splitLines(n.get?.('bpmnpilot:risks')) : [],
-    controls: isActivity(n) ? splitLines(n.get?.('bpmnpilot:controls')) : [],
-    requirements: isActivity(n) ? splitRefs(n.get?.('bpmnpilot:requirements')) : [],
-    userStories: isActivity(n) ? splitLines(n.get?.('bpmnpilot:userStories')) : [],
-    acceptanceCriteria: isActivity(n) ? splitLines(n.get?.('bpmnpilot:acceptanceCriteria')) : [],
+    aiPotential: on('ai-potential') && AI_POTENTIAL[n.get?.('bpmnpilot:aiPotential')] ? n.get('bpmnpilot:aiPotential') : null,
+    aiPotentialReason: on('ai-potential') ? clean(n.get?.('bpmnpilot:aiPotentialReason')) : '',
+    risks: on('compliance') && isActivity(n) ? splitLines(n.get?.('bpmnpilot:risks')) : [],
+    controls: on('compliance') && isActivity(n) ? splitLines(n.get?.('bpmnpilot:controls')) : [],
+    requirements: on('compliance') && isActivity(n) ? splitRefs(n.get?.('bpmnpilot:requirements')) : [],
+    userStories: on('user-stories') && isActivity(n) ? splitLines(n.get?.('bpmnpilot:userStories')) : [],
+    acceptanceCriteria: on('user-stories') && isActivity(n) ? splitLines(n.get?.('bpmnpilot:acceptanceCriteria')) : [],
     linkedDiagram: is(n, 'bpmn:CallActivity') ? clean(n.get?.('bpmnpilot:linkedDiagramName')) : '',
     documentation: docOf(n),
     docMarkdown: docSource(n),
@@ -625,11 +632,11 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
     sequence,
     raci: buildRaci(sequence),
     compliance: buildCompliance(sequence),
-    identity: identityOf([
+    identity: on('compliance') ? identityOf([
       ...(definitions.rootElements || []).filter((e) => is(e, 'bpmn:Collaboration')).map(identityHolder),
       ...processes,
       ...(definitions.rootElements || []).filter((e) => is(e, 'bpmn:Collaboration')),
-    ]),
+    ]) : null,
     gatewayDocs,
     // Documentation des réserves et des processus, en tête des fiches et du rapport.
     processDocs: [...participants, ...processes]

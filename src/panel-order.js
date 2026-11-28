@@ -33,6 +33,7 @@ const RANK = {
   'bpmn-pilot-compliance': 125,
   'bpmn-pilot-user-stories': 130,
   'bpmn-pilot-decision': 140,
+  'bpmn-pilot-form': 150,
 }
 
 // Groupes Expert, et le module qui les montre (certains sont créés puis masqués en CSS).
@@ -43,6 +44,7 @@ const EXPERT_GROUPS = {
   'bpmn-pilot-compliance': 'compliance',
   'bpmn-pilot-user-stories': 'user-stories',
   'bpmn-pilot-decision': 'dmn',
+  'bpmn-pilot-form': 'forms',
 }
 
 const rankOf = (group) => RANK[group.id] ?? UNKNOWN
