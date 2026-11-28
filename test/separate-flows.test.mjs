@@ -21,3 +21,23 @@ test('message flows sharing a lane between two pools are pulled apart', () => {
     assert.deepEqual(e.points.at(-1).y, 400, 'end point kept')
   }
 })
+
+test('a message flow label lying on another flow moves next to its own line', async () => {
+  const { placeFlowLabels } = await import('../src/separate-flows.js')
+  const a = { id: 'A', points: [{ x: 500, y: 100 }, { x: 500, y: 250 }, { x: 100, y: 250 }, { x: 100, y: 400 }], label: { x: 280, y: 236, width: 60, height: 14 } }
+  const b = { id: 'B', points: [{ x: 700, y: 100 }, { x: 700, y: 240 }, { x: 200, y: 240 }, { x: 200, y: 400 }], label: { x: 420, y: 226, width: 60, height: 14 } }
+  const lines = [a, b].map(({ id, points }) => ({ id, points }))
+  const moved = placeFlowLabels([a, b], lines, [])
+  assert.ok(moved.length >= 1)
+  const box = (id) => ({ ...[a, b].find((f) => f.id === id).label, ...moved.find((m) => m.id === id) })
+  for (const id of ['A', 'B']) {
+    const r = box(id)
+    for (const l of lines.filter((l) => l.id !== id)) {
+      for (let k = 0; k < l.points.length - 1; k++) {
+        const p = l.points[k], q = l.points[k + 1]
+        const crosses = Math.min(p.x, q.x) <= r.x + r.width && Math.max(p.x, q.x) >= r.x && Math.min(p.y, q.y) <= r.y + r.height && Math.max(p.y, q.y) >= r.y
+        assert.ok(!crosses, `label ${id} crosses ${l.id}`)
+      }
+    }
+  }
+})
