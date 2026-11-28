@@ -76,7 +76,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
         ${code('mcp-generic')}
       </div>
 
-      <h3>${T('Check that it works', 'Vérifier que ça marche')}</h3>
+      <h3>${T('Check the connection', 'Vérifier le fonctionnement')}</h3>
       <p class="hint">${T(
         'Ask your agent: "Describe the diagram open in the BPMN editor." It works in the editor tab used last: keep that tab open while it draws.',
         'Demandez à votre agent : « Décris le diagramme ouvert dans l\'éditeur BPMN. » Il travaille dans le dernier onglet de l\'éditeur utilisé : gardez cet onglet ouvert pendant qu\'il dessine.',

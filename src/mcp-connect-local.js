@@ -61,7 +61,7 @@ export function setupLocalMcpConnect({ badge, onChange }) {
       <div class="agent-panel" data-agent="desktop">
         <ol class="steps">
           <li><p class="hint">${T('Download the BPMN Pilot extension:', 'Téléchargez l\'extension BPMN Pilot :')}</p>
-            <a class="btn primary download" data-icon="save" href="${MCPB_URL}" download>${T('Download bpmn-pilot.mcpb', 'Télécharger bpmn-pilot.mcpb')}</a></li>
+            <a class="btn primary download" data-icon="save" href="${MCPB_URL}" target="_blank" rel="noopener">${T('Download bpmn-pilot.mcpb', 'Télécharger bpmn-pilot.mcpb')}</a></li>
           <li><p class="hint">${T(
             'Double-click the downloaded file: Claude Desktop opens it. Click Install. Nothing else to install: Claude Desktop runs the relay itself.',
             'Double-cliquez sur le fichier téléchargé : Claude Desktop l\'ouvre. Cliquez sur Installer. Rien d\'autre à installer : Claude Desktop fait tourner le relais lui-même.',
@@ -97,7 +97,7 @@ export function setupLocalMcpConnect({ badge, onChange }) {
       </label>
       <p class="relay-state" id="mcp-relay-state" role="status"></p>
 
-      <h3>${T('3. Check that it works', '3. Vérifier que ça marche')}</h3>
+      <h3>${T('3. Check the connection', '3. Vérifier le fonctionnement')}</h3>
       <p class="hint">${T(
         'Ask your agent: "Describe the diagram open in BPMN Pilot." It works in the tab used last: keep it open while the agent draws.',
         'Demandez à votre agent : « Décris le diagramme ouvert dans BPMN Pilot. » Il travaille dans le dernier onglet utilisé : gardez-le ouvert pendant qu\'il dessine.',
