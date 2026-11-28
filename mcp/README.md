@@ -194,7 +194,7 @@ with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
 | `update_elements` | renames elements or changes their type (Task to UserTask, timer event…), fills in their Documentation field, sets the assignee, systems used and RACI of an activity, the plain-words condition of a gateway branch, its AI potential with the reason, its risks, controls and regulatory requirements, its user stories and acceptance criteria, the process identity on the diagram root (owner, version, status, scope), or the probability of a gateway branch, marked as proposed by the AI until the user reviews it |
 | `style_elements` | sets the fill, stroke, text color and font (bold, italic, underline, size, typeface) of elements |
 | `remove_elements` | removes shapes or connections |
-| `layout_diagram` | tidies up the whole diagram, like the "Tidy up" button. One Ctrl+Z brings back the previous layout. Its former name, `auto_layout`, still works |
+| `layout_diagram` | tidies up the whole diagram, like the "Tidy up" button. One Ctrl+Z brings back the previous layout. |
 | `move_elements` | places shapes at a given centre, or shifts them, without touching the rest; connections follow |
 | `duplicate_elements` | copies shapes with the connections between them, below the originals or shifted |
 | `undo`, `redo` | step back or forward through the editor's history, like Ctrl+Z and Ctrl+Y: one tool call or one gesture per step |

@@ -1,4 +1,4 @@
-// Outils de retouche : layout_diagram (ancien nom auto_layout), move_elements,
+// Outils de retouche : layout_diagram, move_elements,
 // duplicate_elements, undo et redo, pour le serveur MCP et le co-pilote.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -9,14 +9,13 @@ import { createToolSet } from '../src/ai/chat-loop.js'
 const tools = buildTools(z)
 const byName = Object.fromEntries(tools.map((t) => [t.name, t]))
 
-test('the editing tools are declared with annotations, and auto_layout remains as a former name for MCP only', () => {
-  for (const name of ['layout_diagram', 'auto_layout', 'move_elements', 'duplicate_elements', 'undo', 'redo']) {
+test('the editing tools are declared with annotations, and the former name auto_layout is gone', () => {
+  for (const name of ['layout_diagram', 'move_elements', 'duplicate_elements', 'undo', 'redo']) {
     assert.ok(byName[name], name)
     assert.equal(byName[name].annotations.readOnlyHint, false, name)
     assert.ok(byName[name].description.length > 120, name)
   }
-  assert.equal(byName.auto_layout.mcpOnly, true)
-  assert.match(byName.auto_layout.description, /layout_diagram/)
+  assert.equal(byName.auto_layout, undefined)
   assert.equal(byName.undo.annotations.destructiveHint, true)
   assert.doesNotMatch(INSTRUCTIONS, /auto_layout/)
   assert.equal(new Set(tools.map((t) => t.name)).size, tools.length)

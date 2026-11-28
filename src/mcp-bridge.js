@@ -823,11 +823,6 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       }
     },
 
-    // Ancien nom, gardé pour les agents MCP réglés avant le renommage.
-    auto_layout(args) {
-      return tools.layout_diagram(args)
-    },
-
     // Place ou décale des formes précises : centre visé (x, y) ou décalage (dx, dy).
     move_elements({ elements }) {
       return atomic(() => {

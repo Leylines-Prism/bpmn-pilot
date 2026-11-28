@@ -42,7 +42,6 @@ const TOOL_LABELS = {
   style_elements: T('colors and text', 'couleurs et texte'),
   remove_elements: T('removal', 'suppression'),
   layout_diagram: T('layout', 'mise en page'),
-  auto_layout: T('layout', 'mise en page'),
   move_elements: T('moving shapes', 'déplacement de formes'),
   duplicate_elements: T('copying shapes', 'copie de formes'),
   undo: T('undo', 'annulation'),

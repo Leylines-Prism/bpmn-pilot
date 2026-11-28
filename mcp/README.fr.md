@@ -195,7 +195,7 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
 | `style_elements` | règle le fond, le contour, la couleur du texte et la police (gras, italique, souligné, taille, famille) d'éléments |
 | `remove_elements` | supprime des formes ou des connexions |
-| `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. Son ancien nom, `auto_layout`, fonctionne toujours |
+| `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. |
 | `move_elements` | place des formes à un centre donné, ou les décale, sans toucher au reste ; les connexions suivent |
 | `duplicate_elements` | copie des formes avec les connexions entre elles, sous les originaux ou décalées |
 | `undo`, `redo` | reculent ou avancent dans l'historique de l'éditeur, comme Ctrl+Z et Ctrl+Y : un appel d'outil ou un geste par pas |

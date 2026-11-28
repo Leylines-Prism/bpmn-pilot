@@ -433,19 +433,6 @@ export function buildTools(z) {
       annotations: edit(false, true),
     },
     {
-      // Ancien nom de layout_diagram, gardé pour les agents réglés avant le renommage.
-      // Le serveur MCP le publie ; le co-pilote intégré ne le voit pas (mcpOnly).
-      name: 'auto_layout',
-      mcpOnly: true,
-      title: 'Tidy up the diagram (former name)',
-      description:
-        'Former name of layout_diagram, kept so that agents set up before the rename keep working: same behavior, same result. ' +
-        'Recalculates the position of every shape and the route of every connection, like the editor\'s "Tidy up" button. ' +
-        'New agents should call layout_diagram.',
-      inputSchema: {},
-      annotations: edit(false, true),
-    },
-    {
       name: 'move_elements',
       title: 'Move shapes',
       description:
