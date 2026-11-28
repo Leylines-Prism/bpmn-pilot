@@ -395,6 +395,13 @@ a.btn { text-decoration: none; }
   border-color: transparent;
   background: linear-gradient(var(--surface-sunken), var(--surface-sunken)) padding-box, var(--leyline) border-box;
 }
+/* Le canevas reste clair dans les deux thèmes : les boutons posés dessus aussi, comme les autres
+   outils du canevas (pas de taches sombres sur fond blanc en thème sombre). */
+#canvas-corner #feedback-button, #canvas-corner #privacy-button { color: var(--night-800); box-shadow: var(--elevation-1); }
+#canvas-corner #privacy-button { background: var(--white); border-color: var(--mist); color: var(--night-600, var(--night-800)); }
+#canvas-corner #feedback-button { background: linear-gradient(var(--white), var(--white)) padding-box, var(--leyline) border-box; }
+#canvas-corner #feedback-button:hover { background: linear-gradient(var(--mist), var(--mist)) padding-box, var(--leyline) border-box; color: var(--leyline-sky-deep); }
+#canvas-corner #privacy-button:hover { background: var(--mist); color: var(--leyline-sky-deep); }
 .brand-logo.clickable { cursor: pointer; border-radius: var(--radius-sm); }
 .brand-logo.clickable:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 
