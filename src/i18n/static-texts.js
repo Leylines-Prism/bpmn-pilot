@@ -63,7 +63,7 @@ const FR = {
   '#btn-ai-analysis': { text: 'Analyse du Co-pilote', title: 'Le Co-pilote IA lance 100 jetons, lit le rapport et y écrit son analyse' },
   '#btn-print': { text: 'Imprimer…', title: 'Imprimer, ou enregistrer en PDF depuis la fenêtre du navigateur' },
   '#btn-library': { text: 'Mes diagrammes', title: 'Enregistrer, rouvrir, renommer ou supprimer des diagrammes (Ctrl+S enregistre)' },
-  '#btn-layout': { text: 'Ranger', title: 'Ranger la disposition' },
+  '#btn-layout': { title: 'Ranger la disposition', 'aria-label': 'Ranger' },
   '#btn-simulation': { title: 'Faire circuler des jetons dans le processus, avec la carte de chaleur et les probabilités des branches' },
   '#btn-present': { text: 'Présentation', title: 'Présentation : le diagramme seul, en plein écran' },
   '#btn-expert': { text: 'Expert', title: 'Mode Expert : simulation de jetons et rapport de processus' },
