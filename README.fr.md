@@ -617,7 +617,7 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   clair sur les branches des décisions. Fiches de procédure en PDF, Markdown ou Word, matrice RACI en Excel,
   et une page de documentation HTML en un seul fichier : le diagramme en lecture seule, où un clic sur un
   élément ouvre sa fiche.
-- **Dessin** : palette à trois profils (Complet, Essentiel, Camunda 8), menu contextuel, copier-coller,
+- **Dessin** : palette à trois profils (Essentiel par défaut, Complète, Camunda 8), menu contextuel, copier-coller,
   boutons Annuler et Rétablir, rangement, vérification des règles BPMN, grille, mini-carte, minuteries en
   ISO 8601, et le panneau Processus pour les propriétés de chaque élément. Coller du XML, du Mermaid, un
   tableau ou une grille sur un diagramme demande confirmation avant de le remplacer.

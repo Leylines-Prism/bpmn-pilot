@@ -1,8 +1,9 @@
 // Profils de palette : ce que proposent la palette, le menu contextuel et les menus
 // Créer, Ajouter et Remplacer de l'éditeur.
-//   - Complète : tous les éléments BPMN (par défaut) ;
+//   - Complète : tous les éléments BPMN ;
 //   - Essentiel : événement de début, tâche, passerelle exclusive, événement de fin. Pour
-//     un premier diagramme, sans le reste du vocabulaire BPMN ;
+//     un premier diagramme, sans le reste du vocabulaire BPMN. Profil de départ quand le
+//     navigateur n'a encore retenu aucun choix ;
 //   - Camunda 8 : masque les éléments que le moteur Camunda 8 n'exécute pas. La liste suit
 //     la règle element-type de bpmnlint-plugin-camunda-compat 2.63.1 (celle de Camunda
 //     Modeler) pour la version visée par l'export (src/export-camunda.js) : passerelle
@@ -19,7 +20,7 @@ const KEY = 'bpmn-editor-palette-profile'
 const MENU = 'bpmn-pilot-palette-profile'
 const LOWEST = 1
 
-export const PROFILES = ['full', 'essential', 'camunda8']
+export const PROFILES = ['essential', 'full', 'camunda8']
 
 // Nom d'une entrée de menu sans son préfixe : create-cancel-end → cancel-end.
 const menuName = (id) => id.replace(/^(create-|append-|replace-with-)/, '')
@@ -70,11 +71,11 @@ const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke
 const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 
 function PaletteProfiles(palette, contextPad, popupMenu, canvas, eventBus) {
-  let profile = 'full'
+  let profile = 'essential'
   try {
     const saved = localStorage.getItem(KEY)
     if (PROFILES.includes(saved)) profile = saved
-  } catch { /* stockage indisponible : profil complet */ }
+  } catch { /* stockage indisponible : profil de départ */ }
 
   const self = this
   this.get = () => profile

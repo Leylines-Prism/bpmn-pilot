@@ -581,7 +581,7 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 - **Responsibilities**: assignee, systems used and RACI for each activity, plain-words conditions on
   decision branches. Procedure sheets in PDF, Markdown or Word, RACI matrix in Excel, and a single-file
   HTML documentation page: the read-only diagram, where a click on an element opens its sheet.
-- **Drawing**: palette with three profiles (Full, Essential, Camunda 8), context pad, copy and paste,
+- **Drawing**: palette with three profiles (Essential by default, Full, Camunda 8), context pad, copy and paste,
   undo and redo buttons, tidy up, BPMN rule checking, grid, minimap, timers in ISO 8601, and the Process
   panel for the properties of each element. Pasting XML, Mermaid, a table or a grid over a diagram asks
   before replacing it.
