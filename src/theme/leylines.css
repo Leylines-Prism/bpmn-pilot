@@ -249,6 +249,17 @@ a.btn { text-decoration: none; }
   background: var(--white); border-radius: var(--radius-pill); border: 1px solid var(--mist);
 }
 
+/* Présentation (src/presentation.js) : en haut à droite du canevas, à droite de la minicarte. */
+#canvas #btn-present {
+  position: absolute; top: 20px; right: 20px; z-index: 100;
+  height: 42px; padding: 0 14px; gap: 6px;
+  font: 500 13px/1 var(--font-sans); color: var(--night-800);
+  background: var(--white); border: 1px solid var(--mist); border-radius: var(--radius-sm); box-shadow: var(--elevation-1);
+}
+#canvas #btn-present:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+#canvas .djs-minimap { right: calc(20px + var(--present-width, 140px) + 10px); }
+@container canvas (max-width: 560px) { #canvas #btn-present { width: 42px; padding: 0; justify-content: center; font-size: 0; } #canvas .djs-minimap { right: 72px; } }
+
 /* Pastille de validation (bpmnlint) : une pilule neutre, l'état en couleur sur l'icône */
 #canvas .bjsl-button {
   display: inline-flex; align-items: center;
@@ -1033,7 +1044,7 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 /* Écran étroit : Ranger et Présentation passent en icône seule (infobulle au survol),
    pour laisser la place au nom du fichier et aux boutons de droite. */
 @media (max-width: 1440px) {
-  #btn-layout, #btn-present { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #btn-layout { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #toolbar #btn-chat .chat-btn-model { display: none; }
   #toolbar #btn-chat.has-model .chat-btn-full { display: inline; }
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
