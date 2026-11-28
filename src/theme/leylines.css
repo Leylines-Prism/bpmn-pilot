@@ -249,16 +249,19 @@ a.btn { text-decoration: none; }
   background: var(--white); border-radius: var(--radius-pill); border: 1px solid var(--mist);
 }
 
-/* Présentation (src/presentation.js) : en haut à droite du canevas, à droite de la minicarte. */
-#canvas #btn-present {
+/* Présentation et Ranger : en haut à droite du canevas, à droite de la minicarte. */
+#canvas-actions {
   position: absolute; top: 20px; right: 20px; z-index: 100;
-  height: 42px; padding: 0 14px; gap: 6px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+}
+#canvas-actions .btn {
+  height: 42px; padding: 0 14px; gap: 6px; justify-content: flex-start;
   font: 500 13px/1 var(--font-sans); color: var(--night-800);
   background: var(--white); border: 1px solid var(--mist); border-radius: var(--radius-sm); box-shadow: var(--elevation-1);
 }
-#canvas #btn-present:hover { color: var(--leyline-sky-deep); background: var(--mist); }
-#canvas .djs-minimap { right: calc(20px + var(--present-width, 140px) + 10px); }
-@container canvas (max-width: 560px) { #canvas #btn-present { width: 42px; padding: 0; justify-content: center; font-size: 0; } #canvas .djs-minimap { right: 72px; } }
+#canvas-actions .btn:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+#canvas .djs-minimap { right: calc(20px + var(--actions-width, 140px) + 10px); }
+@container canvas (max-width: 560px) { #canvas-actions .btn { width: 42px; padding: 0; justify-content: center; font-size: 0; } #canvas .djs-minimap { right: 72px; } }
 
 /* Pastille de validation (bpmnlint) : une pilule neutre, l'état en couleur sur l'icône */
 #canvas .bjsl-button {
@@ -1547,17 +1550,17 @@ body.panel-resizing iframe, body.panel-resizing #canvas { pointer-events: none; 
   position: absolute; top: 20px; left: 20px; z-index: 100;
   display: flex; flex-wrap: wrap; gap: 10px;
 }
-#history-buttons, #zoom-buttons {
+#history-buttons, #find-buttons, #zoom-buttons {
   display: inline-flex; overflow: hidden;
   border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); box-shadow: var(--elevation-1);
 }
-#history-buttons button, #zoom-buttons button {
+#history-buttons button, #find-buttons button, #zoom-buttons button {
   display: inline-flex; align-items: center; justify-content: center;
   width: 34px; height: 33px; padding: 0; border: 0; background: none; color: var(--night-800); cursor: pointer;
 }
-#history-buttons button + button, #zoom-buttons button + button { border-left: 1px solid var(--mist); }
-#history-buttons button::before, #zoom-buttons button[data-icon]::before {
+#history-buttons button + button, #find-buttons button + button, #zoom-buttons button + button { border-left: 1px solid var(--mist); }
+#history-buttons button::before, #find-buttons button::before, #zoom-buttons button[data-icon]::before {
   content: ""; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
@@ -1565,9 +1568,9 @@ body.panel-resizing iframe, body.panel-resizing #canvas { pointer-events: none; 
   width: auto; min-width: 54px; padding: 0 6px;
   font: 500 12px/1 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-#history-buttons button:hover:not(:disabled), #zoom-buttons button:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+#history-buttons button:hover:not(:disabled), #find-buttons button:hover, #zoom-buttons button:hover { color: var(--leyline-sky-deep); background: var(--mist); }
 #history-buttons button:disabled { opacity: 0.35; cursor: default; }
-#history-buttons button:focus-visible, #zoom-buttons button:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: -2px; }
+#history-buttons button:focus-visible, #find-buttons button:focus-visible, #zoom-buttons button:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: -2px; }
 /* Canevas étroit : la minicarte occupe le haut à droite, les boutons passent juste en dessous,
    le zoom sous l'historique. */
 /* Glissière de zoom, ouverte par un clic sur le niveau de zoom, sous le groupe. */

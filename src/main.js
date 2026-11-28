@@ -951,12 +951,12 @@ setupSmallScreenNotice({ before: document.getElementById('main'), canvas: modele
 setupPwa({ before: document.getElementById('main'), canvas: modeler.get('canvas'), save: () => autosave({ quiet: true }) })
 setupInstallButton(document.getElementById('btn-install'))
 setupPresentation({ button: document.getElementById('btn-present'), modeler })
-// Le bouton Présentation est sur le canevas, à droite de la minicarte : la minicarte se cale sur
-// sa largeur, qui change avec la langue.
+// Présentation et Ranger sont sur le canevas, à droite de la minicarte : la minicarte se cale sur
+// leur largeur, qui change avec la langue.
 {
-  const present = document.getElementById('btn-present')
+  const actions = document.getElementById('canvas-actions')
   const canvasEl = document.getElementById('canvas')
-  new ResizeObserver(() => canvasEl.style.setProperty('--present-width', `${present.offsetWidth}px`)).observe(present)
+  new ResizeObserver(() => canvasEl.style.setProperty('--actions-width', `${actions.offsetWidth}px`)).observe(actions)
 }
 // Le plan du diagramme reste à portée en présentation, dans la barre, avant le zoom.
 {

@@ -132,12 +132,13 @@
   <div id="main">
     <div id="canvas">
       <div id="canvas-tools">
-        <div id="history-buttons" role="group" aria-label="History and search">
+        <div id="history-buttons" role="group" aria-label="History">
           <button type="button" id="btn-undo" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
           <button type="button" id="btn-redo" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled></button>
+        </div>
+        <div id="find-buttons" role="group" aria-label="Search and map">
           <button type="button" id="btn-search" data-icon="search" title="Search the labels and the documentation (Ctrl+F)" aria-label="Search"></button>
           <button type="button" id="btn-plan" data-icon="levels" title="Diagram map: subprocesses, sub-levels and decision tables" aria-label="Diagram map"></button>
-          <button type="button" id="btn-layout" data-icon="layout" title="Tidy up the layout" aria-label="Tidy up"></button>
         </div>
         <div id="zoom-buttons" role="group" aria-label="Zoom">
           <button type="button" id="btn-zoom-out" data-zoom="out" data-icon="zoom-out" title="Zoom out (Ctrl+−)" aria-label="Zoom out"></button>
@@ -146,7 +147,10 @@
           <button type="button" id="btn-zoom-fit" data-zoom="fit" data-icon="zoom-fit" title="Fit the diagram to the screen" aria-label="Fit the diagram to the screen"></button>
         </div>
       </div>
-      <button type="button" class="btn" id="btn-present" data-icon="present" title="Presentation: the diagram alone, full screen">Presentation</button>
+      <div id="canvas-actions">
+        <button type="button" class="btn" id="btn-present" data-icon="present" title="Presentation: the diagram alone, full screen">Presentation</button>
+        <button type="button" class="btn" id="btn-layout" data-icon="layout" title="Tidy up the layout">Tidy up</button>
+      </div>
       <div id="credit">Powered by <a href="https://bpmn.io" target="_blank">bpmn.io</a></div>
     </div>
     <div id="properties-panel"></div>
