@@ -24,8 +24,8 @@ server {
     resolver 127.0.0.11 valid=30s ipv6=off;
     set $mcp http://mcp:3333;
 
-    # Health check endpoint
-    location /healthz {
+    # Health check endpoint (exact : /healthz/headless va au serveur MCP, plus bas)
+    location = /healthz {
         access_log off;
         default_type text/plain;
         return 200 "ok\n";
@@ -34,6 +34,13 @@ server {
     # Serveur MCP : clients MCP (/mcp), onglets de l'éditeur (/bridge), chat intégré (/chat),
     # diagrammes enregistrés (/diagrams), exports (/exports).
     # Le nom d'hôte d'origine est transmis : le serveur refuse ceux qu'il ne connaît pas.
+    # État du rendu sans navigateur (enabled, browser, open), lu par le serveur MCP.
+    location = /healthz/headless {
+        access_log off;
+        limit_req zone=bpmn_api burst=100 nodelay;
+        proxy_pass $mcp;
+        proxy_set_header Host $host;
+    }
     location = /mcp {
         limit_req zone=bpmn_api burst=100 nodelay;
         proxy_pass $mcp;
