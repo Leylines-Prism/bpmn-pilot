@@ -64,7 +64,7 @@ export function setupLocalMcpConnect({ badge, onChange }) {
             <a class="btn primary download" data-icon="save" href="${MCPB_URL}" target="_blank" rel="noopener">${T('Download bpmn-pilot.mcpb', 'Télécharger bpmn-pilot.mcpb')}</a></li>
           <li><p class="hint">${T(
             'Double-click the downloaded file: Claude Desktop opens it. Click Install. Nothing else to install: Claude Desktop runs the relay itself.',
-            'Double-cliquez sur le fichier téléchargé : Claude Desktop l\'ouvre. Cliquez sur Installer. Rien d\'autre à installer : Claude Desktop fait tourner le relais lui-même.',
+            'Double-cliquez sur le fichier téléchargé : Claude Desktop l\'ouvre. Cliquez sur Installer. Rien d\'autre à installer : Claude Desktop exécute lui-même le relais.',
           )}</p></li>
         </ol>
       </div>

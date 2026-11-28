@@ -23,7 +23,7 @@ const HINTS = {
     openai: T('Create an API key at platform.openai.com.', 'Créez une clé API sur platform.openai.com.'),
     mistral: T('Create an API key at console.mistral.ai. For processing in the European Union, use the address https://api.eu.mistral.ai/v1 (billed 10% more).', "Créez une clé API sur console.mistral.ai. Pour un traitement dans l'Union européenne, utilisez l'adresse https://api.eu.mistral.ai/v1 (facturée 10 % de plus)."),
     xai: T('Create an API key at console.x.ai. Grok reads PNG and JPEG images, not PDF files.', 'Créez une clé API sur console.x.ai. Grok lit les images PNG et JPEG, pas les PDF.'),
-    ollama: T('Address as seen from the server. If it runs in docker, try http://host.docker.internal:11434/v1. Pick a model that supports tool calls.', "Adresse vue depuis le serveur. S'il tourne dans docker, essayez http://host.docker.internal:11434/v1. Choisissez un modèle qui sait appeler des outils."),
+    ollama: T('Address as seen from the server. If it runs in docker, try http://host.docker.internal:11434/v1. Pick a model that supports tool calls.', "Adresse vue depuis le serveur. S'il s'exécute dans Docker, essayez http://host.docker.internal:11434/v1. Choisissez un modèle qui sait appeler des outils."),
     compat: T('LiteLLM, LM Studio, vLLM… Address as seen from the server.', 'LiteLLM, LM Studio, vLLM… Adresse vue depuis le serveur.'),
   },
 }

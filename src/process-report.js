@@ -717,7 +717,7 @@ function lintDetail(rule) {
     'no-disconnected': T('The element is connected to no sequence flow.', 'L\'élément n\'est relié à aucun flux de séquence.'),
     'no-implicit-start': T('An element without incoming flow starts the process instead of a start event.', 'Un élément sans flux entrant démarre le processus à la place d\'un événement de début.'),
     'no-implicit-end': T('An element without outgoing flow ends the process instead of an end event.', 'Un élément sans flux sortant termine le processus à la place d\'un événement de fin.'),
-    'superfluous-gateway': T('A gateway with one incoming and one outgoing flow does nothing.', 'Une passerelle à un flux entrant et un flux sortant ne sert à rien.'),
+    'superfluous-gateway': T('A gateway with one incoming and one outgoing flow does nothing.', 'Une passerelle à un flux entrant et un flux sortant est superflue.'),
     'no-gateway-join-fork': T('A gateway both merges and splits: two gateways are clearer.', 'Une passerelle converge et diverge à la fois : deux passerelles sont plus claires.'),
     'start-event-required': T('Every process and sub-process needs a start event.', 'Chaque processus et sous-processus a besoin d\'un événement de début.'),
     'end-event-required': T('Every process and sub-process needs an end event.', 'Chaque processus et sous-processus a besoin d\'un événement de fin.'),

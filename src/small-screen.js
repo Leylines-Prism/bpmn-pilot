@@ -30,7 +30,7 @@ export function setupSmallScreenNotice({ before, canvas }) {
   bar.innerHTML = `
     <p>${T(
       'This editor is designed for a computer screen. On a small screen you can view diagrams, but drawing is difficult.',
-      "L'éditeur est conçu pour un écran d'ordinateur. Sur un petit écran, la consultation marche, la modélisation est difficile."
+      "L'éditeur est conçu pour un écran d'ordinateur. Sur un petit écran, la consultation est possible, la modélisation est malaisée."
     )} <a href="${help}" target="_blank" rel="noopener">${T('Learn more', 'En savoir plus')}</a></p>
     <button type="button" class="close" aria-label="${T('Close this message', 'Fermer ce message')}" title="${T('Close', 'Fermer')}">×</button>`
   before.before(bar)

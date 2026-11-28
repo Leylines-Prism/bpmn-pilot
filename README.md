@@ -102,7 +102,7 @@ uncluttered for everyone else (see the
 - **Process report** as PDF, Markdown or Word: key figures, findings by level, improvement areas, end events,
   activities by lane, RACI matrix.
 - **Event log analysis (process mining)**: load a CSV or XES export from your ERP, CRM or ticketing
-  tool and see on the diagram what really happens: passes, waits and durations, bottlenecks, cases
+  tool and see on the diagram what actually happens: passes, waits and durations, bottlenecks, cases
   that deviate from the model. The log is read in the browser and sent nowhere. Without a diagram,
   draw a first version of the process from the log. A fictitious example of 412 orders is included.
 - **AI potential by activity**: automatable, AI-assisted or human, with the reason and the safeguard,
@@ -199,8 +199,8 @@ The tools run in an editor tab, which only needs to stay open.
 > version has no login. The risk stays limited, but publishing it means
 > a service open to anyone without authentication: your API keys can be used or stolen, and the
 > diagrams stored in the container (the BPMN files of "My diagrams") can be read or deleted. By
-> default it only answers on this machine (`127.0.0.1`). If you put it on the internet anyway, you
-> do so at your own risk.
+> default it only answers on this machine (`127.0.0.1`). Any exposure to the internet is at your own
+> risk.
 
 ## Use it online
 
@@ -670,7 +670,7 @@ it is published. Reviews from experienced developers are especially appreciated.
 
 **Testers wanted for AI providers.** The co-pilot is tried day to day with Anthropic models only.
 OpenAI, Mistral, xAI (Grok), Ollama and OpenAI-compatible servers are supported from their documentation, but
-rarely tried for real. If you use one of them, any report helps, whether it works or not: open an
+rarely tested in practice. If you use one of them, any report is useful, positive or not: open an
 [issue](https://github.com/Leylines-Prism/bpmn-pilot/issues) or a
 [discussion](https://github.com/Leylines-Prism/bpmn-pilot/discussions) with the provider, the model
 and what you tried (drawing, images, PDF files).

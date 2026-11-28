@@ -319,7 +319,7 @@
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/event-sub-process-typed-start-event.md" target="_blank" rel="noopener"><code>event-sub-process-typed-start-event</code></a></td><td>An event subprocess starts with a typed start event.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/ad-hoc-sub-process.md" target="_blank" rel="noopener"><code>ad-hoc-sub-process</code></a></td><td>An ad hoc subprocess contains no start or end event.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/link-event.md" target="_blank" rel="noopener"><code>link-event</code></a></td><td>Link events come in pairs (throw and catch) with the same name.</td><td>Standard</td><td>Error</td></tr>
-              <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/global.md" target="_blank" rel="noopener"><code>global</code></a></td><td>Messages, signals, errors and escalations have a unique name and are used somewhere.</td><td>Best practice</td><td>Warning</td></tr>
+              <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/global.md" target="_blank" rel="noopener"><code>global</code></a></td><td>Messages, signals, errors and escalations have a unique name and are used at least once.</td><td>Best practice</td><td>Warning</td></tr>
               <tr><td><a href="https://github.com/bpmn-io/bpmnlint/blob/main/docs/rules/no-bpmndi.md" target="_blank" rel="noopener"><code>no-bpmndi</code></a></td><td>Every process element has a shape on the diagram.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><code>bpmnpilot/event-triggers</code></td><td>Each event has only a trigger the standard allows for its kind: no timer end event, no error start event outside an event subprocess, no non-interrupting error, cancel only in a transaction. See the <a href="#event-matrix">event matrix</a>.</td><td>Standard</td><td>Error</td></tr>
               <tr><td><code>bpmnpilot/gateway-branch-names</code></td><td>Each branch leaving an exclusive or inclusive gateway carries the answer it stands for ("Yes", "No", "Amount &gt; 3000"). As soon as one branch has a condition, <code>conditional-flows</code> takes over.</td><td>Good practice</td><td>Warning</td></tr>
@@ -596,7 +596,7 @@
         <p>Open <span class="uib">Options</span> and choose a provider, with your own API key:</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Open <span class="uib">Options</span>. If the administrator set keys on the server (compose variables), <span class="ui">Server models</span> is the only choice: entering keys in the browser is turned off, and the server refuses any key sent by a page. There is nothing to enter, just pick the model. The administrator can turn key entry back on with <code>BROWSER_KEYS=on</code>.</p>
+        <p>Open <span class="uib">Options</span>. If the administrator set keys on the server (compose variables), <span class="ui">Server models</span> is the only choice: entering keys in the browser is turned off, and the server refuses any key sent by a page. There is nothing to enter: select the model. The administrator can turn key entry back on with <code>BROWSER_KEYS=on</code>.</p>
         <figure><img src="/src/help/img/en-options-cles-serveur.webp" width="640" height="482" alt="Co-pilot options window: Provider Server models, greyed out, with the note that API keys are provided by the server and entering keys in the browser is turned off, then the choice of the Claude Opus 5.5 model." loading="lazy" /><figcaption>Options when the server provides the keys.</figcaption></figure>
         <p>Without a key on the server, choose a provider and paste your API key:</p>
         <!-- /docker -->
@@ -902,7 +902,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="process-mining" class="expert-part">
         <h2>Analyze an event log (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Your software (ERP, CRM, ticketing tool) records what really happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
+        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
         <ol>
           <li>Pick a CSV (one row per step done) or an XES file, compressed or not. <span class="uib">Try with the example</span> loads 412 fictitious orders.</li>
           <li>Check the guessed columns: case, step and date are required, end and resource optional.</li>
@@ -940,7 +940,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>in the chat, a three-line summary: where AI pays off first, and which risks to frame;</li>
           <li>in the <a href="#process-report">process report</a>, a table that gathers it all.</li>
         </ul>
-        <p>It is a proposal to review: correct the rating in the panel when it does not fit your reality. You can also fill these fields by hand, without the co-pilot. The command needs a model set for the co-pilot and the <span class="ui">AI potential</span> module (<a href="#modules">Choose modules</a>).</p>
+        <p>It is a proposal to review: correct the rating in the panel when it does not match your situation. You can also fill these fields by hand, without the co-pilot. The command needs a model set for the co-pilot and the <span class="ui">AI potential</span> module (<a href="#modules">Choose modules</a>).</p>
       </section>
 
       <section id="risks-compliance" class="expert-part">

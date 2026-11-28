@@ -84,7 +84,7 @@ traitement dans l'Union européenne (facturé 10 % de plus), ajoutez
 MISTRAL_API_KEY=...
 ```
 
-Sans aucun fournisseur, le serveur démarre quand même : les outils MCP marchent, et le panneau invite
+Sans aucun fournisseur, le serveur démarre néanmoins : les outils MCP fonctionnent, et le panneau invite
 à régler un fournisseur dans la fenêtre Options.
 
 ### Fenêtre Options
@@ -100,7 +100,7 @@ modèle du chat.
 - Les réglages restent dans le navigateur. Les clés API sont oubliées à la fermeture de l'onglet, sauf si
   « Se souvenir des clés API sur votre appareil » est coché. « Effacer les clés API » les retire.
 - Les appels passent par le serveur (routes `/chat` et `/chat/models`) : l'adresse est vue depuis le
-  serveur. S'il tourne dans docker, Ollama sur la machine hôte se joint par
+  serveur. S'il s'exécute dans Docker, Ollama sur la machine hôte se joint par
   `http://host.docker.internal:11434/v1`.
 - Les modèles des variables d'environnement restent proposés, sous leur propre groupe.
 
@@ -127,10 +127,10 @@ un nom de domaine ou depuis une autre machine, régler ces variables dans un fic
 
 | Variable | Exemple | Rôle |
 |---|---|---|
-| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` marche encore |
+| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` reste accepté |
 | `BPMN_EDITOR_ORIGINS` | `https://bpmn.example.com` | adresses des pages de l'éditeur, avec `http://` ou `https://`, séparées par des virgules. Le WebSocket et le chat n'acceptent qu'elles |
 | `MCP_ALLOWED_HOSTS` | `bpmn.example.com` | noms d'hôte qu'utilisent les clients MCP |
-| `BPMN_BIND` | `0.0.0.0` | interface où le site écoute (`127.0.0.1` par défaut). Utile seulement si le proxy tourne sur une autre machine |
+| `BPMN_BIND` | `0.0.0.0` | interface où le site écoute (`127.0.0.1` par défaut). Utile seulement si le proxy s'exécute sur une autre machine |
 
 | Installation | Adresse MCP |
 |---|---|
@@ -162,7 +162,7 @@ Pour Claude Code, le fichier `.mcp.json` à la racine déclare déjà le serveur
 (`http://127.0.0.1:3333/mcp`).
 
 Le serveur parle aussi MCP par stdio, pour les clients qui le lancent eux-mêmes :
-`node mcp/server.js --stdio` (ou `MCP_TRANSPORT=stdio`). Il ouvre quand même son port HTTP pour les
+`node mcp/server.js --stdio` (ou `MCP_TRANSPORT=stdio`). Il ouvre néanmoins son port HTTP pour les
 onglets de l'éditeur, et son journal part sur la sortie d'erreur. Les contrôles des annuaires utilisent ce mode.
 
 ## Relais local de la version en ligne
@@ -271,7 +271,7 @@ par exemple `{"file": "Mon processus (2).pdf"}`.
   de l'éditeur (`/bridge`) et le chat ne l'utilisent pas : ils sont limités aux origines de l'éditeur.
 - Sans `MCP_TOKEN`, `/mcp` répond 401 à toute requête dès que `MCP_HOST` n'est pas local et que
   `MCP_ALLOWED_HOSTS` contient un autre nom que localhost (« MCP is closed ») : un tel serveur est
-  joignable depuis d'autres machines. `MCP_AUTH=off` l'ouvre quand même, pour un réseau de confiance ou
+  joignable depuis d'autres machines. `MCP_AUTH=off` l'ouvre malgré tout, pour un réseau de confiance ou
   derrière un proxy qui authentifie `/mcp`. La fenêtre « Connecter un agent » indique quand MCP est fermé.
 - Les requêtes MCP dont l'en-tête `Host` n'est pas local sont refusées (protection contre le DNS rebinding, fournie par le SDK).
   Dans docker, les noms acceptés sont ceux de `MCP_ALLOWED_HOSTS`.
@@ -281,8 +281,8 @@ par exemple `{"file": "Mon processus (2).pdf"}`.
   `BPMN_EDITOR_ORIGINS` (par défaut `http://localhost:5173` et `http://127.0.0.1:5173`).
 - Le pont et le chat par le serveur ne sont actifs dans l'éditeur qu'en développement, dans l'image
   docker du compose, ou si `VITE_MCP_BRIDGE_URL` est définie au build. La version en ligne n'a pas
-  de pont : son chat tourne dans la page.
-- Les routes `/chat` et `/chat/models` appellent l'adresse qu'on leur donne : elles n'acceptent que les
+  de pont : son chat s'exécute dans la page.
+- Les routes `/chat` et `/chat/models` appellent l'adresse qui leur est fournie : elles n'acceptent que les
   pages de l'éditeur, et le serveur ne doit pas être exposé sur un réseau public.
 - Les routes `/diagrams` n'ont pas non plus d'authentification : quiconque atteint une page de l'éditeur
   servie par le serveur peut lire et modifier les diagrammes enregistrés.
@@ -290,7 +290,7 @@ par exemple `{"file": "Mon processus (2).pdf"}`.
 ## Vérifier les fournisseurs
 
 `npm run check-providers` (dans `mcp/`), ou `docker compose exec mcp node mcp/check-providers.js` dans
-docker, appelle pour de vrai chaque modèle réglé sur le serveur : réponse texte, appel d'outil, image,
+docker, appelle réellement chaque modèle réglé sur le serveur : réponse texte, appel d'outil, image,
 PDF. Les outils répondent avec un diagramme d'exemple : aucun onglet de l'éditeur n'est nécessaire. Un
 échec affiche le statut et le message du fournisseur, ce qui distingue une erreur de réglage (401, 404,
 adresse injoignable) d'une limite du modèle (pas d'appel d'outil, pas de vision, pas de PDF). Quelques
@@ -322,7 +322,7 @@ Elles peuvent aussi être placées dans `mcp/.env`.
 | `MISTRAL_BASE_URL` | `https://api.mistral.ai/v1` | adresse de l'API Mistral. `https://api.eu.mistral.ai/v1` garde le traitement dans l'Union européenne |
 | `MISTRAL_REASONING_EFFORT` | aucune | envoyée telle quelle en `reasoning_effort` (`low`, `medium`, `high`…). Sans elle, chaque modèle garde son réglage par défaut |
 | `CHAT_MODEL` | le premier de la liste | modèle choisi par défaut dans le menu : `anthropic:claude-sonnet-5-5`, `openai:qwen3:14b`, ou l'identifiant seul |
-| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` marche encore |
+| `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` reste accepté |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` dans l'image docker) | dossier des diagrammes enregistrés sur le serveur |
 | `VITE_MCP_BRIDGE_URL` (côté éditeur) | `ws://127.0.0.1:3333/bridge` en développement, `/bridge` dans le compose | adresse du pont. Une adresse relative vise le site lui-même |
 

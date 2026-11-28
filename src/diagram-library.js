@@ -337,7 +337,7 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
 
   async function openRow(row) {
     if (row.kind === 'dmn') return openDecisionRow(row)
-    if (isDirty() && !confirm(T('The current diagram has changes that are not saved in My diagrams. Open the other one anyway?', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes. Ouvrir l\'autre quand même ?'))) return false
+    if (isDirty() && !confirm(T('The current diagram has changes that are not saved in My diagrams. Open the other one anyway?', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes. Ouvrir l\'autre malgré tout ?'))) return false
     say('')
     try {
       const item = await stores[row.place].get(row.id)

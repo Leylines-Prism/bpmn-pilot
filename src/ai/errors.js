@@ -53,14 +53,14 @@ export function describeProviderError(err, { label, providerId, baseUrl = '', br
     if (!browser) {
       const docker = providerId === 'ollama' && isLocalhost(baseUrl)
         ? T(' If the server runs in docker, "localhost" means the container: try http://host.docker.internal:11434/v1.',
-          ' Si le serveur tourne dans docker, « localhost » désigne le conteneur : essayez http://host.docker.internal:11434/v1.')
+          ' Si le serveur s\'exécute dans Docker, « localhost » désigne le conteneur : essayez http://host.docker.internal:11434/v1.')
         : ''
       return T(`${label} cannot be reached from the server. Check the address in Options${detail}.${docker}`,
         `${label} est injoignable depuis le serveur. Vérifiez l'adresse dans Options${detail}.${docker}`)
     }
     if (providerId === 'ollama') {
       return T(`Ollama does not answer, or refuses calls from this page. Check that it is running, and start it with OLLAMA_ORIGINS=${origin || "this page's address"} to allow this page.`,
-        `Ollama ne répond pas, ou refuse les appels de cette page. Vérifiez qu'il tourne, et lancez-le avec la variable OLLAMA_ORIGINS=${origin || "l'adresse de cette page"} pour autoriser cette page.`)
+        `Ollama ne répond pas, ou refuse les appels de cette page. Vérifiez qu'il est démarré, et lancez-le avec la variable OLLAMA_ORIGINS=${origin || "l'adresse de cette page"} pour autoriser cette page.`)
     }
     if (providerId === 'openai') {
       return T('The call to OpenAI did not go through. Check your connection. OpenAI does not always allow calls made straight from a web page: the docker version, which goes through your server, avoids this block.',

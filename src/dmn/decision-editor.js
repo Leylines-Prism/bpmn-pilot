@@ -213,7 +213,7 @@ function guideHtml() {
       <li>${T('Name the columns: click the edit button of <strong>Input</strong> and <strong>Output</strong> to give them business names, such as Impact and Category, and their type.',
         'Nommez les colonnes : le bouton crayon de <strong>Entrée</strong> et de <strong>Sortie</strong> leur donne un nom métier, par exemple Impact et Catégorie, et un type.')}</li>
       <li>${T('Add a rule with the <strong>+</strong> under the table, then write each cell in FEEL: ', 'Ajoutez une règle avec le <strong>+</strong> sous la table, puis écrivez chaque case en FEEL : ')}
-        ${ex(T('"High"', '"Fort"'))} ${T('text between double quotes', 'texte entre guillemets')}, ${ex('&lt; 1000')}, ${ex('[1..10]')}, ${ex('-')} ${T('for any value', 'pour « peu importe »')}.</li>
+        ${ex(T('"High"', '"Fort"'))} ${T('text between double quotes', 'texte entre guillemets')}, ${ex('&lt; 1000')}, ${ex('[1..10]')}, ${ex('-')} ${T('for any value', 'pour « toute valeur »')}.</li>
       <li>${T('Choose the hit policy above the table: Unique (default) forbids two rules that apply together.', 'Choisissez la politique de résultat au-dessus de la table : Unique, par défaut, interdit que deux règles s\'appliquent ensemble.')}</li>
       <li>${T('<strong>Test</strong> opens the test bench: enter a value per input, Evaluate highlights the rule that applies.', '<strong>Tester</strong> ouvre le banc d\'essai : saisissez une valeur par entrée, Évaluer surligne la règle retenue.')}</li>
     </ol>

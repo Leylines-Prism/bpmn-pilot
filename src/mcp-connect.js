@@ -53,7 +53,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
           )}</p>${code('mcp-claude-desktop')}</li>
           <li><p class="hint">${T('Save, then quit and restart Claude Desktop.', 'Enregistrez, puis quittez et relancez Claude Desktop.')}</p></li>
         </ol>
-        <p class="hint">${T('This setting goes through the small mcp-remote program, which needs Node.js installed on the computer.', 'Ce réglage passe par le petit programme mcp-remote, qui demande Node.js installé sur l\'ordinateur.')}</p>
+        <p class="hint">${T('This setting goes through the small mcp-remote program, which needs Node.js installed on the computer.', 'Ce réglage passe par le programme mcp-remote, qui demande Node.js installé sur l\'ordinateur.')}</p>
       </div>
       <div class="agent-panel" data-agent="vscode">
         <ol class="steps">
@@ -86,7 +86,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
         <summary>${T('Protect the access with a token (optional)', 'Protéger l\'accès par un jeton (facultatif)')}</summary>
         <p class="hint">${T(
           'A token is a password that the agent must give to drive the editor. If the editor and the agent run on the same computer, you can do without. It matters as soon as the editor can be reached from other machines.',
-          'Un jeton est un mot de passe que l\'agent doit donner pour piloter l\'éditeur. Si l\'éditeur et l\'agent tournent sur le même ordinateur, vous pouvez vous en passer. Il compte dès que l\'éditeur est joignable depuis d\'autres machines.',
+          'Un jeton est un mot de passe que l\'agent doit donner pour piloter l\'éditeur. Si l\'éditeur et l\'agent s\'exécutent sur le même ordinateur, il est facultatif. Il devient nécessaire dès que l\'éditeur est joignable depuis d\'autres machines.',
         )}</p>
         <p class="hint" id="mcp-auth"></p>
         <ol class="steps">
@@ -205,7 +205,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
       ? T('Restart the editor so that it reads the token: in a terminal opened in the editor folder, type docker compose up -d and press Enter.',
           'Relancez l\'éditeur pour qu\'il lise le jeton : dans un terminal ouvert dans le dossier de l\'éditeur, tapez docker compose up -d et appuyez sur Entrée.')
       : T('Restart the MCP server so that it reads the token: in the terminal where it runs, press Ctrl+C, then type npm start and press Enter.',
-          'Relancez le serveur MCP pour qu\'il lise le jeton : dans le terminal où il tourne, faites Ctrl+C, puis tapez npm start et appuyez sur Entrée.')
+          'Relancez le serveur MCP pour qu\'il lise le jeton : dans le terminal où il s\'exécute, faites Ctrl+C, puis tapez npm start et appuyez sur Entrée.')
 
     const host = new URL(mcpUrl, location.href).hostname
     const exposed = !LOCAL.includes(host)
@@ -216,7 +216,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
         ? T(`This is the address where the agent reaches the editor: the address in your browser bar, followed by /mcp. An agent on any machine that reaches ${host} can use it.`,
             `C'est l'adresse à laquelle l'agent joint l'éditeur : celle de la barre d'adresse de votre navigateur, suivie de /mcp. Un agent sur n'importe quelle machine qui joint ${host} peut l'utiliser.`)
         : T('This is the address where the agent reaches the editor: the address in your browser bar, followed by /mcp. "localhost" means "this computer", so it works for an agent on this computer. For an agent on another machine, open the editor with this computer\'s network address or domain name instead (see "Connect an agent" in the README): this window then shows that address.',
-            'C\'est l\'adresse à laquelle l\'agent joint l\'éditeur : celle de la barre d\'adresse de votre navigateur, suivie de /mcp. « localhost » veut dire « cet ordinateur » : elle marche pour un agent sur cet ordinateur. Pour un agent sur une autre machine, ouvrez plutôt l\'éditeur avec l\'adresse réseau ou le nom de domaine de cet ordinateur (voir « Connecter un agent » dans le README) : cette fenêtre affiche alors cette adresse.')
+            'C\'est l\'adresse à laquelle l\'agent joint l\'éditeur : celle de la barre d\'adresse de votre navigateur, suivie de /mcp. « localhost » veut dire « cet ordinateur » : elle convient à un agent sur cet ordinateur. Pour un agent sur une autre machine, ouvrez plutôt l\'éditeur avec l\'adresse réseau ou le nom de domaine de cet ordinateur (voir « Connecter un agent » dans le README) : cette fenêtre affiche alors cette adresse.')
     const warn = $('#mcp-exposed')
     warn.hidden = !exposed
     if (exposed) {

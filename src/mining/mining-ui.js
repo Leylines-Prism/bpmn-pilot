@@ -509,7 +509,7 @@ export function setupMining(modeler, { menuButton, isSimulating = () => false } 
       const branches = Object.keys(r.branches || {}).length
       view.innerHTML = `${scale(1, num(max))}
         <p class="mining-note">${T('Real passes per element and per flow. Badge: passes · share of cases. Dashed grey: never reached.', 'Passages réels par élément et par flux. Pastille : passages · part des dossiers. Gris pointillé : jamais atteint.')}</p>
-        ${branches ? `<button type="button" class="btn mining-apply" title="${T('Writes the observed shares on the gateway branches; the simulation then runs on real figures. Undo with Ctrl+Z.', 'Écrit les parts observées sur les branches des passerelles ; la simulation tourne ensuite sur des chiffres réels. Annulable par Ctrl+Z.')}">${T('Apply the log percentages to the gateways', 'Appliquer les pourcentages du journal aux passerelles')}</button>` : ''}`
+        ${branches ? `<button type="button" class="btn mining-apply" title="${T('Writes the observed shares on the gateway branches; the simulation then runs on real figures. Undo with Ctrl+Z.', 'Écrit les parts observées sur les branches des passerelles ; la simulation s\'appuie ensuite sur des chiffres réels. Annulable par Ctrl+Z.')}">${T('Apply the log percentages to the gateways', 'Appliquer les pourcentages du journal aux passerelles')}</button>` : ''}`
       view.querySelector('.mining-apply')?.addEventListener('click', (e) => {
         const n = applyProbabilities()
         e.target.textContent = T(`${n} branch(es) updated`, `${n} branche(s) mise(s) à jour`)
