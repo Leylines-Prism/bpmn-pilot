@@ -155,7 +155,7 @@ export function setupFeedback({ container, env = import.meta.env, sealed = SEALE
   const choices = contactChoices({ env, sealed })
   if (!choices.length) return
 
-  // Bouton « Feedback » bien visible, en bas à droite du canevas.
+  // Bouton « Feedback » bien visible, en bas à gauche du canevas.
   const button = document.createElement('button')
   button.type = 'button'
   button.id = 'feedback-button'

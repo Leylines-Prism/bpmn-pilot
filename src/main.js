@@ -1048,7 +1048,7 @@ if (import.meta.env.MODE === 'online') {
     setupAnalytics({ lang })
     setupUsageEvents(modeler)
   }
-  // Bouton « Confidentialité », en bas à droite du canevas.
+  // Bouton « Confidentialité », en bas à gauche du canevas.
   import('./privacy.js').then(({ setupPrivacy }) => setupPrivacy({ container: document.getElementById('canvas') }))
   // Les mêmes outils servent au chat intégré et à l'agent local (fenêtre « Connecter un agent » :
   // relais lancé par l'agent sur l'ordinateur, voir src/mcp-connect-local.js).

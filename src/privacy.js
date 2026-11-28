@@ -1,5 +1,5 @@
 // Mention de confidentialité de la version en ligne : un bouton « Confidentialité »
-// en bas à droite du canevas ouvre une fenêtre en courtes sections titrées. Le nom
+// en bas à gauche du canevas ouvre une fenêtre en courtes sections titrées. Le nom
 // de l'hébergeur se règle au build avec VITE_SITE_HOST (par exemple « GitHub Pages ») ;
 // sans lui, le texte reste générique. La section « Mesure d'audience » n'apparaît que
 // si la mesure est réglée au build (voir src/analytics.js).
@@ -45,7 +45,7 @@ export function setupPrivacy({ container, env = import.meta.env }) {
   const hostLegal = (env.VITE_HOST_LEGAL || '').trim()
   const hostName = host ? ` (${esc(host)})` : ''
 
-  // Bouton visible en bas à droite du canevas, au-dessus de « Votre avis » s'il existe.
+  // Bouton visible en bas à gauche du canevas, au-dessus de « Votre avis » s'il existe.
   const button = document.createElement('button')
   button.type = 'button'
   button.id = 'privacy-button'
