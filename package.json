@@ -60,5 +60,11 @@
     "vite": "8.3.8",
     "rolldown": "1.2.19",
     "@anthropic-ai/mcpb": "2.1.2"
+  },
+  "overrides": {
+    "tmp": "0.2.7",
+    "@anthropic-ai/mcpb": {
+      "zod": "$zod"
+    }
   }
 }
