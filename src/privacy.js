@@ -45,7 +45,7 @@ export function setupPrivacy({ container, env = import.meta.env }) {
   const hostLegal = (env.VITE_HOST_LEGAL || '').trim()
   const hostName = host ? ` (${esc(host)})` : ''
 
-  // Bouton visible en bas à gauche du canevas, au-dessus de « Votre avis » s'il existe.
+  // Bouton visible en bas à gauche du canevas, à droite de « Votre avis » s'il existe.
   const button = document.createElement('button')
   button.type = 'button'
   button.id = 'privacy-button'

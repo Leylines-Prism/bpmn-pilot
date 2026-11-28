@@ -295,7 +295,7 @@ a.btn { text-decoration: none; }
 
 /* Erreurs du processus lui-même : badge fixe en bas à gauche du canevas, hors du diagramme,
    au-dessus des boutons Votre avis et Confidentialité. */
-#canvas .lint-process-badge { position: absolute; left: 20px; bottom: 122px; z-index: 500; }
+#canvas .lint-process-badge { position: absolute; left: 20px; bottom: 62px; z-index: 500; }
 #canvas .lint-process-badge:empty { display: none; }
 #canvas .lint-process-badge .bjsl-overlay {
   display: inline-flex; align-items: center; gap: 8px;
@@ -331,8 +331,22 @@ a.btn { text-decoration: none; }
 }
 #credit a { color: inherit; text-decoration: none; }
 /* Version : petit encadré discret en bas à gauche du canevas, toujours clair comme lui. */
+/* Votre avis, Confidentialité et la version, côte à côte en bas à gauche du canevas, là où
+   l'ouverture des panneaux de droite ne les déplace pas. */
+#canvas-corner {
+  position: absolute; left: 16px; bottom: 16px; z-index: 100;
+  display: flex; align-items: center; gap: 8px;
+}
+#canvas-corner:empty { display: none; }
+#feedback-button { order: 1; }
+/* Canevas resserré (panneaux ouverts) : les deux boutons gardent leur pictogramme seul, libellé en
+   infobulle, pour laisser la place aux pastilles de validation centrées en bas. */
+@container canvas (max-width: 1000px) {
+  #canvas-corner #feedback-button, #canvas-corner #privacy-button { min-width: 0; width: 34px; height: 34px; padding: 0; gap: 0; font-size: 0; }
+}
+#privacy-button { order: 2; }
 #app-version {
-  position: absolute; left: 16px; bottom: 12px; z-index: 100;
+  order: 3;
   padding: 1px 6px; border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); color: var(--night-800); opacity: 0.6;
   font-size: 11px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
@@ -346,13 +360,11 @@ a.btn { text-decoration: none; }
   #canvas .lint-bar,
   #canvas .lint-process-badge { bottom: 148px; }
 }
-/* Boutons « Votre avis » et « Confidentialité », en bas à gauche du canevas au-dessus du numéro
-   de version, là où l'ouverture des panneaux de droite ne les déplace pas : même forme et même
-   taille, empilés. La largeur minimale, réglée par langue, couvre le
+/* Boutons « Votre avis » et « Confidentialité » (dans #canvas-corner) : même forme et même
+   taille. La largeur minimale, réglée par langue, couvre le
    plus long des deux libellés, pour que les deux pilules aient exactement la même largeur. */
 #feedback-button,
 #privacy-button {
-  position: absolute; left: 16px; bottom: 42px; z-index: 100;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-width: 104px; padding: 5px 12px 5px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--ink);
@@ -371,10 +383,9 @@ a.btn { text-decoration: none; }
   #feedback-button, #privacy-button { transition: none; transform: none !important; }
 }
 /* « Confidentialité » reste plus discret (bordure et texte atténués, bouclier en couleur), posé
-   au-dessus de « Votre avis » s'il existe. */
+   à droite de « Votre avis » s'il existe. */
 #privacy-button { border-color: var(--line); color: var(--ink-muted); }
 #privacy-button svg { color: var(--warm); }
-#feedback-button ~ #privacy-button { bottom: 80px; }
 /* « Votre avis » porte le fin trait leyline (ciel, magenta, orange) du bouton Co-pilote IA. */
 #feedback-button {
   border: 1.5px solid transparent;
@@ -1808,7 +1819,7 @@ body.presenting.pres-idle #presentation-bar { opacity: 0; }
 }
 #canvas .heatmap-badge.blocked { background: #DC2626; }
 #canvas .heatmap-legend {
-  position: absolute; left: 16px; bottom: 122px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
+  position: absolute; left: 16px; bottom: 62px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
   max-width: 300px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface-raised, #FFFFFF); color: var(--ink, inherit); font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
@@ -1984,7 +1995,7 @@ dialog .dlg-close:focus-visible,
 #mining-dialog .mining-viewer { height: min(420px, 50vh); border: 1px solid var(--line); border-radius: var(--radius-md); background: #FFFFFF; }
 
 #canvas .mining-panel {
-  position: absolute; left: 96px; bottom: 122px; z-index: 5; width: 320px; max-height: calc(100% - 120px); overflow: auto;
+  position: absolute; left: 96px; bottom: 62px; z-index: 5; width: 320px; max-height: calc(100% - 120px); overflow: auto;
   display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface-raised); color: var(--ink); font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }

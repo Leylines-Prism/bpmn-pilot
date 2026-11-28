@@ -1000,7 +1000,8 @@ loadInitial().then(() => { dirty = false })
 //   - serveur (développement, image docker, ou VITE_MCP_BRIDGE_URL définie au build) : pont vers le
 //     serveur MCP (dossier mcp/), qui fait tourner le chat (route /chat).
 // Lien « Feedback », en bas du canevas (adresses réglées au build).
-const feedback = setupFeedback({ container: document.getElementById('canvas') })
+// Votre avis, Confidentialité et la version, côte à côte en bas à gauche du canevas.
+const feedback = setupFeedback({ container: document.getElementById('canvas-corner') })
 // Image docker lancée avec SHOWCASE=off (voir nginx.conf.template) : pas de page vitrine,
 // le logo de la barre ouvre la fenêtre « Votre avis » à la place.
 if (import.meta.env.MODE !== 'online' && !import.meta.env.DEV && feedback) {
@@ -1039,7 +1040,7 @@ if (APP_VERSION) {
   version.id = 'app-version'
   version.textContent = APP_VERSION
   version.title = T('BPMN-Pilot version', 'Version de BPMN-Pilot')
-  document.getElementById('canvas').append(version)
+  document.getElementById('canvas-corner').append(version)
 }
 if (import.meta.env.MODE === 'online') {
   // Mesure d'audience, si Umami est réglé au build (voir src/analytics.js). Pas sur la page de
@@ -1049,7 +1050,7 @@ if (import.meta.env.MODE === 'online') {
     setupUsageEvents(modeler)
   }
   // Bouton « Confidentialité », en bas à gauche du canevas.
-  import('./privacy.js').then(({ setupPrivacy }) => setupPrivacy({ container: document.getElementById('canvas') }))
+  import('./privacy.js').then(({ setupPrivacy }) => setupPrivacy({ container: document.getElementById('canvas-corner') }))
   // Les mêmes outils servent au chat intégré et à l'agent local (fenêtre « Connecter un agent » :
   // relais lancé par l'agent sur l'ordinateur, voir src/mcp-connect-local.js).
   Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js'), import('./mcp-connect-local.js')]).then(
