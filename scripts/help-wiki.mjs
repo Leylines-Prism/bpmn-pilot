@@ -42,33 +42,50 @@ const LANGS = {
 
 const VOID = new Set(['img', 'br', 'hr', 'meta', 'link', 'input', 'source', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon'])
 
+// Scanned by hand rather than with one big regular expression: the input is our own help,
+// but a scanner has no backtracking and reads comments the way browsers do.
 function parse(html) {
   const root = { tag: '#root', attrs: {}, children: [] }
   const stack = [root]
-  const re = /<!--([\s\S]*?)-->|<\/([a-zA-Z0-9-]+)\s*>|<([a-zA-Z0-9-]+)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)/g
-  let m
-  while ((m = re.exec(html))) {
+  let i = 0
+  while (i < html.length) {
     const top = stack.at(-1)
-    if (m[1] !== undefined) {
-      const c = m[1].trim()
-      const mark = /^(\/?)(online|docker)$/.exec(c)
+    if (html.startsWith('<!--', i)) {
+      let end = html.indexOf('-->', i + 4)
+      if (end < 0) end = html.length
+      const mark = /^(\/?)(online|docker)$/.exec(html.slice(i + 4, end).trim())
       if (mark && !mark[1]) {
         const node = { tag: 'edition', attrs: { edition: mark[2] }, children: [] }
         top.children.push(node)
         stack.push(node)
       } else if (mark && top.tag === 'edition') stack.pop()
-    } else if (m[2]) {
-      const tag = m[2].toLowerCase()
+      i = end + 3
+      continue
+    }
+    if (html[i] !== '<') {
+      const next = html.indexOf('<', i)
+      const end = next < 0 ? html.length : next
+      top.children.push({ tag: '#text', text: html.slice(i, end) })
+      i = end
+      continue
+    }
+    let end = html.indexOf('>', i)
+    if (end < 0) end = html.length
+    const inside = html.slice(i + 1, end)
+    i = end + 1
+    const name = /^\/?([a-zA-Z0-9-]+)/.exec(inside)
+    if (!name) continue
+    const tag = name[1].toLowerCase()
+    if (inside[0] === '/') {
       const at = stack.findLastIndex((n) => n.tag === tag)
       if (at > 0) stack.length = at
-    } else if (m[3]) {
-      const tag = m[3].toLowerCase()
-      const attrs = {}
-      for (const a of m[4].matchAll(/([^\s=>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) attrs[a[1]] = a[2] ?? a[3] ?? a[4] ?? ''
-      const node = { tag, attrs, children: [] }
-      top.children.push(node)
-      if (!VOID.has(tag) && !m[5]) stack.push(node)
-    } else top.children.push({ tag: '#text', text: m[6] })
+      continue
+    }
+    const attrs = {}
+    for (const a of inside.slice(name[0].length).matchAll(/([^\s="'/]+)(?:="([^"]*)"|='([^']*)')?/g)) attrs[a[1]] = a[2] ?? a[3] ?? ''
+    const node = { tag, attrs, children: [] }
+    top.children.push(node)
+    if (!VOID.has(tag) && !inside.trimEnd().endsWith('/')) stack.push(node)
   }
   return root
 }
@@ -162,7 +179,7 @@ function makeRenderer(lang, all) {
     return SITE + h.replace(/^\.?\//, '')
   }
   const src = (s) => (s.startsWith('/') ? RAW + (s.startsWith('/src/') || s.startsWith('/docs/') ? s : '/public' + s) : s)
-  const esc = (s) => s.replace(/([*_`[\]])/g, '\\$1')
+  const esc = (s) => s.replace(/([\\*_`[\]])/g, '\\$1')
 
   function inline(n) {
     if (n.tag === '#text') return esc(decode(n.text)).replace(/\s+/g, ' ')
@@ -222,9 +239,10 @@ function makeRenderer(lang, all) {
     return out(n).replace(/>\s+</g, '><')
   }
   function table(n) {
-    if (find(n, (c) => c.attrs?.colspan || c.attrs?.rowspan).length) return htmlTable(n)
+    // merged cells, or a | that would split a Markdown cell: keep the table in HTML
+    if (find(n, (c) => c.attrs?.colspan || c.attrs?.rowspan).length || textOf(n).includes('|')) return htmlTable(n)
     const rows = find(n, (c) => c.tag === 'tr')
-    const cells = (r) => r.children.filter((c) => c.tag === 'td' || c.tag === 'th').map((c) => line(c).replace(/\|/g, '\\|') || ' ')
+    const cells = (r) => r.children.filter((c) => c.tag === 'td' || c.tag === 'th').map((c) => line(c) || ' ')
     const head = rows[0] && rows[0].children.some((c) => c.tag === 'th') ? cells(rows.shift()) : null
     const width = Math.max(head?.length || 0, ...rows.map((r) => cells(r).length))
     const pad = (a) => [...a, ...Array(width - a.length).fill(' ')]

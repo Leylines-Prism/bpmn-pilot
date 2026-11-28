@@ -7,6 +7,18 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+// Targets of the Markdown links [text](target), with balanced parentheses in the target.
+function linkTargets(md) {
+  const out = []
+  for (let i = md.indexOf('](', 0); i >= 0; i = md.indexOf('](', i + 2)) {
+    let depth = 1
+    let j = i + 2
+    for (; j < md.length && depth; j++) if (md[j] === '(') depth++; else if (md[j] === ')') depth--
+    out.push(md.slice(i + 2, j - 1))
+  }
+  return out
+}
+
 test('help wiki: every section becomes a page and every internal link resolves', () => {
   const out = mkdtempSync(join(tmpdir(), 'wiki-'))
   try {
@@ -21,7 +33,7 @@ test('help wiki: every section becomes a page and every internal link resolves',
       for (const f of readdirSync(join(out, dir)).filter((x) => x.endsWith('.md'))) {
         const md = readFileSync(join(out, dir, f), 'utf8')
         assert.doesNotMatch(md, /<span|class=|data-icon/, `${dir}/${f}: leftover help markup`)
-        for (const [, target] of md.matchAll(/\]\(((?:[^()\s]|\([^()]*\))+)\)/g)) {
+        for (const target of linkTargets(md)) {
           if (/^https?:/.test(target)) continue
           assert.ok(pages.has(target.split('#')[0]), `${dir}/${f}: link to missing page ${target}`)
         }
