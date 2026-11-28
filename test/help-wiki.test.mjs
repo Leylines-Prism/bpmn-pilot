@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // Targets of the Markdown links [text](target), with balanced parentheses in the target.
 function linkTargets(md) {
@@ -22,7 +23,7 @@ function linkTargets(md) {
 test('help wiki: every section becomes a page and every internal link resolves', () => {
   const out = mkdtempSync(join(tmpdir(), 'wiki-'))
   try {
-    execFileSync(process.execPath, [new URL('../scripts/help-wiki.mjs', import.meta.url).pathname, '--out', out, '--ref', 'v0.0.0'])
+    execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/help-wiki.mjs', import.meta.url)), '--out', out, '--ref', 'v0.0.0'])
     const pages = new Set(['Home'])
     for (const dir of ['fr', 'en']) for (const f of readdirSync(join(out, dir))) pages.add(f.replace(/\.md$/, ''))
     for (const [dir, file] of [['fr', 'aide.html'], ['en', 'help.html']]) {

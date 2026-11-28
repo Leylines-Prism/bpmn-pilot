@@ -42,8 +42,8 @@ export function setupLocalMcpConnect({ badge, onChange }) {
     <form method="dialog">
       <h2>${T('Connect an agent', 'Connecter un agent')}</h2>
       <p class="hint">${T(
-        'Your own AI agent, installed on this computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…), can read and draw in the diagram open in this tab, through the MCP protocol. The agent starts a small local relay, bpmn-pilot-mcp: the diagram goes from the agent to this tab on your computer, through no other server.',
-        'Votre propre agent IA, installé sur cet ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), peut lire et dessiner dans le diagramme ouvert dans cet onglet, par le protocole MCP. L\'agent lance un petit relais local, bpmn-pilot-mcp : le diagramme va de l\'agent à cet onglet sur votre ordinateur, sans passer par aucun autre serveur.',
+        'Your own AI agent, installed on this computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…), can read and draw in the diagram open in this tab, through the MCP protocol. The agent starts a small local relay, bpmn-pilot-mcp: the diagram goes from the agent to this tab on your computer, through no other server. The agent also gets the files it produces directly (BPMN, PNG, SVG, PDF, Word, Excel, reports…), with no download step.',
+        'Votre propre agent IA, installé sur cet ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), peut lire et dessiner dans le diagramme ouvert dans cet onglet, par le protocole MCP. L\'agent lance un petit relais local, bpmn-pilot-mcp : le diagramme va de l\'agent à cet onglet sur votre ordinateur, sans passer par aucun autre serveur. L\'agent récupère aussi directement les fichiers produits (BPMN, PNG, SVG, PDF, Word, Excel, rapports…), sans téléchargement.',
       )}</p>
       <p class="hint">${T(
         '<strong>Not to be confused with the AI co-pilot.</strong> The co-pilot is built into the page and calls the provider with the API key you enter in Options. Here, your agent works with its own subscription, model and context: no API key is entered in this page.',

@@ -15,6 +15,7 @@ const PILOT_FIELDS = ['assignee', 'systems', 'accountable', 'consulted', 'inform
 import { analysisUpdates, structureFingerprint, getChatModel, AI_SOURCE } from './copilot-analysis.js'
 
 import { autoLayout } from './auto-layout.js'
+import { separateMessageFlowsUndoable } from './separate-flows.js'
 import { reloadWithCopy, getHistory } from './history.js'
 import { trackAiChanges } from './ai-changes.js'
 import { checkDiagram } from './diagram-checks.js'
@@ -731,6 +732,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
           if (spec.name) modeling.updateLabel(connection, spec.name)
           created.push(describe(connection))
         }
+        // Deux flux de messages tracés sur la même voie entre deux pools se superposent :
+        // on décale les segments qui se recouvrent, comme après Ranger.
+        if (created.some((c) => c.type === 'bpmn:MessageFlow')) separateMessageFlowsUndoable(modeler)
         return { created, ...unconnectedNotice(modeler.getDefinitions()) }
       })
     },

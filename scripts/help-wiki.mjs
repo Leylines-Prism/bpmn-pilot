@@ -11,6 +11,7 @@
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
@@ -18,7 +19,7 @@ const args = Object.fromEntries(
 const OUT = args.out || 'wiki-out'
 const REF = args.ref || 'main'
 const REPO = args.repo || process.env.GITHUB_REPOSITORY || 'Leylines-Prism/bpmn-pilot'
-const ROOT = new URL('..', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SITE = 'https://bpmn.leylines.fr/'
 const RAW = `https://raw.githubusercontent.com/${REPO}/${REF}`
 

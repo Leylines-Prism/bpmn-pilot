@@ -148,12 +148,8 @@ export function separateOverlappingFlows(edges, shapes) {
   return [...changed]
 }
 
-// Applique la séparation au diagramme ouvert, sans passer par l'historique
-// (comme le reste du rangement, qui recharge le diagramme).
-export function separateMessageFlows(modeler) {
-  const registry = modeler.get('elementRegistry')
-  const bpmnFactory = modeler.get('bpmnFactory')
-  const eventBus = modeler.get('eventBus')
+// Flux et formes du diagramme ouvert, et flux de messages à décaler.
+function planSeparation(registry) {
   const connections = registry.filter((el) => el.waypoints && el.source && el.target)
   const edges = connections.map((el) => ({
     id: el.id,
@@ -167,12 +163,119 @@ export function separateMessageFlows(modeler) {
       && el.type !== 'bpmn:Participant' && el.type !== 'bpmn:Lane')
     .map((el) => ({ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height }))
   const ids = separateOverlappingFlows(edges, shapes)
-  for (const id of ids) {
-    const el = registry.get(id)
-    const points = edges.find((e) => e.id === id).points
+  return ids.map((id) => ({ el: registry.get(id), points: edges.find((e) => e.id === id).points }))
+}
+
+// Applique la séparation au diagramme ouvert, sans passer par l'historique
+// (comme le reste du rangement, qui recharge le diagramme).
+export function separateMessageFlows(modeler) {
+  const registry = modeler.get('elementRegistry')
+  const bpmnFactory = modeler.get('bpmnFactory')
+  const eventBus = modeler.get('eventBus')
+  const moves = planSeparation(registry)
+  for (const { el, points } of moves) {
     el.waypoints = points
     el.di.set('waypoint', bpmnFactory.createDiWaypoints(points))
     eventBus.fire('element.changed', { element: el })
   }
-  return ids
+  for (const { label, x, y } of planLabels(registry)) {
+    label.x = x
+    label.y = y
+    const bounds = label.labelTarget.di.label?.bounds
+    if (bounds) Object.assign(bounds, { x, y })
+    eventBus.fire('element.changed', { element: label })
+  }
+  return moves.map((m) => m.el.id)
+}
+
+// Même séparation pendant une modification de l'IA (connect_shapes) : les points passent par
+// l'historique, et Annuler défait la connexion et son décalage ensemble.
+export function separateMessageFlowsUndoable(modeler) {
+  const modeling = modeler.get('modeling')
+  const moves = planSeparation(modeler.get('elementRegistry'))
+  for (const { el, points } of moves) modeling.updateWaypoints(el, points)
+  for (const { label, x, y } of planLabels(modeler.get('elementRegistry'))) modeling.moveShape(label, { x: x - label.x, y: y - label.y })
+  return moves.map((m) => m.el.id)
+}
+
+// ---------------------------------------------------------------- libellés des flux de messages
+// Une fois les voies séparées, un libellé peut tomber sur le trait d'un autre flux, ou sur un
+// autre libellé. Chaque libellé de flux de messages en conflit est replacé le long de son propre
+// trait : au-dessus ou au-dessous d'un segment horizontal, sinon à côté d'un segment vertical,
+// au premier endroit libre. Un libellé qui ne gêne rien ne bouge pas.
+
+const GAP = 3 // écart entre le trait et son libellé
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+}
+
+function segmentCrossesRect(p, q, r) {
+  const x0 = Math.min(p.x, q.x), x1 = Math.max(p.x, q.x), y0 = Math.min(p.y, q.y), y1 = Math.max(p.y, q.y)
+  return x0 <= r.x + r.width && x1 >= r.x && y0 <= r.y + r.height && y1 >= r.y
+}
+
+// Places possibles d'un libellé (w × h) le long des points du flux, les plus naturelles d'abord.
+function candidates(points, w, h) {
+  const segs = []
+  for (let i = 0; i < points.length - 1; i++) {
+    const p = points[i], q = points[i + 1]
+    if (horizontal(p, q)) segs.push({ p, q, h: true, len: Math.abs(q.x - p.x) })
+    else if (vertical(p, q)) segs.push({ p, q, h: false, len: Math.abs(q.y - p.y) })
+  }
+  segs.sort((a, b) => (a.h === b.h ? b.len - a.len : a.h ? -1 : 1))
+  const out = []
+  for (const s of segs) {
+    for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+      if (s.h) {
+        const cx = s.p.x + t * (s.q.x - s.p.x)
+        out.push({ x: cx - w / 2, y: s.p.y - GAP - h }, { x: cx - w / 2, y: s.p.y + GAP })
+      } else {
+        const cy = s.p.y + t * (s.q.y - s.p.y)
+        out.push({ x: s.p.x + GAP + 2, y: cy - h / 2 }, { x: s.p.x - GAP - 2 - w, y: cy - h / 2 })
+      }
+    }
+  }
+  return out
+}
+
+// flows : [{ id, points, label: { x, y, width, height } }] (flux de messages nommés)
+// lines : [{ id, points }] tous les traits du diagramme ; boxes : [{ id, x, y, width, height }]
+// formes et autres libellés. Renvoie [{ id, x, y }] : nouvelle position des libellés déplacés.
+export function placeFlowLabels(flows, lines, boxes) {
+  const placed = new Map(flows.map((f) => [f.id, { ...f.label }]))
+  const clashes = (id, r) => {
+    for (const l of lines) {
+      if (l.id === id) continue
+      for (let k = 0; k < l.points.length - 1; k++) if (segmentCrossesRect(l.points[k], l.points[k + 1], r)) return true
+    }
+    for (const b of boxes) if (b.id !== id && rectsOverlap(b, r)) return true
+    for (const [other, r2] of placed) if (other !== id && rectsOverlap(r2, r)) return true
+    return false
+  }
+  const moved = []
+  for (const f of flows) {
+    const current = placed.get(f.id)
+    if (!clashes(f.id, current)) continue
+    const { width: w, height: h } = current
+    const spot = candidates(f.points, w, h).find((c) => !clashes(f.id, { x: c.x, y: c.y, width: w, height: h }))
+    if (!spot) continue
+    placed.set(f.id, { x: spot.x, y: spot.y, width: w, height: h })
+    moved.push({ id: f.id, x: Math.round(spot.x), y: Math.round(spot.y) })
+  }
+  return moved
+}
+
+function planLabels(registry) {
+  const connections = registry.filter((el) => el.waypoints && el.source && el.target)
+  const flows = connections
+    .filter((el) => el.type === 'bpmn:MessageFlow' && el.label && el.businessObject?.name)
+    .map((el) => ({ id: el.id, points: el.waypoints, label: { x: el.label.x, y: el.label.y, width: el.label.width, height: el.label.height } }))
+  const lines = connections.map((el) => ({ id: el.id, points: el.waypoints }))
+  const flowIds = new Set(flows.map((f) => f.id))
+  const boxes = registry
+    .filter((el) => !el.waypoints && el.type !== 'bpmn:Participant' && el.type !== 'bpmn:Lane' && el.parent
+      && !(el.type === 'label' && flowIds.has(el.labelTarget?.id)))
+    .map((el) => ({ id: el.type === 'label' ? el.labelTarget?.id : el.id, x: el.x, y: el.y, width: el.width, height: el.height }))
+  return placeFlowLabels(flows, lines, boxes).map((m) => ({ label: registry.get(m.id).label, x: m.x, y: m.y }))
 }
