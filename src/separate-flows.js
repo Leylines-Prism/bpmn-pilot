@@ -148,12 +148,8 @@ export function separateOverlappingFlows(edges, shapes) {
   return [...changed]
 }
 
-// Applique la séparation au diagramme ouvert, sans passer par l'historique
-// (comme le reste du rangement, qui recharge le diagramme).
-export function separateMessageFlows(modeler) {
-  const registry = modeler.get('elementRegistry')
-  const bpmnFactory = modeler.get('bpmnFactory')
-  const eventBus = modeler.get('eventBus')
+// Flux et formes du diagramme ouvert, et flux de messages à décaler.
+function planSeparation(registry) {
   const connections = registry.filter((el) => el.waypoints && el.source && el.target)
   const edges = connections.map((el) => ({
     id: el.id,
@@ -167,12 +163,29 @@ export function separateMessageFlows(modeler) {
       && el.type !== 'bpmn:Participant' && el.type !== 'bpmn:Lane')
     .map((el) => ({ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height }))
   const ids = separateOverlappingFlows(edges, shapes)
-  for (const id of ids) {
-    const el = registry.get(id)
-    const points = edges.find((e) => e.id === id).points
+  return ids.map((id) => ({ el: registry.get(id), points: edges.find((e) => e.id === id).points }))
+}
+
+// Applique la séparation au diagramme ouvert, sans passer par l'historique
+// (comme le reste du rangement, qui recharge le diagramme).
+export function separateMessageFlows(modeler) {
+  const registry = modeler.get('elementRegistry')
+  const bpmnFactory = modeler.get('bpmnFactory')
+  const eventBus = modeler.get('eventBus')
+  const moves = planSeparation(registry)
+  for (const { el, points } of moves) {
     el.waypoints = points
     el.di.set('waypoint', bpmnFactory.createDiWaypoints(points))
     eventBus.fire('element.changed', { element: el })
   }
-  return ids
+  return moves.map((m) => m.el.id)
+}
+
+// Même séparation pendant une modification de l'IA (connect_shapes) : les points passent par
+// l'historique, et Annuler défait la connexion et son décalage ensemble.
+export function separateMessageFlowsUndoable(modeler) {
+  const modeling = modeler.get('modeling')
+  const moves = planSeparation(modeler.get('elementRegistry'))
+  for (const { el, points } of moves) modeling.updateWaypoints(el, points)
+  return moves.map((m) => m.el.id)
 }
