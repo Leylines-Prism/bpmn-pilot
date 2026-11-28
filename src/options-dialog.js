@@ -54,14 +54,14 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
   dialog.innerHTML = `
     <form method="dialog">
       <h2 id="options-title">${T('Co-pilot options', "Options du co-pilote")}</h2>
-      <p class="hint intro-keys">${T('Choose a provider, paste the API key if needed and test the connection: its models then appear in the menu below, where you pick the model of the co-pilot.', 'Choisissez un fournisseur, collez la clé API si besoin et testez la connexion : ses modèles apparaissent alors dans le menu du bas, où vous choisissez le modèle du co-pilote.')}</p>
+      <p class="hint intro-keys">${T('Choose a provider, paste the key if needed and click Test: the list of models fills in.', 'Choisissez un fournisseur, collez la clé si nécessaire et cliquez sur Tester : la liste des modèles se remplit.')}</p>
       <label class="field"><span>${T('Provider', 'Fournisseur')}</span><select id="options-provider">
         ${PROVIDERS.map((p) => `<option value="${p.id}">${esc(p.id === 'compat' ? T('OpenAI-compatible', 'Compatible OpenAI') : p.label)}</option>`).join('')}
       </select></label>
       <div class="providers">
         <div class="provider server-block" data-id="server" hidden>
           <p class="hint server-hint">${T('Models set up in the server variables (Docker stack or mcp/.env). The server holds their keys.', 'Modèles réglés dans les variables du serveur (pile Docker ou mcp/.env). Le serveur garde leurs clés.')}</p>
-          <p class="server-only-note">${T('The API keys are provided by the server (variables of the Docker stack or mcp/.env). Entering keys in the browser is turned off on this server. The administrator can turn it back on with BROWSER_KEYS=on.', "Les clés API sont fournies par le serveur (variables de la pile Docker ou de mcp/.env). La saisie de clés dans le navigateur est coupée sur ce serveur. L'administrateur peut la rouvrir avec BROWSER_KEYS=on.")}</p>
+          <p class="server-only-note">${T('API keys provided by the server: entering keys in the browser is off (BROWSER_KEYS=on turns it back on).', 'Clés API fournies par le serveur : la saisie dans le navigateur est désactivée (BROWSER_KEYS=on la rétablit).')}</p>
         </div>
         ${PROVIDERS.map(
           (p) => `
@@ -87,7 +87,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
       <label class="field default-model"><span>${T('Co-pilot model', 'Modèle du co-pilote')}</span><select id="options-default"></select></label>
       <div class="assist-row">
         <label><input type="checkbox" id="options-assist" /> ${T('Review the request and correct automatically', 'Critique de la demande et autocorrection')}</label>
-        <p class="hint">${T('Before drawing a description, the model lists what is ambiguous or missing. After drawing, a failed check goes back to it, two rounds at most. Each costs extra calls and time. The check report, the details under each reply and the destination line stay in any case.', "Avant de dessiner une description, le modèle relève ce qui est ambigu ou manquant. Après le dessin, un contrôle échoué lui revient, deux tours au plus. Chacun coûte des appels en plus et du temps. Le rapport de contrôle, le détail sous chaque réponse et la ligne de destination restent dans tous les cas.")}</p>
+        <p class="hint">${T('Before drawing, the model lists ambiguities; after, it fixes failed checks (two rounds at most). Each step costs calls and time. The check report and traceability stay displayed.', 'Avant le dessin, le modèle relève les ambiguïtés ; après, il corrige les contrôles échoués (deux tours au plus). Chaque étape coûte des appels et du temps. Le rapport de contrôle et la traçabilité restent affichés.')}</p>
       </div>
       <div class="keys-row">
         <label><input type="checkbox" id="options-remember" /> ${T('Remember API keys on your device', 'Se souvenir des clés API sur votre appareil')}</label>
@@ -101,7 +101,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
         <button type="button" class="btn primary" id="options-save">${T('Save', 'Enregistrer')}</button>
       </div>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#keys', 'aide.html#cles'] })
   document.body.append(dialog)
 
   let draft = null

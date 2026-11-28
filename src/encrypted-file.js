@@ -77,10 +77,10 @@ export function askPassword({ confirm = false, fileName = '' } = {}) {
         </div>
       </form>`
     dialog.querySelector('.hint').textContent = confirm
-      ? T(`Encrypted in your browser (AES-256). The password is neither kept nor sent: if it is lost, the file can no longer be opened. At least ${MIN_LENGTH} characters. Only BPMN Pilot opens this file.`,
-        `Chiffré dans votre navigateur (AES-256). Le mot de passe n'est ni gardé ni envoyé : perdu, le fichier ne s'ouvre plus. ${MIN_LENGTH} caractères au moins. Seul BPMN Pilot ouvre ce fichier.`)
-      : T(`${fileName} is encrypted. Enter its password; it is used in your browser only. Once opened, the diagram is not kept in the browser's automatic save.`, `${fileName} est chiffré. Saisissez son mot de passe : il ne sert que dans votre navigateur. Une fois ouvert, le diagramme n'est pas gardé dans la sauvegarde automatique du navigateur.`)
-    addDialogClose(dialog)
+      ? T(`AES-256 encryption in your browser. The password is neither kept nor sent: if lost, the file is unreadable. At least ${MIN_LENGTH} characters. Only BPMN Pilot opens this file.`,
+        `Chiffrement AES-256 dans votre navigateur. Le mot de passe n'est ni conservé ni transmis : perdu, le fichier est illisible. ${MIN_LENGTH} caractères minimum. Seul BPMN Pilot ouvre ce fichier.`)
+      : T(`${fileName} is encrypted. The password is used in your browser only. The opened diagram is not kept in the automatic save.`, `${fileName} est chiffré. Le mot de passe n'est utilisé que dans votre navigateur. Le diagramme ouvert n'entre pas dans la sauvegarde automatique.`)
+    addDialogClose(dialog, { help: ['help.html#encrypted-file', 'aide.html#fichier-chiffre'] })
     document.body.appendChild(dialog)
     const error = dialog.querySelector('.error')
     const first = dialog.querySelector('#pw-1')

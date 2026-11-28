@@ -113,7 +113,7 @@ export function setupMining(modeler, { menuButton, isSimulating = () => false } 
     dialog.id = 'mining-dialog'
     dialog.innerHTML = `<form method="dialog"><h2>${T('Analyze an event log (process mining)', 'Analyser un journal d\'événements (process mining)')}</h2><div class="mining-body"></div><div class="mining-actions"></div></form>`
     document.body.append(dialog)
-    addDialogClose(dialog)
+    addDialogClose(dialog, { help: ['help.html#process-mining', 'aide.html#process-mining'] })
     dialog.addEventListener('close', () => {
       viewer?.destroy()
       viewer = null
@@ -169,8 +169,8 @@ export function setupMining(modeler, { menuButton, isSimulating = () => false } 
         <strong>${T('Drop the file here, or click to choose it', 'Déposez le fichier ici, ou cliquez pour le choisir')}</strong>
         <span>${T('.csv, .xes or .xes.gz', '.csv, .xes ou .xes.gz')}</span>
       </label>
-      <p class="mining-privacy">${T('The file is read on your computer and sent nowhere. Only totals (step names, counts, durations) can reach the AI co-pilot, when you ask it.',
-        'Le fichier est lu sur votre poste et n\'est envoyé nulle part. Seuls des totaux (noms d\'étapes, nombres, durées) peuvent partir vers le Co-pilote IA, quand vous le lui demandez.')}</p>
+      <p class="mining-privacy">${T('The file is read locally and sent nowhere. Only totals (steps, counts, durations) can go to the AI co-pilot, at your request.',
+        'Le fichier est lu localement et n\'est envoyé nulle part. Seuls des totaux (étapes, nombres, durées) peuvent être transmis au Co-pilote IA, à votre demande.')}</p>
       ${saved ? `<p class="mining-saved">${T('This diagram holds the totals of an earlier analysis', 'Ce diagramme contient les totaux d\'une analyse précédente')} : <strong>${esc(saved.source)}</strong>, ${num(saved.data.cases)} ${T('cases', 'dossiers')}.</p>` : ''}`
     const input = body().querySelector('input')
     const drop = body().querySelector('.mining-drop')
@@ -339,8 +339,8 @@ export function setupMining(modeler, { menuButton, isSimulating = () => false } 
   function stepDiscover() {
     const traces = state.log.cases.map((c) => c.events.map((e) => e.activity))
     body().innerHTML = `
-      <p class="hint">${T('First version of the process, drawn from who follows whom in the log (directly-follows graph). Hide rare steps and paths to keep the main flow. This calculation only creates exclusive gateways; the AI co-pilot also recognizes parallel branches.',
-        'Premier jet du processus, tiré de qui suit qui dans le journal (graphe des successions). Masquez les étapes et les chemins rares pour garder l\'essentiel. Ce calcul ne crée que des passerelles exclusives ; le Co-pilote IA reconnaît aussi les branches parallèles.')}</p>
+      <p class="hint">${T('First version drawn from the successions observed in the log. Hide rare steps and paths to keep the essentials. This calculation only produces exclusive gateways; the AI co-pilot also recognizes parallelism.',
+        'Première version tirée des successions observées dans le journal. Masquez les étapes et chemins rares pour garder l\'essentiel. Ce calcul ne produit que des passerelles exclusives ; le Co-pilote IA reconnaît aussi le parallélisme.')}</p>
       <div class="mining-sliders">
         <label>${T('Steps shown', 'Étapes affichées')} <input type="range" min="10" max="100" step="5" value="100" data-k="activities"><output></output></label>
         <label>${T('Paths shown', 'Chemins affichés')} <input type="range" min="10" max="100" step="5" value="90" data-k="paths"><output></output></label>

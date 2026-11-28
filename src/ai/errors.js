@@ -59,12 +59,12 @@ export function describeProviderError(err, { label, providerId, baseUrl = '', br
         `${label} est injoignable depuis le serveur. Vérifiez l'adresse dans Options${detail}.${docker}`)
     }
     if (providerId === 'ollama') {
-      return T(`Ollama does not answer, or refuses calls from this page. Check that it is running, and start it with OLLAMA_ORIGINS=${origin || "this page's address"} to allow this page.`,
-        `Ollama ne répond pas, ou refuse les appels de cette page. Vérifiez qu'il est démarré, et lancez-le avec la variable OLLAMA_ORIGINS=${origin || "l'adresse de cette page"} pour autoriser cette page.`)
+      return T(`Ollama does not answer or refuses this page. Check that it runs with OLLAMA_ORIGINS=${origin || "this page's address"}.`,
+        `Ollama ne répond pas ou refuse cette page. Vérifiez qu'il est démarré avec OLLAMA_ORIGINS=${origin || "l'adresse de cette page"}.`)
     }
     if (providerId === 'openai') {
-      return T('The call to OpenAI did not go through. Check your connection. OpenAI does not always allow calls made straight from a web page: the docker version, which goes through your server, avoids this block.',
-        "L'appel à OpenAI n'a pas abouti. Vérifiez votre connexion. OpenAI n'autorise pas toujours les appels faits directement depuis une page : la version docker, qui passe par votre serveur, évite ce blocage.")
+      return T('OpenAI did not answer. It sometimes refuses direct calls from a web page: the Docker version, which goes through your server, avoids this block.',
+        'OpenAI n\'a pas répondu. Il refuse parfois les appels directs depuis une page : la version Docker, qui passe par votre serveur, évite ce blocage.')
     }
     if (providerId === 'mistral') {
       return T(`Mistral cannot be reached from this page. Check your connection and the address in Options${detail}.`,

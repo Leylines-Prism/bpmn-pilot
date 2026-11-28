@@ -31,8 +31,8 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
     <form method="dialog">
       <h2>${T('Connect an agent', 'Connecter un agent')}</h2>
       <p class="hint">${T(
-        'An AI agent installed on a computer (Claude Code, Claude Desktop, GitHub Copilot in VS Code, Cursor…) can read and draw in the diagram open in this tab, with the same tools as the built-in AI co-pilot. Pick your agent: the setting to copy shows below.',
-        'Un agent IA installé sur un ordinateur (Claude Code, Claude Desktop, GitHub Copilot dans VS Code, Cursor…) peut lire et dessiner dans le diagramme ouvert dans cet onglet, avec les mêmes outils que le co-pilote IA intégré. Choisissez votre agent : le réglage à copier s\'affiche en dessous.',
+        'An AI agent installed on a computer (Claude Code, Claude Desktop, GitHub Copilot, Cursor…) reads and draws in this diagram, with the tools of the AI co-pilot. Pick the agent to show its setting.',
+        'Un agent IA installé sur un ordinateur (Claude Code, Claude Desktop, GitHub Copilot, Cursor…) lit et dessine dans ce diagramme, avec les outils du Co-pilote IA. Choisissez l\'agent pour afficher son réglage.',
       )}</p>
       <p class="warn" id="mcp-exposed" hidden></p>
 
@@ -58,8 +58,8 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
       <div class="agent-panel" data-agent="vscode">
         <ol class="steps">
           <li><p class="hint">${T(
-            'In VS Code, open the command palette (Ctrl+Shift+P), then run "MCP: Open User Configuration". The editor is then available in all your projects. For one project only, create instead a .vscode/mcp.json file in its folder.',
-            'Dans VS Code, ouvrez la palette de commandes (Ctrl+Maj+P), puis lancez « MCP: Open User Configuration ». L\'éditeur est alors disponible dans tous vos projets. Pour un seul projet, créez plutôt un fichier .vscode/mcp.json dans son dossier.',
+            'Command palette (Ctrl+Shift+P), then "MCP: Open User Configuration": the editor becomes available in all your projects. For a single project, create .vscode/mcp.json in its folder.',
+            'Palette de commandes (Ctrl+Maj+P), puis « MCP: Open User Configuration » : l\'éditeur sera disponible dans tous vos projets. Pour un seul projet, créez .vscode/mcp.json dans son dossier.',
           )}</p></li>
           <li><p class="hint">${T(
             'Paste this block in the mcp.json file. If the file already has a "servers" block, add only the "bpmn-pilot" entry inside it. Then save.',
@@ -85,8 +85,8 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
       <details id="mcp-token-details">
         <summary>${T('Protect the access with a token (optional)', 'Protéger l\'accès par un jeton (facultatif)')}</summary>
         <p class="hint">${T(
-          'A token is a password that the agent must give to drive the editor. If the editor and the agent run on the same computer, you can do without. It matters as soon as the editor can be reached from other machines.',
-          'Un jeton est un mot de passe que l\'agent doit donner pour piloter l\'éditeur. Si l\'éditeur et l\'agent s\'exécutent sur le même ordinateur, il est facultatif. Il devient nécessaire dès que l\'éditeur est joignable depuis d\'autres machines.',
+          'The token is a password required from the agent. Optional when the editor and the agent are on the same computer, it becomes necessary as soon as the editor is reachable from other machines.',
+          'Le jeton est un mot de passe exigé de l\'agent. Facultatif si l\'éditeur et l\'agent sont sur le même ordinateur, il devient nécessaire dès que l\'éditeur est accessible depuis d\'autres machines.',
         )}</p>
         <p class="hint" id="mcp-auth"></p>
         <ol class="steps">
@@ -99,15 +99,15 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
           </li>
           <li class="new-token">
             <p class="hint">${T(
-              'Open the folder where the editor is installed, then its <strong>mcp</strong> subfolder, and open the <strong>.env</strong> file with a text editor (Notepad, for example). If there is no .env file, copy <strong>.env.example</strong> and rename the copy to .env. Add this line at the end, then save the file. With a Docker stack, add it to the variables of the stack instead:',
-              'Ouvrez le dossier où l\'éditeur est installé, puis son sous-dossier <strong>mcp</strong>, et ouvrez le fichier <strong>.env</strong> avec un éditeur de texte (le Bloc-notes, par exemple). S\'il n\'y a pas de fichier .env, copiez <strong>.env.example</strong> et renommez la copie en .env. Ajoutez cette ligne à la fin, puis enregistrez le fichier. Avec une pile Docker, ajoutez-la plutôt aux variables de la pile :',
+              'In the installation folder, <strong>mcp</strong> subfolder, open <strong>.env</strong> with a text editor (if missing, copy <strong>.env.example</strong> as .env). Add this line at the end and save. With a Docker stack, add it to the stack variables:',
+              'Dans le dossier d\'installation, sous-dossier <strong>mcp</strong>, ouvrez <strong>.env</strong> avec un éditeur de texte (à défaut, copiez <strong>.env.example</strong> sous le nom .env). Ajoutez cette ligne à la fin et enregistrez. Avec une pile Docker, ajoutez-la aux variables de la pile :',
             )}</p>
             ${code('mcp-env')}
           </li>
           <li class="new-token"><p class="hint" id="mcp-restart"></p></li>
           <li class="new-token"><p class="hint">${T(
-            'Copy the setting of your agent again, above: it now holds the token. The token is kept nowhere else, so copy it before you close this page, or generate a new one.',
-            'Recopiez le réglage de votre agent, plus haut : il contient maintenant le jeton. Le jeton n\'est gardé nulle part ailleurs : copiez-le avant de fermer cette page, ou générez-en un nouveau.',
+            'Copy the agent setting above again: it now holds the token. The token is stored nowhere: copy it before closing the page.',
+            'Recopiez le réglage de l\'agent ci-dessus, qui contient désormais le jeton. Il n\'est conservé nulle part : copiez-le avant de fermer la page.',
           )}</p></li>
         </ol>
       </details>
@@ -124,7 +124,7 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
         <button type="submit" class="btn" value="close">${T('Close', 'Fermer')}</button>
       </div>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#docker', 'aide.html#docker'] })
 
   const $ = (sel) => dialog.querySelector(sel)
   const set = (id, text) => { $(`#${id} code`).textContent = text }
@@ -190,8 +190,8 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
     )
 
     $('#mcp-auth').textContent = serverAuth
-      ? T('This server already asks for a token. Paste it below: it is the MCP_TOKEN variable of the server (Docker stack or mcp/.env). The setting of your agent, above, then holds it.',
-          'Ce serveur demande déjà un jeton. Collez-le ci-dessous : c\'est la variable MCP_TOKEN du serveur (pile Docker ou mcp/.env). Le réglage de votre agent, plus haut, le contient alors.')
+      ? T('This server requires a token: paste the value of MCP_TOKEN below. The agent setting above will include it.',
+          'Ce serveur exige un jeton : collez ci-dessous la valeur de MCP_TOKEN. Le réglage de l\'agent ci-dessus l\'intégrera.')
       : T('This server asks for no token for now. To set one:', 'Ce serveur ne demande pas de jeton pour l\'instant. Pour en mettre un :')
     $('#mcp-token-label').textContent = serverAuth
       ? T('The token of this server:', 'Le jeton de ce serveur :')
@@ -213,21 +213,21 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
       ? T('This is the address where the agent reaches the editor.',
           'C\'est l\'adresse à laquelle l\'agent joint l\'éditeur.')
       : exposed
-        ? T(`This is the address where the agent reaches the editor: the address in your browser bar, followed by /mcp. An agent on any machine that reaches ${host} can use it.`,
-            `C'est l'adresse à laquelle l'agent joint l'éditeur : celle de la barre d'adresse de votre navigateur, suivie de /mcp. Un agent sur n'importe quelle machine qui joint ${host} peut l'utiliser.`)
-        : T('This is the address where the agent reaches the editor: the address in your browser bar, followed by /mcp. "localhost" means "this computer", so it works for an agent on this computer. For an agent on another machine, open the editor with this computer\'s network address or domain name instead (see "Connect an agent" in the README): this window then shows that address.',
-            'C\'est l\'adresse à laquelle l\'agent joint l\'éditeur : celle de la barre d\'adresse de votre navigateur, suivie de /mcp. « localhost » veut dire « cet ordinateur » : elle convient à un agent sur cet ordinateur. Pour un agent sur une autre machine, ouvrez plutôt l\'éditeur avec l\'adresse réseau ou le nom de domaine de cet ordinateur (voir « Connecter un agent » dans le README) : cette fenêtre affiche alors cette adresse.')
+        ? T(`Editor address followed by /mcp. Any agent that reaches ${host} can use it.`,
+            `Adresse de l'éditeur suivie de /mcp. Tout agent qui joint ${host} peut l'utiliser.`)
+        : T('Editor address followed by /mcp. "localhost" means this computer. For an agent on another machine, open the editor by its network address or domain name (see the README): this address will follow.',
+            'Adresse de l\'éditeur suivie de /mcp. « localhost » désigne cet ordinateur. Pour un agent sur une autre machine, ouvrez l\'éditeur par son adresse réseau ou son nom de domaine (voir le README) : cette adresse s\'adaptera.')
     const warn = $('#mcp-exposed')
     warn.hidden = !exposed
     if (exposed) {
       warn.textContent = serverLocked
-        ? T(`MCP is closed: this installation is reached as ${host} and its server has no MCP_TOKEN, so agents get a 401 error. Generate a token below, add it to the server variables, then restart. (MCP_AUTH=off opens it without a token, only on a network you trust.)`,
-            `MCP est fermé : cette installation est jointe sous le nom ${host} et son serveur n'a pas de MCP_TOKEN, les agents reçoivent donc une erreur 401. Générez un jeton ci-dessous, ajoutez-le aux variables du serveur, puis relancez. (MCP_AUTH=off l'ouvre sans jeton, seulement sur un réseau de confiance.)`)
+        ? T(`MCP closed: the editor is served as ${host} without MCP_TOKEN, so agents get a 401 error. Generate a token below, add it to the server variables and restart. (MCP_AUTH=off opens it without a token, on a trusted network only.)`,
+            `MCP fermé : l'éditeur est servi sous ${host} sans MCP_TOKEN, les agents reçoivent une erreur 401. Générez un jeton ci-dessous, ajoutez-le aux variables du serveur et redémarrez. (MCP_AUTH=off l'ouvre sans jeton, sur un réseau de confiance seulement.)`)
         : auth
-        ? T(`This installation is reached as ${host}. MCP clients need the token, but the editor pages and saved diagrams have no login: keep it on a trusted network or behind an authenticating proxy.`,
-            `Cette installation est jointe sous le nom ${host}. Les clients MCP doivent fournir le jeton, mais les pages de l'éditeur et les diagrammes enregistrés n'ont pas de connexion : gardez-la sur un réseau de confiance ou derrière un proxy qui authentifie.`)
-        : T(`This installation is reached as ${host}, and its MCP server has no authentication: anyone who reaches this address can drive the editor. Set MCP_TOKEN, and keep it on a trusted network or behind an authenticating proxy.`,
-            `Cette installation est jointe sous le nom ${host}, et son serveur MCP n'a pas d'authentification : quiconque joint cette adresse peut piloter l'éditeur. Réglez MCP_TOKEN, et gardez-la sur un réseau de confiance ou derrière un proxy qui authentifie.`)
+        ? T(`Served as ${host}: agents provide the token, but the pages and saved diagrams are not protected. Keep this access to a trusted network or an authenticating proxy.`,
+            `Servi sous ${host} : les agents fournissent le jeton, mais les pages et les diagrammes enregistrés ne sont pas protégés. Réservez cet accès à un réseau de confiance ou à un proxy authentifiant.`)
+        : T(`Served as ${host} without MCP authentication: anyone who reaches this address can drive the editor. Set MCP_TOKEN and keep this access to a trusted network or an authenticating proxy.`,
+            `Servi sous ${host} sans authentification MCP : quiconque joint cette adresse peut piloter l'éditeur. Définissez MCP_TOKEN et réservez cet accès à un réseau de confiance ou à un proxy authentifiant.`)
     }
   }
 

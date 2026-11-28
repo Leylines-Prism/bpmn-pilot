@@ -19,8 +19,8 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     <form method="dialog">
       <h2>${T('Create a process from a table', 'Créer un processus depuis un tableau')}</h2>
       <p class="hint">${T(
-        'One row per step, headers on the first row. Copy the rows in Excel (header included) and paste them below, or choose a .csv or .xlsx file. The conversion runs in the page, without AI.',
-        'Une ligne par étape, les en-têtes sur la première ligne. Copiez les lignes dans Excel (en-tête compris) et collez-les ci-dessous, ou choisissez un fichier .csv ou .xlsx. La conversion se fait dans la page, sans IA.')}</p>
+        'One row per step, headers on the first row. Paste rows copied from Excel, or choose a .csv or .xlsx file. Converted in the page, without AI.',
+        'Une ligne par étape, en-têtes en première ligne. Collez des lignes copiées d\'Excel ou choisissez un fichier .csv ou .xlsx. Conversion locale, sans IA.')}</p>
       <p class="table-columns">${T(
         'Columns: <code>ID</code>, <code>Description</code> (required), <code>Next step ID</code> (comma-separated), <code>Connector label</code>, <code>Shape type</code> (Start, Process, Decision, End…), <code>Function</code> (one lane per value). The Visio Data Visualizer headings are read as they are. Without IDs, rows follow one another.',
         'Colonnes : <code>ID</code>, <code>Description</code> (obligatoire), <code>Étape suivante</code> (séparées par des virgules), <code>Libellé du lien</code>, <code>Type</code> (Début, Tâche, Décision, Fin…), <code>Fonction</code> (un couloir par valeur). Les en-têtes de Visio Data Visualizer sont lus tels quels. Sans ID, les lignes s\'enchaînent.')}</p>
@@ -36,7 +36,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
       </div>
       <input type="file" id="table-input" accept=".csv,.tsv,.txt,.xlsx" hidden>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#from-table', 'aide.html#depuis-tableau'] })
   document.body.appendChild(dialog)
 
   const text = dialog.querySelector('#table-text')

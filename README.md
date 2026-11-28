@@ -689,7 +689,7 @@ is read.
 
 ## Support development
 
-BPMN-Pilot is free, with no subscription. My buddy Claude runs on caffeine. If it saves you time, a coffee on Ko-fi keeps the project going:
+BPMN-Pilot is free, with no subscription. If it saves you time, a coffee on Ko-fi supports its development:
 
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20the%20project-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/leylines_prism)
 

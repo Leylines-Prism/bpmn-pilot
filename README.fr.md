@@ -734,7 +734,7 @@ mais tout est lu.
 
 ## Soutenir le développement
 
-BPMN-Pilot est gratuit, sans abonnement. Mon copain Claude carbure à la caféine. S'il vous fait gagner du temps, un café sur Ko-fi fait vivre le projet :
+BPMN-Pilot est gratuit, sans abonnement. S'il vous fait gagner du temps, un café sur Ko-fi soutient son développement :
 
 [![Soutenir sur Ko-fi](https://img.shields.io/badge/Ko--fi-Soutenir%20le%20projet-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/leylines_prism)
 

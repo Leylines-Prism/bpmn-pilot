@@ -167,7 +167,7 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
         <button type="submit" class="btn" value="close">${T('Close', 'Fermer')}</button>
       </div>
     </form>`
-  addDialogClose(dialog)
+  addDialogClose(dialog, { help: ['help.html#saving', 'aide.html#enregistrer'] })
   document.body.appendChild(dialog)
 
   const $ = (sel) => dialog.querySelector(sel)
@@ -188,8 +188,8 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
 
   function renderHeader() {
     $('#library-hint').textContent = stores.server
-      ? T('Diagrams saved in your browser stay on your device. Diagrams saved on the server can be opened from any browser that reaches it.',
-          'Les diagrammes enregistrés dans votre navigateur restent sur votre appareil. Ceux enregistrés sur le serveur s\'ouvrent depuis n\'importe quel navigateur qui y accède.')
+      ? T('This browser: on this device only. Server: available from any browser that reaches the server.',
+          'Ce navigateur : sur cet appareil seulement. Serveur : accessible depuis tout navigateur qui joint le serveur.')
       : T('Diagrams are saved in your browser, on your device only. Export a .bpmn file to keep a copy elsewhere.',
           'Les diagrammes sont enregistrés dans votre navigateur, sur votre appareil seulement. Exportez un fichier .bpmn pour en garder une copie ailleurs.')
     $('#library-place-field').hidden = !stores.server

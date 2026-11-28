@@ -174,8 +174,8 @@ export function setupVoiceInput({ button, input, interim, notify, onText, meter 
       noTextTimer = setTimeout(() => {
         warnedNoText = true
         notify('error', T(
-          'Speech is heard, but the browser returns no text. Stop and start dictation again. If it persists, restart the browser: its on-device speech model may be updating.',
-          "La voix est entendue, mais le navigateur ne renvoie aucun texte. Arrêtez puis relancez la dictée. Si cela persiste, redémarrez le navigateur : son modèle de reconnaissance local est peut-être en cours de mise à jour."))
+          'Speech is picked up, but no text comes back. Restart dictation; if the problem persists, restart the browser (its speech model may be updating).',
+          'La voix est captée, mais aucun texte n\'est renvoyé. Relancez la dictée ; si le problème persiste, redémarrez le navigateur (le modèle de reconnaissance est peut-être en cours de mise à jour).'))
       }, NO_TEXT_MS)
     }
     r.onresult = (e) => {
