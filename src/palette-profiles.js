@@ -105,6 +105,14 @@ function PaletteProfiles(palette, contextPad, popupMenu, canvas, eventBus) {
           },
         },
       },
+      // Ranger, sous le bouton des profils : il déclenche le bouton #btn-layout de la page
+      // (confirmation, mise en page, message), masqué ailleurs.
+      'tidy-up': {
+        group: 'pilot-profile',
+        html: `<div class="entry bpmn-pilot-tidy" data-icon="layout" title="${T('Tidy up the layout', 'Ranger la disposition')}"></div>`,
+        title: T('Tidy up the layout', 'Ranger la disposition'),
+        action: { click: () => document.getElementById('btn-layout')?.click() },
+      },
     }),
   })
   contextPad.registerProvider(LOWEST, { getContextPadEntries: () => filtered(profile, 'context-pad') })
