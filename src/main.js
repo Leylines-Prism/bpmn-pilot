@@ -62,6 +62,7 @@ import { setupSimulationAutopilot } from './simulation-autopilot.js'
 import PaletteProfilesModule from './palette-profiles.js'
 import { PaletteFitModule } from './palette-fit.js'
 import { ContextPadFitModule } from './context-pad-fit.js'
+import { PopupMenuFitModule } from './popup-menu-fit.js'
 import { FlowchartRenderModule, flowchartShape } from './flowchart/renderer.js'
 import { FlowchartPaletteModule, FLOWCHART_PROFILE } from './flowchart/palette.js'
 import { setupMining } from './mining/mining-ui.js'
@@ -208,6 +209,7 @@ const modeler = new BpmnModeler({
     PaletteProfilesModule,
     PaletteFitModule,
     ContextPadFitModule,
+    PopupMenuFitModule,
     FlowchartRenderModule,
     FlowchartPaletteModule,
     BpmnColorPickerModule,
