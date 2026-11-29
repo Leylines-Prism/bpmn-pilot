@@ -83,7 +83,7 @@ a.btn { text-decoration: none; }
 /* Nom du fichier, repris par l'enregistrement et les exports. Le pictogramme
    de document et l'extension en gris montrent que c'est un nom de fichier. */
 .file-name-field {
-  flex: 0 1 220px; min-width: 170px; height: 32px; margin-right: var(--space-2);
+  flex: 0 1 280px; min-width: 170px; height: 32px; margin-right: var(--space-2);
   display: flex; align-items: center; gap: 6px;
   padding: 0 var(--space-2);
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
@@ -103,11 +103,11 @@ a.btn { text-decoration: none; }
   flex: 1 1 auto; min-width: 0; height: 100%;
   padding: 0; border: 0; outline: none;
   background: transparent; color: var(--ink);
-  font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; line-height: 18px;
   text-overflow: ellipsis;
 }
 #file-name::placeholder { color: var(--ink-muted); }
-.file-name-ext { flex-shrink: 0; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.file-name-ext { flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--ink-muted); }
 
 /* Pictogrammes des boutons : trait de 1,75 px, extrémités rondes comme la ligne.
    Ajout à la charte, qui ne définit pas de jeu d'icônes. */
@@ -1221,10 +1221,11 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
 }
 
-/* Écran de portable (1366 px et moins, libellés français plus longs) : le bouton Expert passe
-   en icône seule, et l'indicateur MCP ne garde que son point (le texte reste en infobulle). */
+/* Écran de portable (1366 px et moins, libellés français plus longs) : Nouveau, Ouvrir et
+   Exporter passent en icône seule, le bouton Expert garde son libellé, et l'indicateur MCP ne garde que son
+   point (le texte reste en infobulle). */
 @media (max-width: 1366px) {
-  #btn-expert { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #btn-new, #btn-open-menu, #btn-export { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #toolbar #mcp-status { font-size: 0 !important; gap: 0; padding: 4px 8px !important; }
 }
 
