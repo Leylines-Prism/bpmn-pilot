@@ -31,7 +31,7 @@ export function setupPresentation({ button, modeler, onExit }) {
     <button type="button" class="btn expert-only mod-simulation-only" data-act="sim" data-icon="play" title="${T('Run tokens through the process', 'Faire circuler des jetons dans le processus')}">Simulation</button>
     <button type="button" class="btn icon-only" data-act="out" title="${T('Zoom out (−)', 'Dézoomer (−)')}" aria-label="${T('Zoom out', 'Dézoomer')}">−</button>
     <button type="button" class="btn icon-only" data-act="in" title="${T('Zoom in (+)', 'Zoomer (+)')}" aria-label="${T('Zoom in', 'Zoomer')}">+</button>
-    <button type="button" class="btn" data-act="fit" title="${T('Fit the diagram to the screen (0)', 'Ajuster le diagramme à l\'écran (0)')}">${T('Fit', 'Ajuster')}</button>
+    <button type="button" class="btn icon-only" data-act="fit" data-icon="zoom-fit" title="${T('Fit the diagram to the screen (0)', 'Ajuster le diagramme à l\'écran (0)')}" aria-label="${T('Fit the diagram to the screen', 'Ajuster le diagramme à l\'écran')}"></button>
     <button type="button" class="btn icon-only pres-close" data-act="close" title="${T('Exit (Esc)', 'Quitter (Échap)')}" aria-label="${T('Exit presentation', 'Quitter la présentation')}">×</button>`
   // Le bouton Simulation de la barre suit l'état réel de la simulation, quelle que
   // soit la commande qui l'a lancée ou arrêtée.
