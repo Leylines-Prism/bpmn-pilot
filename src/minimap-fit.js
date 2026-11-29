@@ -3,8 +3,8 @@
 // haut à gauche dès que le diagramme est plus petit que la zone visible : à l'ouverture, le
 // rectangle de la vue apparaissait décalé dans un coin. Ici, la mini-carte est centrée sur le
 // centre de la vue, avec assez de champ pour montrer toute la vue et tout le diagramme.
-// Le cadre est recentré à l'ouverture, au chargement d'un diagramme et au redimensionnement,
-// puis gardé tant que la vue et le diagramme y tiennent.
+// Le cadre est recentré à l'ouverture, au chargement d'un diagramme, au redimensionnement et
+// à chaque changement de zoom, puis gardé tant que la vue et le diagramme y tiennent.
 // La bibliothèque lit canvas.viewbox() dans _update : pendant cet appel seulement, inner et
 // outer valent le cadre voulu, et le rectangle de la vue garde les vraies coordonnées.
 
@@ -39,6 +39,7 @@ export default function MinimapFit(minimap, canvas, eventBus) {
   // Cadre gardé entre deux mises à jour : la mini-carte ne bouge pas à chaque défilement, et
   // le glisser du rectangle de la vue (qui convertit la souris avec ce cadre) reste stable.
   let frame = null
+  let scale = null
   const recenter = () => { frame = null }
   eventBus.on(['import.done', 'canvas.resized'], recenter)
   const open = minimap.open
@@ -50,9 +51,13 @@ export default function MinimapFit(minimap, canvas, eventBus) {
   function frameFor(viewbox) {
     const view = { x: viewbox.x, y: viewbox.y, width: viewbox.width, height: viewbox.height }
     const inner = viewbox.inner
-    const fits = frame && contains(frame, view) && contains(frame, inner)
+    const dragging = frame && minimap._state?.isDragging
+    // Un changement de zoom recentre la mini-carte sur la nouvelle vue.
+    const zoomed = !dragging && scale !== null && Math.abs(viewbox.scale - scale) > 1e-6
+    scale = viewbox.scale
+    const fits = frame && !zoomed && contains(frame, view) && contains(frame, inner)
     if (fits) return frame
-    if (frame && minimap._state?.isDragging) frame = union(frame, union(view, inner))
+    if (dragging) frame = union(frame, union(view, inner))
     else frame = centeredBox(viewbox)
     return frame
   }
