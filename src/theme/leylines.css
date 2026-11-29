@@ -218,6 +218,12 @@ a.btn { text-decoration: none; }
   border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); box-shadow: var(--elevation-1);
 }
+/* Fenêtre très basse : la palette s'arrête au-dessus de Votre avis et Confidentialité et défile
+   (src/palette-fit.js). */
+#canvas .djs-palette.bpmn-pilot-palette-scroll {
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  scrollbar-width: thin; scrollbar-color: var(--mist) transparent;
+}
 
 /* Profils de palette (src/palette-profiles.js) : bouton du bas de la palette. Un point
    orange signale une palette réduite. */
