@@ -194,7 +194,7 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `get_share_link` | rend un lien qui ouvre le diagramme dans BPMN Pilot (diagramme dans le fragment `#`, jamais envoyé à un serveur), en lecture seule ou protégé par un mot de passe sur demande |
 | `add_shapes` | ajoute des formes, à la suite d'un élément (`after`, placement et connexion automatiques), à une position, ou à droite du diagramme. Ajoute aussi des pools (`Participant`) et leurs lanes (`Lane`), et place une forme dans une lane avec `parent`. Avec `attachTo`, ajoute un événement de bordure (minuteur, erreur…) sur une tâche. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
 | `connect_shapes` | relie deux formes. Le type de connexion suit les règles BPMN de bpmn-js. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
-| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, la valeur d'une minuterie (ISO 8601 : P5D, PT4H, R3/PT1H ou une date), son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, le nom et la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
+| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), leur donne des identifiants lisibles (`newId`, l'identifiant du processus sur la racine ou un pool), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, la valeur d'une minuterie (ISO 8601 : P5D, PT4H, R3/PT1H ou une date), son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, le nom et la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
 | `style_elements` | règle le fond, le contour, la couleur du texte et la police (gras, italique, souligné, taille, famille) d'éléments |
 | `remove_elements` | supprime des formes ou des connexions |
 | `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. |
@@ -230,7 +230,7 @@ pour les tâches, objet + état pour les événements, une question sur chaque p
 séparation ni de jonction implicite, le chemin nominal de gauche à droite. La plupart correspondent à ce
 que vérifie `validate_diagram`. Le chat intégré envoie le même texte.
 
-Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
+Le serveur propose aussi quinze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
 
 | Prompt | Arguments | Rôle |
 |---|---|---|
@@ -240,6 +240,7 @@ Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utili
 | `tidy_diagram` | aucun | renomme selon les conventions, corrige les erreurs de validation et range, sans changer le sens |
 | `critique_description` | `description` | relève ce qui est ambigu ou manquant dans une description (gravité, passage cité, question) avant de dessiner |
 | `review_against_request` | `request` | après le dessin, compare le diagramme ouvert à la demande mot pour mot (étapes oubliées ou non demandées, sorties des décisions, rôles dans le mauvais couloir), puis corrige les écarts |
+| `apply_modeling_practices` | `description` (facultatif) | donne un guide de modélisation plus long (au-delà du chemin nominal, situations courantes comme l'escalade ou la double validation, mise en page, noms, identifiants pour un moteur, politiques de résultat DMN), puis modélise la description avec lui, ou relit le diagramme ouvert à sa lumière. Rédigé à partir des idées des Camunda Best Practices |
 | `write_user_stories` | aucun | rédige les récits utilisateur et les critères d'acceptation de chaque activité, enregistrés dans le diagramme |
 | `add_agent_step` | `goal`, `tools` (facultatif), `after` (facultatif) | ajoute une étape d'agent IA : un sous-processus ad hoc avec les outils de l'agent à l'intérieur, une revue humaine après lui et une sortie si l'agent échoue |
 | `propose_probabilities` | aucun | règle des probabilités réalistes sur les branches de chaque passerelle (Expert > Proposer les probabilités) |

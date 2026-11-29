@@ -193,3 +193,20 @@ test('a level with more than 50 tasks, events and gateways is a warning', async 
   const r = await at(51)
   assert.ok(r.warnings.some((w) => /this level shows 51 tasks, events and gateways: above 50/.test(w.message)))
 })
+
+// Sens de lecture : un flux vers la gauche n'est permis que pour revenir en arrière.
+test('a leftward flow is a warning unless it loops back', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:task id="A" name="Fill in" /><bpmn:exclusiveGateway id="G" name="Complete?" />` +
+    `<bpmn:task id="B" name="Ship" /><bpmn:endEvent id="E" name="Request rejected" />` +
+    `<bpmn:sequenceFlow id="F1" sourceRef="A" targetRef="G" /><bpmn:sequenceFlow id="F2" name="No" sourceRef="G" targetRef="A" />` +
+    `<bpmn:sequenceFlow id="F3" name="Yes" sourceRef="G" targetRef="B" /><bpmn:sequenceFlow id="F4" sourceRef="B" targetRef="E" /></bpmn:process>`
+  const di = box('A', 200, 100) + box('G', 400, 115, 50, 50) + box('B', 600, 100) + box('E', 100, 300, 36, 36) +
+    path('F1', [[300, 140], [400, 140]]) +
+    path('F2', [[425, 165], [425, 220], [250, 220], [250, 180]]) + // revient à A : boucle permise
+    path('F3', [[450, 140], [600, 140]]) +
+    path('F4', [[650, 180], [650, 318], [136, 318]]) // fin négative tracée vers la gauche
+  const r = byId(await checkXml(doc(semantic, di), { moddle })).readability
+  assert.equal(r.ok, true)
+  const leftward = r.warnings.filter((w) => /flows leftward/.test(w.message)).map((w) => w.id)
+  assert.deepEqual(leftward, ['F4'])
+})

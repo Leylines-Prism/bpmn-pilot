@@ -43,6 +43,10 @@ Name the elements in the language of the request. Use `add_shapes` (with `after`
 `connect_shapes` for branches, loops and message flows, and `import_mermaid` when the user gives a
 Mermaid flowchart. Finish with `layout_diagram`.
 
+When the process has exceptions, deadlines, approvals or decision rules, or will run in an engine, read
+[modeling-practices.md](modeling-practices.md) first: how to model beyond the happy path, common situations,
+layout, names, engine ids and DMN hit policies. The `apply_modeling_practices` prompt gives the same guide.
+
 ## 4. Check
 
 Call `validate_diagram` and fix every error it reports, then look at the result with
