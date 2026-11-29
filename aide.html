@@ -968,7 +968,8 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>chaque processus est marqué exécutable ;</li>
           <li>les conditions sont traduites en FEEL (<code>=montant &lt; 3000</code>) ou en JUEL (<code>${montant &lt; 3000}</code>), depuis le champ Condition ou le libellé du flux ;</li>
           <li>une activité qui a un Assigné à devient une tâche utilisateur assignée ;</li>
-          <li>une règle que le moteur ne peut pas lire reste dans le libellé et figure dans la liste des conditions à écrire.</li>
+          <li>une règle que le moteur ne peut pas lire reste dans le libellé et figure dans la liste des conditions à écrire ;</li>
+          <li>une tâche de règle métier liée à une table appelle sa décision (<code>zeebe:calledDecision</code> pour Camunda 8, <code>camunda:decisionRef</code> pour Camunda 7). Le fichier <code>.dmn</code> se déploie avec lui.</li>
         </ul>
         <p>Le diagramme ouvert ne change pas. Formulaires, connecteurs et variables restent à définir dans Camunda.</p>
       </section>
@@ -984,7 +985,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <p>L'exemple <span class="ui">Plat du jour</span>, tiré des exemples officiels de dmn-js, choisit un plat d'après la saison et le nombre d'invités. Avec Hiver et 12 invités, seule la règle 2 s'applique (<code>"Hiver"</code>, <code>&gt; 8</code>) : le plat est « Pâtes ».</p>
         <figure><img src="/src/help/img/fr-dmn-plat.webp" width="1408" height="387" alt="La table Choisir le plat de l'exemple Plat du jour : entrées Saison et Nombre d'invités, sortie Plat, six règles annotées. Le banc d'essai à droite, avec Hiver et 12, surligne la règle 2 et répond Plat = Pâtes." loading="lazy" /><figcaption>L'exemple Plat du jour au banc d'essai : Hiver et 12 invités donnent la règle 2.</figcaption></figure>
         <h3 id="dmn-feel">Écrire une règle (FEEL)</h3>
-        <p>Le <span class="ui">+</span> sous la table ajoute une règle. Chaque case s'écrit en FEEL, le langage d'expression de DMN. Le type de la colonne (string, number, boolean, date…) se règle avec le bouton crayon de son en-tête, avec son nom et ses valeurs prévues.</p>
+        <p>Le <span class="ui">+</span> sous la table ajoute une règle. Chaque case s'écrit en FEEL, le langage d'expression de DMN. Le type de la colonne (string, number, boolean, date…) se règle d'un double-clic sur son en-tête, avec son nom et ses valeurs prévues. La politique de résultat se choisit au-dessus de la table. Les cases que FEEL ne sait pas lire sont signalées dans le panneau, comme les autres constats.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Case</th><th>Exemple</th><th>Correspond à</th></tr></thead>

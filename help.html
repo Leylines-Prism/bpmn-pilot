@@ -968,7 +968,8 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>each process is marked executable;</li>
           <li>conditions are translated to FEEL (<code>=amount &lt; 3000</code>) or JUEL (<code>${amount &lt; 3000}</code>), from the Condition field or the flow label;</li>
           <li>an activity with an Assigned to becomes an assigned user task;</li>
-          <li>a rule the engine cannot read stays in the label and appears in the list of conditions to write.</li>
+          <li>a rule the engine cannot read stays in the label and appears in the list of conditions to write;</li>
+          <li>a business rule task linked to a table calls its decision (<code>zeebe:calledDecision</code> for Camunda 8, <code>camunda:decisionRef</code> for Camunda 7). The <code>.dmn</code> file is deployed with it.</li>
         </ul>
         <p>The open diagram does not change. Forms, connectors and variables are still to be defined in Camunda.</p>
       </section>
@@ -984,7 +985,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <p>The <span class="ui">Dish of the day</span> example, taken from the official dmn-js examples, picks a dish from the season and the number of guests. With Winter and 12 guests, only rule 2 applies (<code>"Winter"</code>, <code>&gt; 8</code>): the dish is "Pasta".</p>
         <figure><img src="/src/help/img/en-dmn-plat.webp" width="1408" height="387" alt="The Dish Decision table of the Dish of the day example: Season and How many guests inputs, Dish output, six annotated rules. The test bench on the right, with Winter and 12, highlights rule 2 and answers Dish = Pasta." loading="lazy" /><figcaption>The Dish of the day example on the test bench: Winter and 12 guests give rule 2.</figcaption></figure>
         <h3 id="dmn-feel">Write a rule (FEEL)</h3>
-        <p>The <span class="ui">+</span> under the table adds a rule. Each cell is written in FEEL, the DMN expression language. The column type (string, number, boolean, date…) is set with the pencil button of its header, with its name and allowed values.</p>
+        <p>The <span class="ui">+</span> under the table adds a rule. Each cell is written in FEEL, the DMN expression language. The column type (string, number, boolean, date…) is set by double-clicking its header, with its name and allowed values. The hit policy is chosen above the table. Cells that FEEL cannot read are reported in the panel, like the other findings.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Cell</th><th>Example</th><th>Matches</th></tr></thead>

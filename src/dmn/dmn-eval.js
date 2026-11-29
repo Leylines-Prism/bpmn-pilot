@@ -11,13 +11,16 @@ import { parseEntry } from './dmn-model.js'
 const FEEL_CALL = { date: 'date', time: 'time', dateTime: 'date and time', dayTimeDuration: 'duration', yearMonthDuration: 'duration' }
 const IDENT = /^[A-Za-z_][\w]*$/
 
+// Erreur au texte anglais (Co-pilote, serveur MCP) avec sa version française (interface).
+const failure = (en, fr, cause) => Object.assign(new Error(en, cause ? { cause } : undefined), { fr })
+
 // Valeur saisie (texte, nombre, booléen) → valeur FEEL du type de l'entrée.
 // '' ou null donne null. Lève une erreur si la valeur ne se lit pas dans ce type.
 export function inputValue(raw, type) {
   if (raw === null || raw === undefined || raw === '') return null
   if (type === 'number') {
     const n = typeof raw === 'number' ? raw : Number(String(raw).trim().replace(',', '.'))
-    if (!Number.isFinite(n)) throw new Error(`"${raw}" is not a number.`)
+    if (!Number.isFinite(n)) throw failure(`"${raw}" is not a number.`, `« ${raw} » n'est pas un nombre.`)
     return n
   }
   if (type === 'boolean') {
@@ -25,12 +28,12 @@ export function inputValue(raw, type) {
     const v = String(raw).trim().toLowerCase()
     if (v === 'true' || v === 'vrai') return true
     if (v === 'false' || v === 'faux') return false
-    throw new Error(`"${raw}" is not true or false.`)
+    throw failure(`"${raw}" is not true or false.`, `« ${raw} » n'est ni vrai ni faux (true, false).`)
   }
   if (FEEL_CALL[type]) {
     const text = String(raw).trim().replace(/^"(.*)"$/, '$1')
     const { value } = evaluate(`${FEEL_CALL[type]}("${text.replace(/"/g, '')}")`, {})
-    if (value === null || value === undefined) throw new Error(`"${raw}" is not a valid ${type}.`)
+    if (value === null || value === undefined) throw failure(`"${raw}" is not a valid ${type}.`, `« ${raw} » n'est pas une valeur valide de type ${type}.`)
     return value
   }
   // Texte : on accepte la valeur avec ou sans guillemets.
@@ -97,28 +100,36 @@ export function evaluateDecision(d, raw) {
     try {
       return inputValue(given, input.type || 'string')
     } catch (err) {
-      throw new Error(`Input "${input.label || input.expression}": ${err.message}`, { cause: err })
+      const name = input.label || input.expression
+      throw failure(`Input "${name}": ${err.message}`, `Entrée « ${name} » : ${err.fr || err.message}`, err)
     }
   })
   const ctx = contextOf(d, values)
   const warnings = []
+  const warningsFr = []
   const hits = []
   d.rules.forEach((rule, n) => {
     let all = true
     rule.inputs.forEach((entry, k) => {
       if (!all) return
       const m = entryMatches(entry, values[k], ctx)
-      if (m.error) warnings.push(`Rule ${n + 1}, input ${k + 1}: ${m.error}`)
+      if (m.error) {
+        warnings.push(`Rule ${n + 1}, input ${k + 1}: ${m.error}`)
+        warningsFr.push(`Règle ${n + 1}, entrée ${k + 1} : la case ne se lit pas en FEEL (${m.error}).`)
+      }
       if (!m.ok) all = false
     })
     if (all) {
       const { out, errors } = outputOf(d, rule, ctx)
-      for (const e of errors) warnings.push(`Rule ${n + 1}: ${e}`)
+      for (const e of errors) {
+        warnings.push(`Rule ${n + 1}: ${e}`)
+        warningsFr.push(`Règle ${n + 1} : une sortie ne se calcule pas (${e}).`)
+      }
       hits.push({ n: n + 1, out })
     }
   })
   const matched = hits.map((h) => h.n)
-  const base = { matched, warnings }
+  const base = { matched, warnings, warningsFr }
   if (!hits.length) return { ...base, result: null }
   switch (d.hitPolicy) {
     case 'FIRST':
@@ -137,6 +148,8 @@ export function evaluateDecision(d, raw) {
       if (!d.aggregation) return { ...base, result: hits.map((h) => h.out) }
       const key = d.outputs[0]?.name || d.outputs[0]?.label || 'output1'
       const nums = hits.map((h) => h.out[key]).filter((v) => typeof v === 'number')
+      // Sans valeur numérique (sortie de texte, cases vides), l'agrégat n'a pas de valeur.
+      if (d.aggregation !== 'COUNT' && !nums.length) return { ...base, result: null, error: 'no-number' }
       const agg = { SUM: () => nums.reduce((a, b) => a + b, 0), MIN: () => (nums.length ? Math.min(...nums) : null), MAX: () => (nums.length ? Math.max(...nums) : null), COUNT: () => hits.length }[d.aggregation]
       return { ...base, result: agg ? agg() : hits.map((h) => h.out) }
     }

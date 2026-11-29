@@ -5,6 +5,7 @@
 
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { parseDmn, summarize, mergeDmn, addEmptyDecision, setDecisionTable, checkDecision } from './dmn-model.js'
+import { dmnErrorText } from './decision-texts.js'
 import { readDecisionXml, decisionModelUpdates, linkProperties, decisionRefOf, resultVariable, checkLinks, RULE_TASK } from './decision-store.js'
 
 export const DECISIONS_CHANGED = 'bpmnPilot.decisions.changed'
@@ -90,15 +91,20 @@ export function createDecisionService(modeler) {
 
   // Ajoute un document DMN (fichier ouvert, Mes diagrammes) au modèle du diagramme.
   async function importDmn(xml) {
+    if (!String(xml || '').trim()) throw new Error('empty DMN document')
+    if (!(await summarize(xml)).decisions.length) throw new Error('no decision in this DMN document')
     const merged = await mergeDmn(getXml() || null, xml)
     saveXml(merged.xml)
     return merged
   }
 
   // Nouvelle décision avec une table vide, nommée comme la tâche, et liée à elle.
-  async function createFor(element, labels) {
+  // replaceUnreadable : le modèle rangé est illisible et l'utilisateur accepte de le remplacer
+  // (Ctrl+Z le rétablit). Sans cet accord, un modèle illisible fait échouer la création.
+  async function createFor(element, labels, { replaceUnreadable = false } = {}) {
     const bo = getBusinessObject(element)
-    const { xml, decisionId } = await addEmptyDecision(getXml() || null, { name: bo.name || 'Decision', ...labels })
+    const base = replaceUnreadable && (await getSummary()).error ? null : getXml() || null
+    const { xml, decisionId } = await addEmptyDecision(base, { name: bo.name || 'Decision', ...labels })
     const commandStack = modeler.get('commandStack')
     let task = element
     commandStack.execute('decisions.batch', {
@@ -123,7 +129,7 @@ export function createDecisionService(modeler) {
   async function check() {
     const summary = await getSummary()
     const findings = []
-    if (summary.error) findings.push({ level: 'error', code: 'unreadable', text: `The decision model cannot be read: ${summary.error}` })
+    if (summary.error) findings.push({ level: 'error', code: 'unreadable', text: `The decision model cannot be read: ${summary.error}`, fr: `Le modèle de décision ne se lit pas : ${dmnErrorText(summary.error)}` })
     for (const d of summary.decisions) for (const f of checkDecision(d)) findings.push({ ...f, decision: d.id, decisionName: d.name })
     findings.push(...checkLinks(definitions(), summary))
     return findings

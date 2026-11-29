@@ -10,6 +10,7 @@
 
 import { DmnModdle } from 'dmn-moddle'
 import { migrateDiagram } from '@bpmn-io/dmn-migrate'
+import { parseExpression, parseUnaryTests } from 'feelin'
 
 export const DMN13_NS = 'https://www.omg.org/spec/DMN/20191111/MODEL/'
 export const HIT_POLICIES = ['UNIQUE', 'FIRST', 'PRIORITY', 'ANY', 'COLLECT', 'RULE ORDER', 'OUTPUT ORDER']
@@ -242,7 +243,8 @@ export async function setDecisionTable(xml, spec) {
   if (created) {
     const diagram = diagramOf(m, definitions)
     const x = freeX(definitions)
-    const top = 80
+    // Sous le cadre du nom du modèle, que dmn-js place en haut à gauche du DRD.
+    const top = 160
     diagram.diagramElements.push(shape(m, decision, x, top, 180, 80))
     decision.informationRequirement = []
     ;(spec.inputs || []).forEach((input, n) => {
@@ -260,9 +262,10 @@ export async function setDecisionTable(xml, spec) {
 
 // Document neuf avec une décision et sa table vide (1 entrée, 1 sortie), pour « Créer une
 // table de décision » depuis le panneau.
-export async function addEmptyDecision(xml, { name, inputLabel = 'Input', outputLabel = 'Output' } = {}) {
+export async function addEmptyDecision(xml, { name, inputLabel = 'Input', outputLabel = 'Output', modelName } = {}) {
   return setDecisionTable(xml, {
     name: name || 'Decision',
+    modelName,
     hitPolicy: 'UNIQUE',
     inputs: [{ label: inputLabel, expression: camel(inputLabel) || 'input', type: 'string' }],
     outputs: [{ label: outputLabel, name: camel(outputLabel) || 'output', type: 'string' }],
@@ -447,16 +450,51 @@ const listValues = (text) => {
   return parsed?.values ? [...parsed.values] : null
 }
 
+// Une expression FEEL que l'analyseur de feelin ne lit pas entièrement (nœud d'erreur dans l'arbre).
+// unary : test unaire d'une case d'entrée (« - » et vide valent « toute valeur »).
+export function feelUnreadable(source, unary) {
+  const text = String(source ?? '').trim()
+  if (!text || (unary && text === '-')) return false
+  try {
+    let bad = false
+    ;(unary ? parseUnaryTests : parseExpression)(text).iterate({ enter: (node) => { if (node.type.isError) bad = true } })
+    return bad
+  } catch {
+    return true
+  }
+}
+
+const NUMERIC = new Set(['number', 'integer', 'long', 'double'])
+
 // Constats sur une décision résumée par summarize() : [{ level: 'error'|'warning'|'info', code, text, rules? }].
 // text en anglais (Co-pilote, serveur MCP), fr pour l'interface en français.
 export function checkDecision(d) {
   const out = []
   if (d.kind !== 'table') {
+    if (d.kind === 'literal' && feelUnreadable(d.expression, false)) out.push({ level: 'error', code: 'feel', text: `Decision "${d.name || d.id}": the FEEL expression cannot be read (${d.expression}).`, fr: `Décision « ${d.name || d.id} » : l'expression FEEL ne se lit pas (${d.expression}).` })
     if (d.kind === 'empty') out.push({ level: 'warning', code: 'no-logic', text: `Decision "${d.name || d.id}" has no decision logic.`, fr: `La décision « ${d.name || d.id} » n'a pas encore de logique de décision.` })
     return out
   }
   if (!d.inputs.length) out.push({ level: 'error', code: 'no-input', text: 'The table has no input.', fr: 'La table n\'a aucune entrée.' })
   if (!d.outputs.length) out.push({ level: 'error', code: 'no-output', text: 'The table has no output.', fr: 'La table n\'a aucune sortie.' })
+  // Agrégations (somme, min., max., nombre) : une seule sortie, numérique sauf pour le nombre.
+  if (d.hitPolicy === 'COLLECT' && d.aggregation) {
+    const name = { SUM: ['sum', 'somme'], MIN: ['min', 'min.'], MAX: ['max', 'max.'], COUNT: ['count', 'nombre'] }[d.aggregation] || [d.aggregation, d.aggregation]
+    if (d.outputs.length > 1) out.push({ level: 'error', code: 'aggregation-outputs', text: `Collect (${name[0]}) works on a single output, and this table has ${d.outputs.length}. Keep one output, or choose Collect without aggregation.`, fr: `Collecte (${name[1]}) porte sur une seule sortie, et cette table en a ${d.outputs.length}. Gardez une sortie, ou choisissez Collecte sans agrégation.` })
+    else if (d.aggregation !== 'COUNT' && d.outputs[0]?.type && !NUMERIC.has(d.outputs[0].type)) out.push({ level: 'error', code: 'aggregation-type', text: `Collect (${name[0]}) needs a number output, and "${d.outputs[0].label || d.outputs[0].name}" is ${d.outputs[0].type}.`, fr: `Collecte (${name[1]}) demande une sortie de type nombre, et « ${d.outputs[0].label || d.outputs[0].name} » est de type ${d.outputs[0].type}.` })
+  }
+  // Expressions FEEL illisibles : en-têtes d'entrée, cases d'entrée, cases de sortie.
+  d.inputs.forEach((input, k) => {
+    if (feelUnreadable(input.expression, false)) out.push({ level: 'error', code: 'feel', text: `Input "${input.label || k + 1}": the expression cannot be read in FEEL (${input.expression}).`, fr: `Entrée « ${input.label || k + 1} » : l'expression ne se lit pas en FEEL (${input.expression}).` })
+  })
+  d.rules.forEach((r, n) => {
+    r.inputs.forEach((v, k) => {
+      if (feelUnreadable(v, true)) out.push({ level: 'error', code: 'feel', text: `Rule ${n + 1}, input "${d.inputs[k]?.label || k + 1}": ${v} cannot be read in FEEL.`, fr: `Règle ${n + 1}, entrée « ${d.inputs[k]?.label || k + 1} » : ${v} ne se lit pas en FEEL.`, rules: [n + 1] })
+    })
+    r.outputs.forEach((v, k) => {
+      if (feelUnreadable(v, false)) out.push({ level: 'error', code: 'feel', text: `Rule ${n + 1}, output "${d.outputs[k]?.label || d.outputs[k]?.name || k + 1}": ${v} cannot be read in FEEL.`, fr: `Règle ${n + 1}, sortie « ${d.outputs[k]?.label || d.outputs[k]?.name || k + 1} » : ${v} ne se lit pas en FEEL.`, rules: [n + 1] })
+    })
+  })
   if (!d.rules.length) {
     out.push({ level: 'warning', code: 'no-rule', text: 'The table has no rule yet.', fr: 'La table n\'a pas encore de règle.' })
     return out
