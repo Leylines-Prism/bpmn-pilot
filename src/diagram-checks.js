@@ -17,6 +17,8 @@
 // au chat intégré (autocorrection, ligne sous la réponse) et à l'outil validate_diagram.
 // checkDiagram(modeler) est la version pour l'éditeur ouvert.
 
+import { intersects, PAD } from './overlap.js'
+
 export const CHECK_IDS = ['xml', 'metamodel', 'references', 'di', 'reimport', 'lint', 'readability']
 const MAX_PROBLEMS = 20
 
@@ -172,11 +174,8 @@ function diProblems(definitions) {
 // ── Lisibilité, d'après les positions du dessin (DI) ──
 // Formes qui contiennent d'autres formes : elles ne « chevauchent » pas leur contenu.
 const CONTAINER_TYPES = ['bpmn:Participant', 'bpmn:Lane', 'bpmn:Group']
-const PAD = 2 // un contact ou un pixel de débord ne compte pas
 
 const boxOf = (b) => b && { x: b.x, y: b.y, w: b.width, h: b.height }
-const intersects = (a, b, pad = PAD) =>
-  a.x + pad < b.x + b.w && b.x + pad < a.x + a.w && a.y + pad < b.y + b.h && b.y + pad < a.y + a.h
 
 // Un segment [p, q] traverse-t-il le rectangle (réduit de PAD) ? Découpage de Liang-Barsky.
 function segmentCrosses(p, q, r) {

@@ -22,6 +22,7 @@ import DistributeElementsHandler from 'diagram-js/lib/features/modeling/cmd/Dist
 import { getParents } from 'diagram-js/lib/util/Elements.js'
 import { is } from 'bpmn-js/lib/util/ModelUtil.js'
 import { T } from './i18n/lang.js'
+import { intersects } from './overlap.js'
 
 const ALIGNMENTS = ['left', 'center', 'right', 'top', 'middle', 'bottom']
 const SORTING = {
@@ -58,7 +59,11 @@ function innerBox(parent) {
 }
 
 const inside = (b, box) => b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height
-const meet = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+// Même règle que le contrôle de lisibilité (« les formes se chevauchent ») : un contact ou un
+// pixel de débord ne compte pas, un groupe encadre les formes sans les chevaucher.
+const box = (s) => ({ x: s.x, y: s.y, w: s.width, h: s.height })
+const isGroup = (s) => is(s.original || s, 'bpmn:Group')
+const meet = (a, b) => !isGroup(a) && !isGroup(b) && intersects(box(a), box(b))
 
 // Exécute le traitement de bpmn-js sur des copies : rien ne bouge dans le diagramme.
 function dryRun(shapes, run) {
