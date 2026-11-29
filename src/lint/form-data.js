@@ -119,7 +119,7 @@ function producedBy(node) {
 }
 
 // Toutes les données remplies avant `node`, sur n'importe quel chemin qui y mène.
-export function producedBefore(node) {
+function producedBefore(node) {
   const out = new Set()
   const seen = new Set([node])
   const queue = [node]

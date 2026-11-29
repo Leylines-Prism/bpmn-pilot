@@ -11,8 +11,8 @@ import { addDialogClose } from './dialog-close.js'
 import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { importMermaid, mermaidToDiagram } from './mermaid-import.js'
 import { bpmnToMermaid } from './mermaid-export.js'
+import { escapeHtml as esc } from './html-escape.js'
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 const EXAMPLE = () => T(`flowchart LR
   subgraph Sales

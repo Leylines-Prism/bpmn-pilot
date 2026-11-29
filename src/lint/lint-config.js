@@ -18,7 +18,7 @@ const LOCAL_RULES = {
   'bpmnlint-plugin-bpmnpilot/gateway-branch-names': gatewayBranchNamesRule,
 }
 
-export const LOCAL_RULE_LEVELS = {
+const LOCAL_RULE_LEVELS = {
   'bpmnpilot/event-triggers': 'error',
   'bpmnpilot/agent-review': 'warn',
   'bpmnpilot/agent-escalation': 'warn',

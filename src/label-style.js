@@ -69,7 +69,7 @@ export function luminance(hex) {
 }
 
 // Noir ou blanc, celui qui contraste le plus avec ce fond.
-export function readableOn(fill) {
+function readableOn(fill) {
   const l = luminance(fill)
   return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? '#000000' : '#FFFFFF'
 }

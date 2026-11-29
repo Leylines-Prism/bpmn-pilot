@@ -14,7 +14,7 @@ export const MAX_PDF_BYTES = 20 * 1024 * 1024
 export const MAX_TOTAL_BYTES = 20 * 1024 * 1024
 
 // Taille réelle d'un contenu en base64.
-export const base64Bytes = (data) => Math.floor((data.length * 3) / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
+const base64Bytes = (data) => Math.floor((data.length * 3) / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0)
 
 // Vérifie une liste reçue (serveur) : renvoie la liste nettoyée, ou null si elle est invalide.
 export function checkAttachments(list) {

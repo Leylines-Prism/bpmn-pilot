@@ -7,8 +7,8 @@ import { addDialogClose } from './dialog-close.js'
 import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { readTable, tableToXml, templateRows } from './table-import.js'
 import { parseDelimited, readSheetFile, rowsToXlsx } from './sheet-io.js'
+import { escapeHtml as esc } from './html-escape.js'
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
 // onCreate(xml, name) renvoie un message d'erreur, ou rien si le diagramme est ouvert.
 // download(content, name, ext, type) enregistre le modèle .xlsx.

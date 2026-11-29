@@ -21,7 +21,7 @@ import { checkTexts, describeTable, dmnErrorText } from './decision-texts.js'
 
 const html = htm.bind(h)
 const TYPE = 'dmn-badge'
-export const DECISION_GROUP = 'bpmn-pilot-decision'
+const DECISION_GROUP = 'bpmn-pilot-decision'
 const TABLE_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1.5" width="10" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1 4.5h10M4.5 4.5v6" stroke="currentColor" stroke-width="1.3"/></svg>'
 
 // Branché par setupDecisionLinks : service, ouverture de la fenêtre, import, Mes diagrammes, Co-pilote.

@@ -73,7 +73,7 @@ function walk(definitions, visit) {
   }
 }
 
-export function countElements(definitions) {
+function countElements(definitions) {
   const counts = { pools: 0, lanes: 0, activities: 0, gateways: 0, events: 0, sequenceFlows: 0, messageFlows: 0, dataObjects: 0, annotations: 0 }
   if (!definitions) return counts
   walk(definitions, (el) => {

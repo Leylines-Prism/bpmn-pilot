@@ -5,7 +5,7 @@ import { lang, T, num } from '../i18n/lang.js'
 export const findingText = (f) => (lang === 'fr' && f.fr ? f.fr : f.text)
 export const checkTexts = (findings) => findings.map((f) => ({ ...f, text: findingText(f) }))
 
-export const HIT_POLICY_LABELS = {
+const HIT_POLICY_LABELS = {
   'UNIQUE': ['Unique', 'Unique'],
   'FIRST': ['First', 'Première'],
   'PRIORITY': ['Priority', 'Priorité'],
@@ -14,7 +14,7 @@ export const HIT_POLICY_LABELS = {
   'RULE ORDER': ['Rule order', 'Ordre des règles'],
   'OUTPUT ORDER': ['Output order', 'Ordre des sorties'],
 }
-export const hitPolicyLabel = (d) => {
+const hitPolicyLabel = (d) => {
   const [en, fr] = HIT_POLICY_LABELS[d.hitPolicy] || [d.hitPolicy, d.hitPolicy]
   return T(en, fr) + (d.aggregation ? ` (${d.aggregation})` : '')
 }

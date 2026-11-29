@@ -12,11 +12,10 @@ import { DmnModdle } from 'dmn-moddle'
 import { migrateDiagram } from '@bpmn-io/dmn-migrate'
 import { parseExpression, parseUnaryTests } from 'feelin'
 
-export const DMN13_NS = 'https://www.omg.org/spec/DMN/20191111/MODEL/'
 export const HIT_POLICIES = ['UNIQUE', 'FIRST', 'PRIORITY', 'ANY', 'COLLECT', 'RULE ORDER', 'OUTPUT ORDER']
 export const AGGREGATIONS = ['SUM', 'MIN', 'MAX', 'COUNT']
 export const TYPES = ['string', 'number', 'boolean', 'date', 'time', 'dateTime', 'dayTimeDuration', 'yearMonthDuration']
-export const MAX_DMN_BYTES = 2 * 1024 * 1024
+const MAX_DMN_BYTES = 2 * 1024 * 1024
 
 const moddle = () => new DmnModdle()
 const randomPart = () => Math.random().toString(36).slice(2, 9)
@@ -47,7 +46,7 @@ export async function parseDmn(xml) {
   return { definitions: rootElement, warnings: warnings || [] }
 }
 
-export async function toXml(definitions) {
+async function toXml(definitions) {
   const { xml } = await moddle().toXML(definitions, { format: true })
   return xml
 }
@@ -99,7 +98,7 @@ function describeDecision(decision) {
 }
 
 // { name, decisions: [...], inputData: [{id, name}], others: n }
-export function summarizeDefinitions(definitions) {
+function summarizeDefinitions(definitions) {
   const drg = definitions?.drgElement || []
   return {
     id: definitions?.id || '',
@@ -273,25 +272,6 @@ export async function addEmptyDecision(xml, { name, inputLabel = 'Input', output
   })
 }
 
-// Retire une décision (et ce qui la dessine). Les données d'entrée restent.
-export async function removeDecision(xml, decisionId) {
-  const { definitions } = await parseDmn(xml)
-  const decision = (definitions.drgElement || []).find((e) => isA(e, 'dmn:Decision') && e.id === decisionId)
-  if (!decision) throw new Error(`Decision not found: ${decisionId}`)
-  const gone = new Set([decision, ...(decision.informationRequirement || []), ...(decision.knowledgeRequirement || []), ...(decision.authorityRequirement || [])])
-  definitions.drgElement = definitions.drgElement.filter((e) => e !== decision)
-  for (const other of definitions.drgElement) {
-    for (const key of ['informationRequirement', 'knowledgeRequirement', 'authorityRequirement']) {
-      if (!other[key]) continue
-      const kept = other[key].filter((r) => !Object.values(r).some((ref) => ref?.href === `#${decisionId}`))
-      for (const r of other[key]) if (!kept.includes(r)) gone.add(r)
-      other[key] = kept
-    }
-  }
-  for (const d of definitions.dmnDI?.diagrams || []) d.diagramElements = (d.diagramElements || []).filter((el) => !gone.has(el.dmnElementRef))
-  return toXml(definitions)
-}
-
 // ── Fusion (Ouvrir un .dmn, Mes diagrammes) ──
 
 const validId = (id) => typeof id === 'string' && /^[A-Za-z_][\w.-]*$/.test(id)
@@ -452,7 +432,7 @@ const listValues = (text) => {
 
 // Une expression FEEL que l'analyseur de feelin ne lit pas entièrement (nœud d'erreur dans l'arbre).
 // unary : test unaire d'une case d'entrée (« - » et vide valent « toute valeur »).
-export function feelUnreadable(source, unary) {
+function feelUnreadable(source, unary) {
   const text = String(source ?? '').trim()
   if (!text || (unary && text === '-')) return false
   try {

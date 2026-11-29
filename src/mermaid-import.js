@@ -423,7 +423,7 @@ const isArtifact = (k) => k === 'store' || k === 'data' || k === 'note'
 // options.flowchart : formes du logigramme gardées (profil Logigramme, src/flowchart/) :
 // documents, cylindres et parallélogrammes deviennent des étapes du flux, et chaque élément
 // porte sa forme (bpmnpilot:shape).
-export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', skip = [], flowchart = false, T = (en) => en } = {}) {
+function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', skip = [], flowchart = false, T = (en) => en } = {}) {
   const warnings = []
   const asSub = subgraphs === 'subprocesses'
   const items = []
@@ -760,7 +760,7 @@ export async function mermaidToDiagram(text, { name, subgraphs = 'lanes', flowch
 }
 
 // Tailles du logigramme rendues aux formes après bpmn-auto-layout (src/flowchart/shapes.js).
-export async function withFlowchartSizes(xml) {
+async function withFlowchartSizes(xml) {
   const moddle = new BpmnModdle()
   const { rootElement } = await moddle.fromXML(xml, 'bpmn:Definitions')
   if (!fitFlowchartShapes(rootElement)) return xml

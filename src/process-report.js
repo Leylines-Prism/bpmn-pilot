@@ -55,7 +55,7 @@ const POINT_LABEL = {
   risk: () => T('Risk', 'Risque'),
   improvement: () => T('Improvement', 'Piste d\'amélioration'),
 }
-export const CHECK_LABEL = {
+const CHECK_LABEL = {
   xml: () => T('Well-formed XML', 'XML bien formé'),
   metamodel: () => T('Conforms to the BPMN 2.0 metamodel', 'Conforme au métamodèle BPMN 2.0'),
   references: () => T('References and scopes', 'Références et portées'),
@@ -118,10 +118,10 @@ const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const docSource = (bo) => (bo?.documentation || []).map((d) => d.text || '').filter((t) => t.trim()).join('\n\n').trim()
 const docOf = (bo) => markdownToLine(docSource(bo))
 // Condition d'un flux écrite en clair (« Avance < 3000 ») et personne ou rôle assigné à une activité.
-export const conditionText = (flow) => clean(flow?.conditionExpression?.body)
-export const assigneeOf = (bo) => clean(bo?.get?.('bpmnpilot:assignee'))
+const conditionText = (flow) => clean(flow?.conditionExpression?.body)
+const assigneeOf = (bo) => clean(bo?.get?.('bpmnpilot:assignee'))
 // Potentiel d'IA d'une activité, noté par le Co-pilote (mode Expert) ou à la main.
-export const AI_POTENTIAL = {
+const AI_POTENTIAL = {
   automate: () => T('Automatable (AI agent, human review)', 'Automatisable (agent IA, revue humaine)'),
   assist: () => T('AI-assisted', 'Assistée par IA'),
   human: () => T('Human', 'Humaine'),

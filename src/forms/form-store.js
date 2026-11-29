@@ -11,9 +11,9 @@
 
 const isA = (bo, type) => !!bo?.$instanceOf?.(type)
 
-export const FORM_HOLDERS = ['bpmn:UserTask', 'bpmn:StartEvent']
+const FORM_HOLDERS = ['bpmn:UserTask', 'bpmn:StartEvent']
 // Version du schéma form-js écrite dans un formulaire neuf (form-js 2.2.0).
-export const SCHEMA_VERSION = 19
+const SCHEMA_VERSION = 19
 export const EXPORTER = { name: 'BPMN Pilot', version: '1' }
 
 export const canHoldForm = (bo) => FORM_HOLDERS.some((t) => isA(bo, t))
@@ -32,8 +32,6 @@ export function formOf(bo) {
     return null
   }
 }
-
-export const hasForm = (bo) => !!formOf(bo)
 
 // Texte d'un formulaire présent mais illisible (JSON abîmé, ou sans liste de composants), ou null.
 // Il est gardé tel quel : l'interface le signale au lieu de le traiter comme absent.
@@ -112,7 +110,7 @@ export function formsOf(definitions) {
 
 // ── Formulaire écrit par le Co-pilote : description simple → schéma form-js ──
 
-export const FIELD_TYPES = ['textfield', 'textarea', 'number', 'checkbox', 'radio', 'select', 'checklist', 'taglist', 'datetime']
+const FIELD_TYPES = ['textfield', 'textarea', 'number', 'checkbox', 'radio', 'select', 'checklist', 'taglist', 'datetime']
 const CHOICE = new Set(['radio', 'select', 'checklist', 'taglist'])
 const KEY_RE = /^[A-Za-z_][\w]*$/
 

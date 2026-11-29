@@ -31,7 +31,7 @@ const is = (el, type) => !!el?.$instanceOf?.(type)
 const RESERVED = /^(end|graph|flowchart|subgraph|style|class|classdef|click|linkstyle|direction|default|call|callback|href|o|x)$/i
 
 // Texte entre guillemets : guillemet et retour à la ligne codés comme Mermaid les lit.
-export function mermaidText(s) {
+function mermaidText(s) {
   return `"${String(s ?? '').replace(/"/g, '#quot;').replace(/\r?\n/g, '<br>').trim()}"`
 }
 

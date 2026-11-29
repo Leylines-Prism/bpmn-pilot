@@ -192,7 +192,7 @@ const CLIENT_NAMES = {
   'Zed': 'Zed',
 }
 export { setBadge }
-export const clientLabel = (name) => CLIENT_NAMES[name] || (name.length > 24 ? name.slice(0, 23) + '…' : name)
+const clientLabel = (name) => CLIENT_NAMES[name] || (name.length > 24 ? name.slice(0, 23) + '…' : name)
 
 const ACTIVE_MS = 15 * 60_000
 let servedByDocker = false

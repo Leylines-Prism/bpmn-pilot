@@ -3,7 +3,8 @@
 // coupe ; le choix est retenu. Échap ferme d'abord la fiche ouverte, puis la présentation.
 
 import { T } from '../i18n/lang.js'
-import { markdownToHtml, escapeHtml } from './markdown.js'
+import { escapeHtml } from '../html-escape.js'
+import { markdownToHtml } from './markdown.js'
 import { docText } from './documentation.js'
 import { typeLabel } from '../process-report.js'
 

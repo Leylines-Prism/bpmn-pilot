@@ -31,7 +31,7 @@ function write(storage, key, value) {
 const isProviderChoice = (id) => id === 'server' || PROVIDERS.some((p) => p.id === id)
 
 // Réglages par défaut : aucun fournisseur choisi, Anthropic et Mistral préremplis.
-export function defaultSettings() {
+function defaultSettings() {
   return {
     remember: false,
     // Critique de la demande et autocorrection : des appels en plus au modèle, coupables dans Options.
@@ -110,7 +110,7 @@ export function forgetKeys(settings) {
 
 // Un fournisseur est utilisable s'il est le fournisseur actif, a une adresse, une clé si
 // besoin, et si sa connexion a été testée avec succès (Tester ou Lister les modèles).
-export function isUsable(providerId, settings) {
+function isUsable(providerId, settings) {
   const def = PROVIDERS.find((p) => p.id === providerId)
   const s = settings.providers[providerId]
   return !!(settings.active === providerId && s.verified && s.baseUrl.trim() && (!def.needsKey || s.apiKey.trim()))

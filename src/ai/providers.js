@@ -48,9 +48,7 @@ export const PROVIDERS = [
   { id: 'compat', label: 'OpenAI-compatible', format: 'openai', baseUrl: '', needsKey: false, models: [], customLabel: true },
 ]
 
-export const providerById = (id) => PROVIDERS.find((p) => p.id === id)
-
-export class ProviderError extends Error {
+class ProviderError extends Error {
   // providerJson : le message vient d'une erreur d'API en JSON, ou de ce module. Sinon
   // (page HTML, texte brut), le relais du serveur ne le renvoie pas au navigateur.
   constructor(status, message, { providerJson = true } = {}) {
@@ -91,7 +89,7 @@ function isXai(base) {
   }
 }
 
-export const trimUrl = (url) => String(url ?? '').trim().replace(/\/+$/, '')
+const trimUrl = (url) => String(url ?? '').trim().replace(/\/+$/, '')
 
 // Ollama sert son API compatible OpenAI sous /v1 (/v1/models, /v1/chat/completions),
 // et son API native sous /api. Une adresse donnée sans chemin (http://localhost:11434,
@@ -122,7 +120,7 @@ export function checkBaseUrl(url) {
 }
 
 // En-têtes d'authentification. browser : appel direct depuis une page.
-export function authHeaders({ format, apiKey, browser = false }) {
+function authHeaders({ format, apiKey, browser = false }) {
   if (format === 'anthropic') {
     return {
       'anthropic-version': '2023-06-01',

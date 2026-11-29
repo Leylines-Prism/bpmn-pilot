@@ -266,7 +266,7 @@ figcaption { margin-top: var(--space-2); font-size: 14px; line-height: 20px; col
 .fig-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: var(--space-4) 0; align-items: start; }
 .fig-pair figure { margin: 0; }
 .fig-title { margin: 0 0 var(--space-2); font-size: 14px; line-height: 20px; font-weight: 600; text-align: center; }
-figure.fig-anim img { width: 100%; }
+figure.fig-anim img, figure.fig-anim video { width: 100%; height: auto; display: block; }
 @media (max-width: 720px) { .fig-pair { grid-template-columns: 1fr; } }
 
 /* Version : petit encadré discret en bas à gauche de la page, comme dans l'éditeur. Sur écran

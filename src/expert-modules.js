@@ -184,7 +184,7 @@ function render() {
   }
 }
 
-export function openModulesDialog() {
+function openModulesDialog() {
   if (!dialog) {
     dialog = document.createElement('dialog')
     dialog.id = 'modules-dialog'

@@ -15,7 +15,8 @@
 // http, https et mailto seulement).
 
 import { lang, T } from '../i18n/lang.js'
-import { escapeHtml, markdownToHtml } from './markdown.js'
+import { escapeHtml } from '../html-escape.js'
+import { markdownToHtml } from './markdown.js'
 import { identityRows } from '../compliance.js'
 import { sheetsOf } from './procedure-sheets.js'
 

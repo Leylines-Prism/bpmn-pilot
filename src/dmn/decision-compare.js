@@ -5,8 +5,8 @@
 import { lang, T } from '../i18n/lang.js'
 import { summarize } from './dmn-model.js'
 import { diffModels } from './dmn-diff.js'
+import { escapeHtml as esc } from '../html-escape.js'
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const MARK = { added: '+', removed: '−', changed: '~', moved: '↕' }
 
 // compare = createCompare(container, { currentXml: async () => xml, baseline: () => xml,

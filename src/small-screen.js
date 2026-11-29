@@ -6,7 +6,7 @@
 import { T } from './i18n/lang.js'
 
 // En dessous, le panneau Processus et le canevas ne tiennent plus côte à côte.
-export const SMALL_SCREEN = '(max-width: 899px), (max-height: 499px)'
+const SMALL_SCREEN = '(max-width: 899px), (max-height: 499px)'
 const KEY = 'bpmn-editor-small-screen-dismissed'
 
 export function isSmallScreen() {

@@ -30,7 +30,7 @@ export const COLORS = [
 
 // Trait lisible pour un fond choisi librement : la même teinte, très assombrie
 // sur un fond clair, très éclaircie sur un fond foncé (sinon le texte ne se lit pas).
-export function strokeFor(hex) {
+function strokeFor(hex) {
   const n = parseInt(hex.slice(1), 16)
   const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
   const lin = (c) => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4

@@ -25,7 +25,7 @@ const BATCH_RUNS = 100
 const MAX_RUNS = 10000
 
 // Nombre de jetons saisi : entier de 1 à MAX_RUNS, 100 si le champ est vide ou illisible.
-export function clampRuns(value) {
+function clampRuns(value) {
   const n = Math.round(Number(value))
   return Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_RUNS) : BATCH_RUNS
 }

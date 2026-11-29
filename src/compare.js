@@ -25,7 +25,7 @@ class SafeChangeHandler extends ChangeHandler {
 }
 
 // Calcule les différences entre deux définitions bpmn-moddle.
-export function compareDefinitions(before, after) {
+function compareDefinitions(before, after) {
   const result = diff(before, after, new SafeChangeHandler())
   delete result._added['?']
   delete result._removed['?']

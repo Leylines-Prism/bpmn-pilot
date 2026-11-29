@@ -7,7 +7,8 @@
 //   - rien en mode Présentation ni pendant une simulation (doc.css).
 
 import { T } from '../i18n/lang.js'
-import { markdownToHtml, escapeHtml } from './markdown.js'
+import { escapeHtml } from '../html-escape.js'
+import { markdownToHtml } from './markdown.js'
 import { docText } from './documentation.js'
 
 const DOC_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 3h7M2.5 6h7M2.5 9h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>'

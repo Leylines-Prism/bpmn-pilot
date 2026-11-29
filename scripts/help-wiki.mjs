@@ -197,6 +197,8 @@ function makeRenderer(lang, all) {
         return n.attrs.href ? `[${label}](${href(n.attrs.href)})` : label
       }
       case 'img': return `![${(n.attrs.alt || '').replace(/[[\]]/g, '')}](${src(n.attrs.src)})`
+      // La page d'aide lit une vidéo ; le wiki affiche le GIF du même nom.
+      case 'video': return `![${(n.attrs['aria-label'] || '').replace(/[[\]]/g, '')}](${src(n.attrs.src.replace(/\.mp4$/, '.gif'))})`
       case 'span':
         if (hasClass(n, 'uib') || hasClass(n, 'ui')) return wrap('**', inner())
         return inner()
@@ -272,7 +274,7 @@ function makeRenderer(lang, all) {
     flush()
     return out
   }
-  const INLINE = new Set(['#text', 'a', 'code', 'kbd', 'strong', 'b', 'em', 'i', 'span', 'small', 'img', 'br', 'svg', 'edition', 'sup', 'sub', 'abbr'])
+  const INLINE = new Set(['#text', 'a', 'code', 'kbd', 'strong', 'b', 'em', 'i', 'span', 'small', 'img', 'video', 'br', 'svg', 'edition', 'sup', 'sub', 'abbr'])
   const BLOCK_TAGS = new Set(['p', 'div', 'ul', 'ol', 'li', 'table', 'figure', 'details', 'section', 'h2', 'h3', 'h4', 'hr', 'pre'])
   const hasBlock = (n) => find(n, (c) => BLOCK_TAGS.has(c.tag)).length > 0
 
@@ -328,7 +330,7 @@ function makeRenderer(lang, all) {
     if (n.tag === 'ul' || n.tag === 'ol') return [list(n, depth)]
     if (n.tag === 'table') return [table(n)]
     if (n.tag === 'figure') {
-      const imgs = find(n, (c) => c.tag === 'img').map(inline)
+      const imgs = find(n, (c) => c.tag === 'img' || c.tag === 'video').map(inline)
       const cap = find(n, (c) => c.tag === 'figcaption')[0]
       return [imgs.join('\n'), cap ? `*${line(cap).replace(/^\*+|\*+$/g, '')}*` : ''].filter(Boolean)
     }

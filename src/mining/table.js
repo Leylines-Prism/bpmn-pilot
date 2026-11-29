@@ -23,7 +23,7 @@ function splitLine(line, sep) {
 }
 
 // Analyse complète, guillemets doublés et retours à la ligne dans un champ compris.
-export function parseRows(text, sep) {
+function parseRows(text, sep) {
   const rows = []
   let row = []
   let field = ''

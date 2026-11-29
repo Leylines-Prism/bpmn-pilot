@@ -3,7 +3,7 @@
 //   SITE_CHANNEL : « dev » pour la page en ligne qui suit main (/dev/), vide sinon.
 /* global __APP_VERSION__, __SITE_CHANNEL__ */
 export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : ''
-export const SITE_CHANNEL = typeof __SITE_CHANNEL__ === 'string' ? __SITE_CHANNEL__ : ''
+const SITE_CHANNEL = typeof __SITE_CHANNEL__ === 'string' ? __SITE_CHANNEL__ : ''
 export const IS_DEV_SITE = SITE_CHANNEL === 'dev'
 
 // La page stable en ligne propose la page de développement, et inversement. Chacune vit sur sa

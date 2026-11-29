@@ -10,6 +10,8 @@
 //     diagramme garde sa taille à l'écran (1 px CSS = 1/96 de pouce), comme l'export PDF.
 //   - centré sur la page, marges de 10 mm.
 
+import { escapeHtml } from './html-escape.js'
+
 const MARGIN_MM = 10
 
 export async function printDiagram(modeler, { title = '' } = {}) {
@@ -66,6 +68,3 @@ export async function printDiagram(modeler, { title = '' } = {}) {
   win.print()
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-}

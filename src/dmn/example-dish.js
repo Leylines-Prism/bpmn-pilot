@@ -9,6 +9,7 @@
 
 import xml from './examples/dish.dmn?raw'
 import { lang } from '../i18n/lang.js'
+import { escapeHtml as esc } from '../html-escape.js'
 
 export const EXAMPLE_DECISION = 'dish-decision'
 
@@ -53,7 +54,6 @@ const NOTES = {
   'row-445981423-4': ['Spring, large group', 'Printemps, grand groupe'],
 }
 
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 export function exampleDishXml() {
   const fr = lang === 'fr'

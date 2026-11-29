@@ -510,7 +510,7 @@
       <section id="presenting">
         <h2>Presenting<span class="ico" data-icon="present" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="present" aria-hidden="true"></span>Presentation</span>, at the top right of the canvas next to the minimap, shows the diagram alone, full screen and read-only. Drag to move, <kbd>Ctrl</kbd>+wheel or <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit the screen. A click on an element shows its <a href="#documenting">sheet</a>, <kbd>D</kbd> turns sheets off. In Expert mode, the token simulation runs here too. <kbd>Esc</kbd> returns to the editor.</p>
-        <figure class="fig-anim"><p class="fig-title">Presentation mode</p><img src="/docs/presentation.gif" width="1280" height="720" alt="The purchase process in Presentation mode: zoom, pan, fit, then a token running at 2×" loading="lazy" /><figcaption>Zoom, pan, fit to the window, then a simulation at 2×.</figcaption></figure>
+        <figure class="fig-anim"><p class="fig-title">Presentation mode</p><video src="/docs/presentation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The purchase process in Presentation mode: zoom, pan, fit, then a token running at 2×"></video><figcaption>Zoom, pan, fit to the window, then a simulation at 2×.</figcaption></figure>
         <p><span class="uib"><span class="ico" data-icon="pointer" aria-hidden="true"></span>Pointer</span> combines four effects, each on its own key:</p>
         <div class="table-wrap">
           <table>
@@ -525,7 +525,7 @@
         </div>
         <p>The choices are remembered in this browser. On a touch screen, the laser and the ripple follow your finger.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Laser, ripple and highlight</p><img src="/docs/presentation-pointer.gif" width="1280" height="720" alt="The purchase process in presentation: the laser pointer follows the flow, a ripple on each click, then the highlight lights up a task, a gateway and their flows in turn. The Pointer menu opens, then the cursor and the bar fade out when still." loading="lazy" /><figcaption>The laser and the click ripple, key 2 for the highlight, then the bar fading out when still.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Laser, ripple and highlight</p><video src="/docs/presentation-pointer.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The purchase process in presentation: the laser pointer follows the flow, a ripple on each click, then the highlight lights up a task, a gateway and their flows in turn. The Pointer menu opens, then the cursor and the bar fade out when still."></video><figcaption>The laser and the click ripple, key 2 for the highlight, then the bar fading out when still.</figcaption></figure>
           <figure><p class="fig-title">The Pointer menu</p><img src="/src/help/img/en-presentation-pointeur.webp" width="800" height="440" alt="The Pointer menu open in presentation, four switches on. The Approve in committee task and its flows in red-orange, the rest faded, with the laser pointer trail." loading="lazy" /><figcaption>The Pointer menu, with the laser and the highlight on a task.</figcaption></figure>
         </div>
       </section>
@@ -618,7 +618,7 @@
       <section id="assistant">
         <h2>AI co-pilot<span class="ico" data-icon="assistant" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>AI co-pilot</span> opens a chat. Describe the process, and the co-pilot draws it in the editor. It also edits the open diagram, colors it, tidies it up and checks it. Everything can be retouched by hand afterwards.</p>
-        <figure class="fig-anim"><p class="fig-title">The co-pilot draws a process</p><img src="/docs/demo.gif" width="1200" height="675" alt="The AI co-pilot draws an online order process with two pools and four lanes" loading="lazy" /><figcaption>A request in plain language, and the diagram builds itself in the editor.</figcaption></figure>
+        <figure class="fig-anim"><p class="fig-title">The co-pilot draws a process</p><video src="/docs/demo.mp4" width="1200" height="675" loop muted playsinline preload="metadata" aria-label="The AI co-pilot draws an online order process with two pools and four lanes"></video><figcaption>A request in plain language, and the diagram builds itself in the editor.</figcaption></figure>
 
         <!-- online -->
         <p>It works with your API key, entered in <span class="uib">Options</span>, or with your own AI agent through MCP (see below).</p>
@@ -903,7 +903,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <h2>Simulation and heatmap<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> puts a play button on each start event. A click sends a token along the flows; at exclusive gateways, you pick the path, or the <a href="#autopilot">autopilot</a> does. The slider at the bottom of the canvas sets the speed, the log lists the steps. The canvas is locked, and the co-pilot commands of the Expert menu greyed out, until <span class="uib">Stop simulation</span>.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Slowed down, then sped up</p><img src="/docs/token-simulation.gif" width="1280" height="720" alt="A token runs through the purchase process, at 0.5× then 3×" loading="lazy" /><figcaption>A token slowed down, then sped up with the speed slider.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Slowed down, then sped up</p><video src="/docs/token-simulation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="A token runs through the purchase process, at 0.5× then 3×"></video><figcaption>A token slowed down, then sped up with the speed slider.</figcaption></figure>
           <figure><p class="fig-title">A token on its way</p><img src="/src/help/img/en-simulation.webp" width="1060" height="440" alt="Simulation running: a token is on the first task, and the gateway button picks the path." loading="lazy" /><figcaption>A simulation running: the token moves from task to task.</figcaption></figure>
         </div>
         <h3 id="probabilities">Branch probabilities</h3>
@@ -926,7 +926,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         </ol>
         <p>After a business rule task linked to a <a href="#dmn-decisions">decision table</a>, a gateway without probabilities splits tokens by the table's rules. The heatmap counts passes, not durations or costs. The PDF report includes it as long as the diagram does not change.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Computing the map</p><img src="/docs/heatmap.gif" width="1280" height="720" alt="The branch probability in the Process panel, then the heatmap after 200 tokens" loading="lazy" /><figcaption>A probability set on a branch, then 200 tokens computed at once.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Computing the map</p><video src="/docs/heatmap.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The branch probability in the Process panel, then the heatmap after 200 tokens"></video><figcaption>A probability set on a branch, then 200 tokens computed at once.</figcaption></figure>
           <figure><p class="fig-title">Reading the map</p><img src="/src/help/img/en-heatmap.webp" width="1424" height="635" alt="Heatmap after 100 tokens on the internal purchase: budget check in red, run more than once per instance, less used branches in yellow, with each activity's badge and the legend." loading="lazy" /><figcaption>The map after 100 tokens: the budget check, in red, is the busiest activity.</figcaption></figure>
         </div>
         <figure><img src="/src/help/img/en-instances-bloquees.webp" width="1424" height="635" alt="Heatmap after 100 tokens on a process where an exclusive split leads to a parallel merge: red badge 100 blocked on the merge, and Ship in dashed grey, never reached." loading="lazy" /><figcaption>A parallel merge after an exclusive split: no instance completes.</figcaption></figure>
@@ -946,7 +946,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <p>It flags what is missing: gateways without a question, flows without an answer, activities without documentation. It grows with what you fill in, such as the <a href="#process-identity">process identity</a>, RACI, AI potential and risks. The Word document can be restyled in your organization's colors.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 tokens, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Exporting the report</p><img src="/docs/process-report.gif" width="1280" height="720" alt="The process report in PDF from the Expert menu, then its four pages" loading="lazy" /><figcaption>From the Expert menu, then the four pages of the PDF.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Exporting the report</p><video src="/docs/process-report.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The process report in PDF from the Expert menu, then its four pages"></video><figcaption>From the Expert menu, then the four pages of the PDF.</figcaption></figure>
           <figure><p class="fig-title">First page</p><img src="/src/help/img/en-process-report.webp" width="1060" height="750" alt="First page of the process report: key figures, diagram with elements outlined in color, and table of findings in orange and yellow." loading="lazy" /><figcaption>First page of the report: key figures, annotated diagram and findings.</figcaption></figure>
         </div>
       </section>
@@ -1328,6 +1328,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
   <script type="module" src="/src/help/theme-button.js"></script>
   <script type="module" src="/src/help/sections.js"></script>
   <script type="module" src="/src/help/toc-spy.js"></script>
+  <script type="module" src="/src/help/anim-video.js"></script>
   <script type="module" src="/src/help/support-link.js"></script>
   <script type="module" src="/src/help/channel-link.js"></script>
   <script type="module" src="/src/help/copy-prompts.js"></script>

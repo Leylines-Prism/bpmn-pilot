@@ -170,7 +170,7 @@ function emailBinaryToText(binary, depth = 0) {
 }
 
 // Un e-mail ? Des en-têtes au début, dont au moins un des habituels.
-export const looksLikeEmail = (binary) => /^(?:[\w-]+:[^\n]*\r?\n(?:[ \t][^\n]*\r?\n)*)+/.test(binary) && /^(from|subject|date|mime-version|received|message-id):/im.test(binary.slice(0, 20000))
+const looksLikeEmail = (binary) => /^(?:[\w-]+:[^\n]*\r?\n(?:[ \t][^\n]*\r?\n)*)+/.test(binary) && /^(from|subject|date|mime-version|received|message-id):/im.test(binary.slice(0, 20000))
 
 // bytes : Uint8Array du fichier .eml.
 export function emailToText(bytes) {

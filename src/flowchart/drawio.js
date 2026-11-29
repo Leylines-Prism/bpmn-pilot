@@ -15,6 +15,7 @@
 // Le module tourne aussi sous Node (tests) : pas de DOMParser, un petit lecteur XML suffit.
 
 import { SHAPES } from './shapes.js'
+import { escapeHtml as esc } from '../html-escape.js'
 
 // ── Lecteur XML minimal (éléments, attributs, texte) ────────────────────────────────────────
 
@@ -80,7 +81,7 @@ async function inflateRaw(bytes) {
 }
 
 // Le <mxGraphModel> de la première page, et le nombre de pages.
-export async function readModel(text) {
+async function readModel(text) {
   const doc = parseXml(text)
   const direct = findAll(doc, 'mxGraphModel')[0]
   const file = findAll(doc, 'mxfile')[0]
@@ -111,7 +112,7 @@ export function looksLikeDrawio(text) {
 
 // ── Styles ─────────────────────────────────────────────────────────────────────────────────
 
-export function parseStyle(style) {
+function parseStyle(style) {
   const out = { _names: [] }
   for (const part of String(style || '').split(';')) {
     if (!part) continue
@@ -158,7 +159,6 @@ export function cellText(value, html) {
 
 // ── Lecture : draw.io vers BPMN ────────────────────────────────────────────────────────────
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const round = (n) => Math.round(n)
 
 // Point de sortie et d'arrivée d'une flèche entre deux cadres, en angles droits.

@@ -18,8 +18,8 @@ import { canHoldForm, formOf, unreadableFormOf, formFields, formVariables, check
 
 const html = htm.bind(h)
 const TYPE = 'form-badge'
-export const FORM_GROUP = 'bpmn-pilot-form'
-export const FORM_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="9" height="10" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 3.6h3M3.5 6h5M3.5 8.4h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
+const FORM_GROUP = 'bpmn-pilot-form'
+const FORM_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1" width="9" height="10" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 3.6h3M3.5 6h5M3.5 8.4h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
 
 // Branché par setupForms : service, ouverture de la fenêtre, import, Co-pilote.
 let actions = null

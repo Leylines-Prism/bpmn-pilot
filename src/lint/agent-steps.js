@@ -35,7 +35,7 @@ function outgoingOf(node) {
   return flows.length ? flows : node.outgoing || []
 }
 
-export function boundariesOf(node) {
+function boundariesOf(node) {
   return (node.$parent?.flowElements || []).filter((e) => is(e, 'bpmn:BoundaryEvent') && e.attachedToRef === node)
 }
 

@@ -30,7 +30,7 @@ const metaOf = (s) => Object.keys(META).find((k) => META[k].includes(norm(s))) |
 // Texte FEEL simple ("a" ou "a","b") écrit sans guillemets, plus lisible dans un tableur.
 // L'import les remet (quoteStrings). Le reste (not(...), virgule dans un texte…) reste tel quel.
 const SIMPLE = /^"[^"\\,()<>=[\]]*"(\s*,\s*"[^"\\,()<>=[\]]*")*$/
-export const plainText = (v, type) => ((type || 'string') === 'string' && SIMPLE.test(String(v ?? '').trim()) && !/^"(null|true|false|-)"$/.test(String(v).trim())
+const plainText = (v, type) => ((type || 'string') === 'string' && SIMPLE.test(String(v ?? '').trim()) && !/^"(null|true|false|-)"$/.test(String(v).trim())
   ? String(v).trim().split(/\s*,\s*/).map((x) => x.slice(1, -1)).join(', ')
   : v)
 

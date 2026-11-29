@@ -11,10 +11,10 @@
 //
 // Ce module ne touche ni à la page ni au canevas : il tourne aussi dans les tests.
 
-export const PACK_FORMAT = 'bpmn-pilot-pack'
+const PACK_FORMAT = 'bpmn-pilot-pack'
 export const PACK_MANIFEST = 'bpmn-pilot-pack.json'
 // Garde-fous : un pack forgé ne doit pas remplir Mes diagrammes ni la mémoire de l'onglet.
-export const MAX_PACK_LEVELS = 200
+const MAX_PACK_LEVELS = 200
 
 const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }
 const decodeXml = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {

@@ -211,5 +211,3 @@ export async function markdownToDocx(markdown, { title = '', png = null, imageNa
   if (png) files.push({ name: 'word/media/diagram.png', data: png })
   return zip(files)
 }
-
-export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'

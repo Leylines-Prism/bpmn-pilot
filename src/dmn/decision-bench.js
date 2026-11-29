@@ -6,11 +6,11 @@
 import { T } from '../i18n/lang.js'
 import { summarize, parseEntry } from './dmn-model.js'
 import { evaluateDecision, casesPerRule } from './dmn-eval.js'
+import { escapeHtml as esc } from '../html-escape.js'
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const show = (v) => (v === null || v === undefined ? '∅' : typeof v === 'object' && !Array.isArray(v) ? (v.toString !== Object.prototype.toString ? String(v) : JSON.stringify(v)) : typeof v === 'string' ? `"${v}"` : String(v))
 
-export function resultText(d, r) {
+function resultText(d, r) {
   if (r.error === 'unique-conflict') return { error: true, text: T(`Rules ${r.matched.join(', ')} all apply, which the Unique hit policy forbids.`, `Les règles ${r.matched.join(', ')} s'appliquent ensemble, ce que la politique Unique interdit.`) }
   if (r.error === 'any-conflict') return { error: true, text: T(`Rules ${r.matched.join(', ')} apply with different outputs, which the Any hit policy forbids.`, `Les règles ${r.matched.join(', ')} s'appliquent avec des sorties différentes, ce que la politique Toutes interdit.`) }
   if (r.error === 'no-number') {

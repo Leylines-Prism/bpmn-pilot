@@ -13,7 +13,7 @@ import { readTable, tableToXml } from './table-import.js'
 // Lignes de tableau tirées de la grille : en-tête puis une ligne par tâche, enchaînées
 // dans l'ordre. Une décision (« … ? ») mène par « Oui » à la tâche suivante et par « Non »
 // à une fin dans le même couloir, que l'on pourra ensuite rebrancher.
-export function gridToRows(roles, tasks) {
+function gridToRows(roles, tasks) {
   const header = ['ID', T('Description', 'Description'), T('Next step ID', 'Étape suivante'),
     T('Connector label', 'Libellé du lien'), T('Shape type', 'Type'), T('Function', 'Fonction')]
   const list = tasks.filter((t) => t.label.trim())
