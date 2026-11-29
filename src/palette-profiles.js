@@ -4,6 +4,9 @@
 //   - Essentiel : événement de début, tâche, passerelle exclusive, événement de fin. Pour
 //     un premier diagramme, sans le reste du vocabulaire BPMN. Profil de départ quand le
 //     navigateur n'a encore retenu aucun choix ;
+//   - Logigramme : les formes d'un logigramme (src/flowchart/), posées sur des éléments
+//     BPMN : début et fin, étape, décision, entrée ou sortie, document, base de données,
+//     saisie manuelle, préparation, sous-programme, texte libre, et les couloirs ;
 //   - Camunda 8 : masque les éléments que le moteur Camunda 8 n'exécute pas. La liste suit
 //     la règle element-type de bpmnlint-plugin-camunda-compat 2.63.1 (celle de Camunda
 //     Modeler) pour la version visée par l'export (src/export-camunda.js) : passerelle
@@ -20,7 +23,7 @@ const KEY = 'bpmn-editor-palette-profile'
 const MENU = 'bpmn-pilot-palette-profile'
 const LOWEST = 1
 
-export const PROFILES = ['essential', 'full', 'camunda8']
+export const PROFILES = ['essential', 'flowchart', 'full', 'camunda8']
 
 // Nom d'une entrée de menu sans son préfixe : create-cancel-end → cancel-end.
 const menuName = (id) => id.replace(/^(create-|append-|replace-with-)/, '')
@@ -37,7 +40,16 @@ const ESSENTIAL = {
 // Éléments que Camunda 8 n'exécute pas (bpmnlint-plugin-camunda-compat, element-type).
 const CAMUNDA8_HIDDEN = /^(complex-gateway|transaction|cancel-.*|.*-cancel)$/
 
+// Logigramme : seuls les outils, les couloirs et les entrées du logigramme (préfixe fc-).
+const FLOWCHART_PALETTE = new Set(['hand-tool', 'lasso-tool', 'space-tool', 'global-connect-tool', 'tool-separator', 'create.participant-expanded'])
+
 export function keepEntry(profile, kind, id) {
+  if (id.startsWith('fc-')) return profile === 'flowchart'
+  if (profile === 'flowchart') {
+    if (kind === 'palette') return FLOWCHART_PALETTE.has(id) || !(id.startsWith('create') || id.endsWith('-tool'))
+    if (kind === 'context-pad') return !id.startsWith('append')
+    return false
+  }
   if (profile === 'essential') {
     if (kind === 'palette') return ESSENTIAL.palette.has(id) || !(id.startsWith('create') || id.endsWith('-tool'))
     if (kind === 'context-pad') return !id.startsWith('append') || ESSENTIAL.append.has(id)
@@ -59,11 +71,13 @@ const filtered = (profile, kind) => (entries) => {
 const label = (p) => ({
   full: T('Full', 'Complète'),
   essential: T('Essential', 'Essentiel'),
+  flowchart: T('Flowchart', 'Logigramme'),
   camunda8: 'Camunda 8',
 })[p]
 const description = (p) => ({
   full: T('Every BPMN element.', 'Tous les éléments BPMN.'),
   essential: T('Start, task, exclusive gateway, end: enough for a first diagram.', 'Début, tâche, passerelle exclusive, fin : de quoi faire un premier diagramme.'),
+  flowchart: T('Flowchart shapes (start, step, decision, document…) on BPMN elements: the file stays BPMN.', 'Formes de logigramme (début, étape, décision, document…) sur des éléments BPMN : le fichier reste du BPMN.'),
   camunda8: T('Hides what Camunda 8 does not run: complex gateway, transaction, cancel events.', 'Masque ce que Camunda 8 n\'exécute pas : passerelle complexe, transaction, événements d\'annulation.'),
 })[p]
 

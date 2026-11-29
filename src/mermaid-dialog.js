@@ -37,7 +37,7 @@ const EXAMPLE = () => T(`flowchart LR
   C -.-> DB[(Stock)]`)
 
 // onCreate(xml, name) renvoie un message d'erreur, ou rien si le diagramme est ouvert.
-export function setupMermaidDialog({ openButton, onCreate }) {
+export function setupMermaidDialog({ openButton, onCreate, flowchart = () => false }) {
   const dialog = document.createElement('dialog')
   dialog.id = 'mermaid-dialog'
   dialog.innerHTML = `
@@ -81,7 +81,7 @@ export function setupMermaidDialog({ openButton, onCreate }) {
   function show() {
     error.textContent = ''
     if (!text.value.trim()) { preview.innerHTML = ''; create.disabled = true; return null }
-    const r = importMermaid(text.value, { subgraphs: mode(), T })
+    const r = importMermaid(text.value, { subgraphs: mode(), flowchart: flowchart(), T })
     const c = r.counts
     const parts = c ? [
       `<strong>${T(`${num(c.tasks)} task(s)`, `${num(c.tasks)} tâche(s)`)}</strong>`,
@@ -142,7 +142,7 @@ export function setupMermaidDialog({ openButton, onCreate }) {
     if (!show() || create.disabled) return
     create.disabled = true
     const name = fileName || T('Process', 'Processus')
-    const r = await mermaidToDiagram(text.value, { name, subgraphs: mode(), T })
+    const r = await mermaidToDiagram(text.value, { name, subgraphs: mode(), flowchart: flowchart(), T })
     const failure = r.errors.length ? r.errors.join(' ') : await onCreate(r.xml, name, r)
     create.disabled = false
     if (failure === REPLACE_CANCELLED) return

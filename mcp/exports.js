@@ -1,5 +1,5 @@
 // Exports enregistrés sur le serveur (version docker) : le menu Exporter de l'éditeur et l'outil
-// export_diagram peuvent déposer leurs fichiers (.bpmn, .xml, .dmn, SVG, PNG, PDF, Markdown, page HTML,
+// export_diagram peuvent déposer leurs fichiers (.bpmn, .xml, .dmn, .drawio, SVG, PNG, PDF, Markdown, page HTML,
 // Word, Excel, .bpmn chiffré) dans ce dossier, sous le nom du diagramme.
 // Un fichier existant n'est jamais remplacé : « Mon processus (2).pdf » s'ajoute à côté.
 // Le dossier est monté par docker-compose, ou mcp/data/exports en développement.
@@ -32,6 +32,8 @@ export const FORMATS = {
   bpmn: (buf) => /<([\w-]+:)?definitions[\s>]/.test(xmlText(buf) ?? ''),
   xml: (buf) => /<([\w-]+:)?definitions[\s>]/.test(xmlText(buf) ?? ''),
   svg: (buf) => /<svg[\s>]/.test(xmlText(buf) ?? ''),
+  // Fichier draw.io : le XML de mxGraph.
+  drawio: (buf) => /<(mxfile|mxGraphModel)[\s>]/.test(xmlText(buf) ?? ''),
   png: (buf) => buf.length > PNG.length && buf.subarray(0, PNG.length).equals(PNG),
   pdf: (buf) => buf.subarray(0, 5).toString('latin1') === '%PDF-',
   // Rapport de processus, fiches de procédure, récits utilisateur : texte UTF-8 valide, sans caractère nul.

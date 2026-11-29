@@ -14,7 +14,7 @@ import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
 import GridModule from 'diagram-js-grid'
 import { CopyAsImageModule } from 'bpmn-js-copy-as-image'
-import lintConfig, { lintConfigWithout, MODULE_RULES } from './lint/lint-config.js'
+import lintConfig, { lintConfigWithout, MODULE_RULES, FLOWCHART_RULES_OFF } from './lint/lint-config.js'
 import { LintProcessBadgeModule } from './lint-process-badge.js'
 import { LintNavigatorModule } from './lint-navigator.js'
 import TranslateModule from './i18n/translate.js'
@@ -59,6 +59,8 @@ import { setupSimulationSpeed } from './simulation-speed.js'
 import { setupSimulationAutopilot } from './simulation-autopilot.js'
 import PaletteProfilesModule from './palette-profiles.js'
 import { PaletteFitModule } from './palette-fit.js'
+import { FlowchartRenderModule, flowchartShape } from './flowchart/renderer.js'
+import { FlowchartPaletteModule, FLOWCHART_PROFILE } from './flowchart/palette.js'
 import { setupMining } from './mining/mining-ui.js'
 import { setupHeatmap } from './heatmap.js'
 import { setupExpertMode, setExpert, isExpert, EXPERT_EVENT } from './expert-mode.js'
@@ -104,6 +106,8 @@ import { looksLikeMermaid } from './mermaid-import.js'
 import { confirmReplace, REPLACE_CANCELLED, hasContent } from './replace-confirm.js'
 import { onSharedFragment, readSharedFragment, setupShareDialog, takeSharedFragment } from './share-dialog.js'
 import { confirmDialog } from './confirm-dialog.js'
+import { drawioToBpmn, looksLikeDrawio } from './flowchart/drawio.js'
+import { extractFromPng, extractFromSvg } from './embedded-diagram.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -198,6 +202,8 @@ const modeler = new BpmnModeler({
     CreateAppendAnythingModule,
     PaletteProfilesModule,
     PaletteFitModule,
+    FlowchartRenderModule,
+    FlowchartPaletteModule,
     BpmnColorPickerModule,
     CustomColorModule,
     LabelStyleModule,
@@ -331,12 +337,17 @@ document.getElementById('btn-new').addEventListener('click', async () => {
 document.getElementById('btn-open').addEventListener('click', () => {
   document.getElementById('file-input').click()
 })
+document.getElementById('btn-open-drawio').addEventListener('click', () => {
+  document.getElementById('file-input').click()
+})
 
 // Import commun au bouton Ouvrir, au glisser-déposer et à la fenêtre Importer XML.
 // Renvoie un message d'erreur, ou rien si l'import a réussi.
 async function importAndReport(xml, fileName, { encrypted = false } = {}) {
   try {
     const { warnings, laidOut } = await importDiagram(modeler, xml)
+    // Un logigramme (formes bpmnpilot:shape) s'ouvre avec la palette Logigramme.
+    if (modeler.get('elementRegistry').find((el) => el.type !== 'label' && flowchartShape(el))) modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
     sensitive = encrypted
     library.unlink()
     setBaseName(fileName ? fileName.replace(/\.(bpmn|xml)$/i, '') : DEFAULT_NAME)
@@ -393,16 +404,51 @@ async function importFile(file) {
       return
     }
   }
-  if (!/\.(bpmn|xml)$/i.test(file.name)) {
-    track('fichier-invalide', { cause: 'format' })
-    alert(T('Unsupported format: choose a .bpmn, .xml or .mmd file.', 'Format non pris en charge : choisissez un fichier .bpmn, .xml ou .mmd.'))
+  // Image exportée par BPMN Pilot : elle porte le .bpmn (src/embedded-diagram.js).
+  if (/\.(png|svg)$/i.test(file.name)) {
+    const xml = /\.png$/i.test(file.name) ? extractFromPng(new Uint8Array(await file.arrayBuffer())) : extractFromSvg(await file.text())
+    if (!xml) {
+      track('fichier-invalide', { cause: 'image' })
+      alert(T('This image holds no diagram: only the PNG and SVG exported by BPMN Pilot can be reopened.', 'Cette image ne contient pas de diagramme : seuls les PNG et SVG exportés par BPMN Pilot se rouvrent.'))
+      return
+    }
+    const failure = await importAndReport(xml, file.name.replace(/\.(png|svg)$/i, ''))
+    if (failure) alert(T('Import failed: ', 'Import impossible : ') + failure)
+    else track('fichier-ouvert', { source: 'image' })
     return
   }
-  const failure = await importAndReport(await file.text(), file.name)
+  if (!/\.(bpmn|xml|drawio)$/i.test(file.name)) {
+    track('fichier-invalide', { cause: 'format' })
+    alert(T('Unsupported format: choose a .bpmn, .xml, .drawio or .mmd file, or a PNG or SVG exported by BPMN Pilot.', 'Format non pris en charge : choisissez un fichier .bpmn, .xml, .drawio ou .mmd, ou un PNG ou un SVG exporté par BPMN Pilot.'))
+    return
+  }
+  const text = await file.text()
+  if (/\.drawio$/i.test(file.name) || looksLikeDrawio(text)) return importDrawio(text, file.name.replace(/\.(drawio|xml)$/i, ''))
+  const failure = await importAndReport(text, file.name)
   if (failure) {
     track('fichier-invalide', { cause: 'lecture' })
     alert(T('Import failed: ', 'Import impossible : ') + failure)
   } else track('fichier-ouvert', { source: 'fichier' })
+}
+
+// Fichier draw.io : converti en BPMN avec les formes du logigramme, aux positions du fichier,
+// et la palette passe au profil Logigramme pour continuer le dessin.
+async function importDrawio(text, name) {
+  const r = await drawioToBpmn(text, { name: name || T('Process', 'Processus'), T })
+  if (r.errors.length) {
+    track('fichier-invalide', { cause: 'drawio' })
+    alert(T('Import failed: ', 'Import impossible : ') + r.errors.join(' '))
+    return r.errors.join(' ')
+  }
+  const failure = await importAndReport(r.xml, name ? `${name}.bpmn` : null)
+  if (failure) {
+    alert(T('Import failed: ', 'Import impossible : ') + failure)
+    return failure
+  }
+  modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
+  const note = r.warnings.length ? ` ${r.warnings.join(' ')}` : ''
+  setStatus(T(`draw.io file opened as a flowchart.${note}`, `Fichier draw.io ouvert en logigramme.${note}`))
+  track('fichier-ouvert', { source: 'drawio' })
 }
 
 document.getElementById('file-input').addEventListener('change', async (e) => {
@@ -421,6 +467,8 @@ setupXmlDialog({
       return
     }
     if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
+    // XML de draw.io collé : converti comme un fichier .drawio.
+    if (looksLikeDrawio(xml)) return importDrawio(xml, null)
     const failure = await importAndReport(xml, null)
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'xml' } : { source: 'xml' })
     return failure
@@ -457,6 +505,8 @@ setupGridDialog({
 // Ouvrir > Depuis Mermaid : un flowchart converti sans IA, puis rangé automatiquement.
 const mermaidDialog = setupMermaidDialog({
   openButton: document.getElementById('btn-import-mermaid'),
+  // Profil Logigramme : les formes Mermaid deviennent des formes du logigramme.
+  flowchart: () => modeler.get('paletteProfiles').get() === FLOWCHART_PROFILE,
   onCreate: async (xml, name) => {
     if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
@@ -561,6 +611,7 @@ for (const menu of document.querySelectorAll('#toolbar .menu[popover]')) {
 }
 
 document.getElementById('btn-save-xml').addEventListener('click', () => exportFile('xml'))
+document.getElementById('btn-save-drawio').addEventListener('click', () => exportFile('drawio'))
 
 setupXmlExport({
   openButton: document.getElementById('btn-xml'),
@@ -1239,15 +1290,19 @@ simButton.addEventListener('click', () => {
 {
   const linting = modeler.get('linting')
   let last = ''
+  // Profil Logigramme : les règles qui n'ont pas de sens pour un logigramme se taisent aussi.
   const sync = () => {
     const hidden = Object.keys(MODULE_RULES).filter((id) => !(isExpert() && isModuleOn(id)))
-    if (hidden.join() === last) return
-    last = hidden.join()
-    linting.setLinterConfig(hidden.length ? lintConfigWithout(hidden) : lintConfig)
+    const extra = modeler.get('paletteProfiles').get() === FLOWCHART_PROFILE ? FLOWCHART_RULES_OFF : []
+    const key = [...hidden, ...extra].join()
+    if (key === last) return
+    last = key
+    linting.setLinterConfig(key ? lintConfigWithout(hidden, extra) : lintConfig)
   }
   sync()
   window.addEventListener(MODULES_EVENT, sync)
   window.addEventListener(EXPERT_EVENT, sync)
+  modeler.get('eventBus').on('bpmn-pilot.palette-profile.changed', sync)
 }
 
 function download(content, filename, type) {

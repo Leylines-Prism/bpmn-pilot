@@ -30,6 +30,7 @@ import { unconnectedNotice } from './unconnected.js'
 import { fitView } from './fit-view.js'
 import { mermaidToDiagram } from './mermaid-import.js'
 import { bpmnToMermaid } from './mermaid-export.js'
+import { SHAPES, shapeOfBo, typeForShape } from './flowchart/shapes.js'
 import { T } from './i18n/lang.js'
 import { isTimerDefinition, timerKind, timerOf } from './timer-definition.js'
 import { hasTaskIcon } from './task-icon-label.js'
@@ -37,7 +38,7 @@ import { FONTS, applyFont, applyTextColor, fillOf, fontOf, hasText, luminance, r
 import { miningTools } from './mining/mining-tools.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
-const DIAGRAM_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'camunda8', 'camunda7']
+const DIAGRAM_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio', 'camunda8', 'camunda7']
 
 // Valeurs FEEL (dates, durées) en texte, pour la réponse JSON de l'outil.
 const plain = (v) => (v === null || v === undefined ? null : Array.isArray(v) ? v.map(plain) : typeof v === 'object' ? (Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : String(v)) : v)
@@ -366,6 +367,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     if (marker) out.marker = marker
     if (bo.triggeredByEvent) out.eventSubProcess = true
     if (isAgentStep(bo)) out.agent = true
+    const fcShape = shapeOfBo(bo)
+    if (fcShape) out.shape = fcShape
     const style = styleOf(element)
     if (style) out.style = style
     // Documentation (Markdown) : le Co-pilote s'appuie dessus pour répondre et rédiger.
@@ -529,7 +532,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
   }
 
   function createShape(spec) {
-    const attrs = { type: withPrefix(spec.type) }
+    // Forme de logigramme : le type BPMN suit la forme s'il ne lui convient pas.
+    const type = spec.shape ? typeForShape(spec.shape, withPrefix(spec.type || SHAPES[spec.shape].type)) : withPrefix(spec.type)
+    const attrs = { type }
+    if (spec.shape) Object.assign(attrs, { width: SHAPES[spec.shape].width, height: SHAPES[spec.shape].height })
     if (spec.eventDefinition) attrs.eventDefinitionType = withPrefix(spec.eventDefinition)
     if (spec.eventSubProcess) {
       if (attrs.type !== 'bpmn:SubProcess') throw new Error('eventSubProcess applies only to a SubProcess.')
@@ -541,10 +547,45 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     try {
       // Un pool reçoit son propre processus, pour pouvoir contenir des lanes et des formes.
       if (attrs.type === 'bpmn:Participant') return elementFactory.createParticipantShape({})
-      return elementFactory.createShape(attrs)
+      const shape = elementFactory.createShape(attrs)
+      if (spec.shape) getBusinessObject(shape).set('bpmnpilot:shape', spec.shape)
+      return shape
     } catch (err) {
       throw new Error(`Invalid BPMN type "${spec.type}": ${err.message}`, { cause: err })
     }
+  }
+
+  // Pose ou retire (null) une forme de logigramme : le type BPMN change si la forme ne lui
+  // convient pas, et la forme prend sa taille, au même centre.
+  function setFlowchartShape(element, shape) {
+    if (shape === null || shape === '') {
+      modeling.updateModdleProperties(element, getBusinessObject(element), { 'bpmnpilot:shape': undefined })
+      return element
+    }
+    if (!SHAPES[shape]) throw new Error(`Unknown flowchart shape "${shape}": ${Object.keys(SHAPES).join(', ')}`)
+    let target = element
+    // Centre d'origine : un remplacement garde le coin haut gauche, pas le centre.
+    const cx = element.x + element.width / 2
+    const cy = element.y + element.height / 2
+    let type = typeForShape(shape, element.type)
+    // Début ou fin selon les flux : un terminateur ne coupe pas un flux existant.
+    if (shape === 'terminator' && type !== element.type) {
+      const ins = element.incoming?.some((c) => is(c, 'bpmn:SequenceFlow'))
+      const outs = element.outgoing?.some((c) => is(c, 'bpmn:SequenceFlow'))
+      type = !ins ? 'bpmn:StartEvent' : !outs ? 'bpmn:EndEvent' : 'bpmn:IntermediateThrowEvent'
+    }
+    if (type !== element.type) {
+      target = bpmnReplace.replaceElement(element, { type })
+      if (!target) throw new Error(`Cannot give the shape ${shape} to ${element.id}`)
+    }
+    modeling.updateModdleProperties(target, getBusinessObject(target), { 'bpmnpilot:shape': shape })
+    const { width, height } = SHAPES[shape]
+    if (!is(target, 'bpmn:TextAnnotation') && (target.width !== width || target.height !== height)) {
+      modeling.resizeShape(target, { x: Math.round(cx - width / 2), y: Math.round(cy - height / 2), width, height })
+    }
+    // Flux recalculés d'après la nouvelle forme (un remplacement les laisse parfois en détour).
+    for (const c of [...(target.incoming || []), ...(target.outgoing || [])]) modeling.layoutConnection(c)
+    return target
   }
 
   // Position libre à droite des formes existantes du conteneur.
@@ -634,8 +675,9 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       }
     },
 
-    async import_mermaid({ mermaid, subgraphs, name }) {
-      const r = await mermaidToDiagram(mermaid, { subgraphs, name: name || T('Process', 'Processus'), T })
+    async import_mermaid({ mermaid, subgraphs, name, flowchart }) {
+      const fc = flowchart ?? modeler.get('paletteProfiles').get() === 'flowchart'
+      const r = await mermaidToDiagram(mermaid, { subgraphs, flowchart: fc, name: name || T('Process', 'Processus'), T })
       if (r.errors.length) throw new Error(`${r.errors.join(' ')} Diagram unchanged.`)
       const { warnings } = await reloadWithCopy(modeler, () => modeler.importXML(r.xml))
       fitView(canvas)
@@ -780,6 +822,7 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
             if (!replaced) throw new Error(`Cannot replace ${spec.id}`)
             element = replaced
           }
+          if (spec.shape !== undefined) element = setFlowchartShape(element, spec.shape)
           if (spec.name !== undefined) modeling.updateLabel(element, spec.name)
           if (spec.documentation !== undefined) {
             const bo = getBusinessObject(element)

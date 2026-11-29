@@ -575,7 +575,7 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 ### For everyone
 
 - **Files**: name, new, open (file, pasted XML, or drop), export (.bpmn, .xml, SVG, PNG, PDF, password-encrypted
-  .bpmn file), copy
+  .bpmn file; the SVG and PNG carry the diagram and reopen for editing), copy
   as an image, print the diagram alone fitted to one page. The current diagram is restored when you
   come back.
 - **My diagrams**: save several diagrams, reopen, rename, delete. Ctrl+S saves.
@@ -585,10 +585,14 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   Visualizer columns read as they are), from a roles × tasks grid in a workshop, or from a Mermaid
   flowchart (pasted, or a .mmd or .md file). Export > Mermaid code gives the diagram back as a flowchart
   for a README or a wiki.
+- **Flowchart**: a palette profile with the classic flowchart shapes (ISO 5807: terminator, step,
+  decision, input / output, document, database, manual input, preparation, subroutine) drawn on BPMN
+  elements, so the file stays BPMN. Import and export of draw.io files (.drawio), and Mermaid flowcharts
+  converted shape for shape.
 - **Responsibilities**: assignee, systems used and RACI for each activity, plain-words conditions on
   decision branches. Procedure sheets in PDF, Markdown or Word, RACI matrix in Excel, and a single-file
   HTML documentation page: the read-only diagram, where a click on an element opens its sheet.
-- **Drawing**: palette with three profiles (Essential by default, Full, Camunda 8), context pad, copy and paste,
+- **Drawing**: palette with four profiles (Essential by default, Flowchart, Full, Camunda 8), context pad, copy and paste,
   undo and redo buttons, tidy up, BPMN rule checking, grid, minimap, timers in ISO 8601, and the Process
   panel for the properties of each element. Pasting XML, Mermaid, a table or a grid over a diagram asks
   before replacing it.

@@ -42,8 +42,12 @@ export const MODULE_RULES = {
   forms: ['bpmnpilot/form-data'],
 }
 
-// La même configuration, avec les règles des modules coupés à « off ».
-export function lintConfigWithout(hiddenModules = []) {
-  const off = Object.fromEntries(hiddenModules.flatMap((id) => MODULE_RULES[id] || []).map((rule) => [rule, 'off']))
+// Profil Logigramme : une étape où reviennent plusieurs flèches (une boucle, une reprise) est
+// l'usage normal d'un logigramme, pas une convergence implicite à signaler.
+export const FLOWCHART_RULES_OFF = ['fake-join']
+
+// La même configuration, avec les règles des modules coupés, et extraOff, à « off ».
+export function lintConfigWithout(hiddenModules = [], extraOff = []) {
+  const off = Object.fromEntries([...hiddenModules.flatMap((id) => MODULE_RULES[id] || []), ...extraOff].map((rule) => [rule, 'off']))
   return { ...packed, config: { ...packed.config, rules: { ...packed.config.rules, ...LOCAL_RULE_LEVELS, ...off } }, resolver: RESOLVER }
 }

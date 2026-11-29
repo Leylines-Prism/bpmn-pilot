@@ -2,8 +2,11 @@
 // passent par ici, pour que l'IA produise exactement le même fichier qu'un export à la main.
 
 import { exportPdf } from './export-pdf.js'
+import { embedInPng, embedInSvg } from './embedded-diagram.js'
+import { bpmnToDrawio } from './flowchart/drawio.js'
+import { shapeOfBo } from './flowchart/shapes.js'
 
-export const EXPORT_FORMATS = ['bpmn', 'svg', 'png', 'pdf']
+export const EXPORT_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio']
 
 // Documents du menu Exporter tirés du diagramme, produits par src/main.js (buildDocument) :
 // décisions, BPMN pour Camunda, rapport, fiches de procédure, page HTML, récits utilisateur, RACI.
@@ -21,6 +24,7 @@ const TYPES = {
   svg: 'image/svg+xml',
   png: 'image/png',
   pdf: 'application/pdf',
+  drawio: 'application/vnd.jgraph.mxfile',
 }
 
 // PNG : SVG de bpmn-js dessiné en x2 sur fond blanc.
@@ -51,15 +55,23 @@ async function renderPng(modeler) {
   }
 }
 
-// Renvoie { content (texte ou Blob), ext, type }. format : bpmn, xml, svg, png ou pdf.
+// Renvoie { content (texte ou Blob), ext, type }. format : bpmn, xml, svg, png, pdf ou drawio.
+// Le SVG et le PNG portent le .bpmn complet (src/embedded-diagram.js) : rouverts dans
+// BPMN Pilot, ils redonnent le diagramme.
 export async function renderExport(modeler, format, { title } = {}) {
   const type = TYPES[format]
   if (!type) throw new Error(`Unknown export format: ${format}`)
   let content
-  if (format === 'bpmn' || format === 'xml') content = (await modeler.saveXML({ format: true })).xml
-  else if (format === 'svg') content = (await modeler.saveSVG()).svg
-  else if (format === 'png') content = await renderPng(modeler)
-  else content = await exportPdf(modeler, { title })
+  const bpmn = async () => (await modeler.saveXML({ format: true })).xml
+  if (format === 'bpmn' || format === 'xml') content = await bpmn()
+  else if (format === 'svg') content = embedInSvg((await modeler.saveSVG()).svg, await bpmn())
+  else if (format === 'png') {
+    const png = new Uint8Array(await (await renderPng(modeler)).arrayBuffer())
+    content = new Blob([embedInPng(png, await bpmn())], { type: 'image/png' })
+  } else if (format === 'drawio') {
+    const root = modeler.get('canvas').getRootElement()
+    content = bpmnToDrawio(modeler.getDefinitions(), { shapeOf: shapeOfBo, name: root.businessObject?.name || 'Page-1' })
+  } else content = await exportPdf(modeler, { title })
   return { content, ext: format, type }
 }
 
