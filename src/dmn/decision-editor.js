@@ -14,9 +14,26 @@ import { createCompare } from './decision-compare.js'
 import frBpmn from '../i18n/fr.js'
 import { setDecisionTable } from './dmn-model.js'
 import { tableToRows, rowsToSpec } from './decision-sheet.js'
+import { dmnErrorText } from './decision-texts.js'
 import { readSheetFile, rowsToXlsx, rowsToCsv } from '../sheet-io.js'
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+// Le type FEEL « Any » garde son nom, comme string ou number : sa clé de traduction ne doit pas
+// croiser celle de la politique de résultat « Any » (Toutes).
+const TYPE_ANY = 'Any (data type)'
+const DATA_TYPES = ['string', 'boolean', 'number', 'date', 'time', 'date and time', 'days and time duration', 'years and months duration', 'Any']
+  .map((name) => ({ name, label: name === 'Any' ? TYPE_ANY : name, group: { id: 'built-in', name: 'Built-ins' } }))
+
+// Nom par défaut d'un service de décision, écrit en dur en anglais par dmn-js.
+function RenameNewElements(eventBus) {
+  eventBus.on('commandStack.shape.create.preExecute', 2000, ({ context }) => {
+    const bo = context.shape?.businessObject
+    if (bo?.name === 'New Decision Service') bo.name = T('New decision service', 'Nouveau service de décision')
+  })
+}
+RenameNewElements.$inject = ['eventBus']
+const renameModule = { __init__: ['bpmnPilotRenameNewElements'], bpmnPilotRenameNewElements: ['type', RenameNewElements] }
 
 let dialog = null
 let current = null // { modeler, baseline, mode, onSave, onClose, ... }
@@ -38,9 +55,9 @@ async function loadDmnJs() {
     import('dmn-js/dist/assets/dmn-font/css/dmn-embedded.css'),
   ])
   const translate = (template, replacements = {}) =>
-    (lang === 'fr' ? frDmn[template] ?? frBpmn[template] ?? template : template).replace(/{([^}]+)}/g, (_, k) => (k in replacements ? replacements[k] : `{${k}}`))
+    (template === TYPE_ANY ? 'Any' : lang === 'fr' ? frDmn[template] ?? frBpmn[template] ?? template : template).replace(/{([^}]+)}/g, (_, k) => (k in replacements ? replacements[k] : `{${k}}`))
   const translateModule = { translate: ['value', translate] }
-  return { DmnModeler, translateModule }
+  return { DmnModeler, translateModule, renameModule }
 }
 
 function build() {
@@ -54,6 +71,10 @@ function build() {
         <button type="button" role="tab" data-view="table">${T('Decision table', 'Table de décision')}</button>
         <button type="button" role="tab" data-view="drd">${T('Requirements (DRD)', 'Exigences (DRD)')}</button>
       </div>
+      <span class="dmn-history">
+        <button type="button" class="btn icon-only" id="dmn-undo" data-icon="undo" aria-label="${T('Undo', 'Annuler')}" title="${T('Undo (Ctrl+Z)', 'Annuler (Ctrl+Z)')}" disabled></button>
+        <button type="button" class="btn icon-only" id="dmn-redo" data-icon="redo" aria-label="${T('Redo', 'Rétablir')}" title="${T('Redo (Ctrl+Y)', 'Rétablir (Ctrl+Y)')}" disabled></button>
+      </span>
       <span class="dmn-grow"></span>
       <span class="dmn-copilot-wrap"><button type="button" class="btn dmn-ai" id="dmn-copilot" data-icon="assistant">${T('Fill in with the co-pilot', 'Remplir avec le Co-pilote')}</button><span class="copilot-help" role="img" tabindex="0" aria-label="${T('Connect an AI model to the co-pilot to use this function', 'Connectez un modèle d\'IA au Co-pilote pour utiliser cette fonction')}"><span class="copilot-help-icon" data-icon="help"></span></span></span>
       <button type="button" class="btn" id="dmn-test" data-icon="play" aria-pressed="false" title="${T('Try input values on this table and see which rules apply', 'Essayer des valeurs d\'entrée sur cette table et voir les règles qui s\'appliquent')}">${T('Test', 'Tester')}</button>
@@ -77,9 +98,39 @@ function build() {
   document.body.append(dialog)
   dialog.querySelector('.dmn-close').addEventListener('click', () => close())
   dialog.querySelector('#dmn-back').addEventListener('click', () => close())
+  // Les listes de dmn-js (politique de résultat, types) se ferment quand le focus quitte leur
+  // champ. Dans un <dialog> modal, cliquer une option donne le focus à la fenêtre, et la liste se
+  // fermait avant le clic : on garde le focus où il est.
+  dialog.addEventListener('mousedown', (e) => {
+    if (e.target.closest?.('.dms-select-options')) e.preventDefault()
+  }, true)
+  // Infobulles des poignées de colonne, écrites en dur en anglais par dmn-js.
+  if (lang === 'fr') {
+    const titles = { 'Move Input': 'Déplacer l\'entrée', 'Move Output': 'Déplacer la sortie' }
+    new MutationObserver(() => {
+      for (const el of dialog.querySelectorAll('#dmn-body .dmn-icon-drag[title^="Move "]')) el.title = titles[el.title] || el.title
+    }).observe(dialog, { childList: true, subtree: true })
+  }
+  dialog.querySelector('#dmn-undo').addEventListener('click', () => history('undo'))
+  dialog.querySelector('#dmn-redo').addEventListener('click', () => history('redo'))
+  // Ctrl+Z et Ctrl+Y quand le focus n'est pas dans la vue (après un clic dans une zone vide) :
+  // dmn-js traite et arrête ceux qui naissent dans sa vue.
+  dialog.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.matches?.('[contenteditable], input, select, textarea')) return
+    const key = e.key.toLowerCase()
+    const action = key === 'y' || (key === 'z' && e.shiftKey) ? 'redo' : key === 'z' ? 'undo' : null
+    if (!action) return
+    e.preventDefault()
+    history(action)
+  })
   dialog.addEventListener('cancel', (e) => {
     // Échap pendant une saisie dans la table ferme d'abord la saisie (dmn-js), pas la fenêtre.
     if (dialog.querySelector('.dmn-main').contains(document.activeElement) && document.activeElement.matches('[contenteditable], input, select, textarea')) {
+      e.preventDefault()
+      return
+    }
+    // Échap dans le DRD annule d'abord l'outil en cours (création, connexion, lasso) ou le menu ouvert.
+    if (cancelDrdGesture()) {
       e.preventDefault()
       return
     }
@@ -128,9 +179,38 @@ function build() {
     try {
       say(await current.addToDiagram(await currentXml()))
     } catch (err) {
-      say(T(`Cannot add it: ${err.message}`, `Ajout impossible : ${err.message}`), true)
+      say(T(`Cannot add it: ${err.message}`, `Ajout impossible : ${dmnErrorText(err)}`), true)
     }
   })
+}
+
+// Pile d'annulation de la vue affichée (table, DRD ou expression littérale).
+function activeCommandStack() {
+  try { return current?.modeler.getActiveViewer()?.get('commandStack') || null } catch { return null }
+}
+
+function history(action) {
+  const stack = activeCommandStack()
+  if (!stack) return
+  if (action === 'undo' ? stack.canUndo() : stack.canRedo()) stack[action]()
+}
+
+function syncHistory() {
+  if (!dialog) return
+  const stack = activeCommandStack()
+  dialog.querySelector('#dmn-undo').disabled = !stack?.canUndo()
+  dialog.querySelector('#dmn-redo').disabled = !stack?.canRedo()
+}
+
+function cancelDrdGesture() {
+  if (current?.modeler.getActiveView()?.type !== 'drd') return false
+  const viewer = current.modeler.getActiveViewer()
+  const service = (name) => { try { return viewer.get(name, false) } catch { return null } }
+  const popupMenu = service('popupMenu')
+  if (popupMenu?.isOpen?.()) { popupMenu.close(); return true }
+  const dragging = service('dragging')
+  if (dragging?.context?.()) { dragging.cancel(); return true }
+  return false
 }
 
 // Tableur : export de la table affichée, ou remplacement de ses colonnes et règles par un tableau.
@@ -210,8 +290,8 @@ function guideHtml() {
     <p>${T('A decision table reads row by row: <strong>When</strong> the inputs match the entries of a row, <strong>Then</strong> the outputs take the values of that row.',
       'Une table de décision se lit ligne par ligne : <strong>Quand</strong> les entrées correspondent aux cases d\'une ligne, <strong>Alors</strong> les sorties prennent les valeurs de cette ligne.')}</p>
     <ol>
-      <li>${T('Name the columns: click the edit button of <strong>Input</strong> and <strong>Output</strong> to give them business names, such as Impact and Category, and their type.',
-        'Nommez les colonnes : le bouton crayon de <strong>Entrée</strong> et de <strong>Sortie</strong> leur donne un nom métier, par exemple Impact et Catégorie, et un type.')}</li>
+      <li>${T('Name the columns: double-click the header <strong>Input</strong> or <strong>Output</strong> to give it a business name, such as Impact or Category, and a type.',
+        'Nommez les colonnes : un double-clic sur l\'en-tête <strong>Entrée</strong> ou <strong>Sortie</strong> lui donne un nom métier, par exemple Impact ou Catégorie, et un type.')}</li>
       <li>${T('Add a rule with the <strong>+</strong> under the table, then write each cell in FEEL: ', 'Ajoutez une règle avec le <strong>+</strong> sous la table, puis écrivez chaque case en FEEL : ')}
         ${ex(T('"High"', '"Fort"'))} ${T('text between double quotes', 'texte entre guillemets')}, ${ex('&lt; 1000')}, ${ex('[1..10]')}, ${ex('-')} ${T('for any value', 'pour « toute valeur »')}.</li>
       <li>${T('Choose the hit policy above the table: Unique (default) forbids two rules that apply together.', 'Choisissez la politique de résultat au-dessus de la table : Unique, par défaut, interdit que deux règles s\'appliquent ensemble.')}</li>
@@ -329,6 +409,11 @@ function syncTabs() {
     tab.setAttribute('aria-selected', String(on))
   }
   const onTable = view.type === 'decisionTable'
+  // L'onglet de la décision dit ce qu'il montre : table, expression littérale ou autre logique.
+  const shown = view.type !== 'drd' ? view : (current.decisionId && decisionViewOf(current.decisionId)) || current.modeler.getViews().find((v) => v.type === 'decisionTable') || current.modeler.getViews().find((v) => v.type !== 'drd')
+  dialog.querySelector('.dmn-tabs [data-view="table"]').textContent = shown?.type === 'literalExpression'
+    ? T('Literal expression', 'Expression littérale')
+    : !shown || shown.type === 'decisionTable' ? T('Decision table', 'Table de décision') : T('Decision logic', 'Logique de décision')
   dialog.querySelector('#dmn-test').hidden = !onTable
   dialog.querySelector('#dmn-sheet').hidden = !onTable
   if (side === 'bench') setSide(onTable ? 'bench' : null)
@@ -338,8 +423,10 @@ function syncTabs() {
   if (viewer && !watched.has(viewer)) {
     watched.add(viewer)
     viewer.get('eventBus').on('elements.changed', () => { refreshGuide() })
+    viewer.get('eventBus').on('commandStack.changed', () => { syncHistory() })
   }
   refreshGuide()
+  syncHistory()
   // Pas de table à montrer : l'onglet Table de décision ne mène nulle part.
   dialog.querySelector('.dmn-tabs [data-view="table"]').disabled = !current.modeler.getViews().some((v) => v.type !== 'drd')
 }
@@ -349,13 +436,13 @@ function syncTabs() {
 export async function openDecisionEditor(options) {
   if (!dialog) build()
   if (current) await close()
-  const { DmnModeler, translateModule } = await loadDmnJs()
+  const { DmnModeler, translateModule, renameModule } = await loadDmnJs()
   const body = dialog.querySelector('#dmn-body')
   body.replaceChildren()
   const modeler = new DmnModeler({
     container: body,
-    common: { additionalModules: [translateModule] },
-    drd: { additionalModules: [translateModule] },
+    common: { additionalModules: [translateModule], dataTypes: DATA_TYPES },
+    drd: { additionalModules: [translateModule, renameModule] },
     decisionTable: { additionalModules: [translateModule] },
     literalExpression: { additionalModules: [translateModule] },
     boxedExpression: { additionalModules: [translateModule] },
@@ -386,7 +473,7 @@ export async function openDecisionEditor(options) {
   try {
     await modeler.importXML(options.xml)
   } catch (err) {
-    say(T(`This decision model cannot be opened: ${err.message}`, `Ce modèle de décision ne s'ouvre pas : ${err.message}`), true)
+    say(T(`This decision model cannot be opened: ${err.message}`, `Ce modèle de décision ne s'ouvre pas : ${dmnErrorText(err)}`), true)
     return
   }
   current.baseline = await currentXml()

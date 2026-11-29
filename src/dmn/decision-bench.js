@@ -13,6 +13,10 @@ const show = (v) => (v === null || v === undefined ? '∅' : typeof v === 'objec
 export function resultText(d, r) {
   if (r.error === 'unique-conflict') return { error: true, text: T(`Rules ${r.matched.join(', ')} all apply, which the Unique hit policy forbids.`, `Les règles ${r.matched.join(', ')} s'appliquent ensemble, ce que la politique Unique interdit.`) }
   if (r.error === 'any-conflict') return { error: true, text: T(`Rules ${r.matched.join(', ')} apply with different outputs, which the Any hit policy forbids.`, `Les règles ${r.matched.join(', ')} s'appliquent avec des sorties différentes, ce que la politique Toutes interdit.`) }
+  if (r.error === 'no-number') {
+    const n = r.matched.length
+    return { error: true, text: T(`${n > 1 ? `Rules ${r.matched.join(', ')} apply` : `Rule ${r.matched[0]} applies`}, but give${n > 1 ? '' : 's'} no number to aggregate: Collect (sum, min, max) needs a single number output.`, `${n > 1 ? `Les règles ${r.matched.join(', ')} s'appliquent` : `La règle ${r.matched[0]} s'applique`}, mais ne donne${n > 1 ? 'nt' : ''} aucun nombre à agréger : Collecte (somme, min., max.) demande une seule sortie de type nombre.`) }
+  }
   if (!r.matched.length) return { error: false, none: true, text: T('No rule applies: the result is empty.', 'Aucune règle ne s\'applique : le résultat est vide.') }
   const rules = r.matched.length > 1 ? T(`Rules ${r.matched.join(', ')}`, `Règles ${r.matched.join(', ')}`) : T(`Rule ${r.matched[0]}`, `Règle ${r.matched[0]}`)
   // Les sorties sont nommées par leur libellé (Plat), pas par leur variable (desiredDish).
@@ -92,10 +96,11 @@ export function createBench(container, { getDecision, onHits }) {
     try {
       const r = evaluateDecision(decision, values)
       const t = resultText(decision, r)
-      say(t.text + (r.warnings.length ? `\n${r.warnings.join('\n')}` : ''), t.error ? 'error' : t.none ? 'none' : 'ok')
+      const warnings = T(r.warnings, r.warningsFr || r.warnings)
+      say(t.text + (warnings.length ? `\n${warnings.join('\n')}` : ''), t.error ? 'error' : t.none ? 'none' : 'ok')
       onHits(r.matched)
     } catch (err) {
-      say(err.message, 'error')
+      say(T(err.message, err.fr || err.message), 'error')
       onHits([])
     }
   }

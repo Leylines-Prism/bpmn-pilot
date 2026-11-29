@@ -34,6 +34,8 @@ body.presenting .dmn-badge:not(:has(svg)), body.presenting .dmn-badge.broken,
 #properties-panel .dmn-findings .dmn-error { color: var(--danger, #B42318); }
 #properties-panel .dmn-findings .dmn-warning { color: var(--warm); }
 #properties-panel .dmn-findings .dmn-info { color: var(--ink-muted); }
+#properties-panel .dmn-unreadable { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+#properties-panel .dmn-unreadable .dmn-error { margin: 0; font-size: 12px; line-height: 18px; color: var(--danger, #B42318); }
 #properties-panel .dmn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 #properties-panel .dmn-actions.column { flex-direction: column; align-items: stretch; }
 #properties-panel .dmn-button {
@@ -72,6 +74,7 @@ body.presenting .dmn-badge:not(:has(svg)), body.presenting .dmn-badge.broken,
 #dmn-dialog .dmn-title { display: flex; flex-direction: column; min-width: 0; }
 #dmn-dialog .dmn-title small { font-size: 12px; line-height: 16px; color: var(--ink-muted); }
 #dmn-dialog .dmn-title h2 { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 36vw; }
+#dmn-dialog .dmn-history { display: flex; gap: 2px; }
 #dmn-dialog .dmn-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--surface-sunken); }
 #dmn-dialog .dmn-tabs button {
   border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 13px;

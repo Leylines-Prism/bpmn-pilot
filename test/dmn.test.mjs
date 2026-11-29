@@ -123,9 +123,9 @@ test('DMN 1.1 files are migrated, a 1.3 namespace in plain text does not count',
 
 test('the test bench applies the hit policy and builds one case per rule', async () => {
   const [d] = (await summarize((await setDecisionTable('', RISK)).xml)).decisions
-  assert.deepEqual(evaluateDecision(d, [500, 'Particulier']), { matched: [1], warnings: [], result: { risque: 'faible' } })
+  assert.deepEqual(evaluateDecision(d, [500, 'Particulier']), { matched: [1], warnings: [], warningsFr: [], result: { risque: 'faible' } })
   assert.deepEqual(evaluateDecision(d, { Montant: '1000', categorie: '"Pro"' }).result, { risque: 'élevé' })
-  assert.deepEqual(evaluateDecision(d, { Montant: 500, Catégorie: 'Pro' }), { matched: [], warnings: [], result: null })
+  assert.deepEqual(evaluateDecision(d, { Montant: 500, Catégorie: 'Pro' }), { matched: [], warnings: [], warningsFr: [], result: null })
   assert.throws(() => evaluateDecision(d, ['beaucoup', 'Pro']), /Montant.*not a number/)
   const cases = casesPerRule(d)
   assert.deepEqual(cases, [{ rule: 1, inputs: [999, 'Particulier'] }, { rule: 2, inputs: [1000, 'Particulier'] }])
@@ -272,4 +272,46 @@ test('a plain sheet without the optional rows is read, with English or French wo
   ])
   assert.throws(() => rowsToSpec([['', 'Montant', 'Risque'], ['1', '< 5', 'x']]), /Row 1/)
   assert.throws(() => rowsToSpec([['', 'Input', 'Output'], ['Type', 'nombre', 'string']]), /Unknown type "nombre" in column B/)
+})
+
+test('cells and expressions that FEEL cannot read are reported, valid ones are not', async () => {
+  const { xml, decisionId } = await setDecisionTable(null, {
+    name: 'Choisir le transporteur',
+    hitPolicy: 'FIRST',
+    inputs: [{ label: 'Poids', expression: 'poids', type: 'number' }, { label: 'Pays', expression: 'pays', type: 'string' }],
+    outputs: [{ label: 'Transporteur', name: 'transporteur', type: 'string' }],
+    rules: [
+      { inputs: ['[5..', '"FR"'], outputs: ['"DHL"'] },
+      { inputs: ['< 5', 'not("FR")'], outputs: ['"Colissimo'] },
+      { inputs: ['[5..30]', '-'], outputs: ['"UPS"'] },
+    ],
+  })
+  const d = (await summarize(xml)).decisions.find((x) => x.id === decisionId)
+  const feel = checkDecision(d).filter((f) => f.code === 'feel')
+  assert.deepEqual(feel.map((f) => f.rules), [[1], [2]])
+  assert.match(feel[0].fr, /Règle 1, entrée « Poids » : \[5\.\. ne se lit pas en FEEL/)
+  const r = evaluateDecision(d, [12, 'FR'])
+  assert.ok(r.warningsFr.length && r.warningsFr.every((w) => /^Règle \d/.test(w)))
+})
+
+test('Collect with an aggregation needs a single number output, and evaluating it does not fail', async () => {
+  const base = {
+    name: 'Frais', hitPolicy: 'COLLECT', aggregation: 'MIN',
+    inputs: [{ label: 'Poids', expression: 'poids', type: 'number' }],
+    outputs: [{ label: 'Transporteur', name: 'transporteur', type: 'string' }],
+    rules: [{ inputs: ['< 10'], outputs: ['"DHL"'] }, { inputs: ['< 20'], outputs: ['"UPS"'] }],
+  }
+  const read = async (spec) => (await summarize((await setDecisionTable(null, spec)).xml)).decisions[0]
+  const text = await read(base)
+  assert.deepEqual(codes(checkDecision(text)).filter((c) => c.startsWith('aggregation')), ['aggregation-type'])
+  assert.deepEqual(evaluateDecision(text, [5]), { matched: [1, 2], warnings: [], warningsFr: [], result: null, error: 'no-number' })
+  const two = await read({ ...base, aggregation: 'COUNT', outputs: [...base.outputs, { label: 'Délai', name: 'delai', type: 'number' }], rules: base.rules.map((r) => ({ ...r, outputs: [...r.outputs, '2'] })) })
+  assert.deepEqual(codes(checkDecision(two)).filter((c) => c.startsWith('aggregation')), ['aggregation-outputs'])
+  const numbers = await read({ ...base, outputs: [{ label: 'Prix', name: 'prix', type: 'number' }], rules: [{ inputs: ['< 10'], outputs: ['7'] }, { inputs: ['< 20'], outputs: ['4'] }] })
+  assert.deepEqual(codes(checkDecision(numbers)).filter((c) => c.startsWith('aggregation')), [])
+  assert.equal(evaluateDecision(numbers, [5]).result, 4)
+})
+
+test('an input value of the wrong type is refused with a French message too', () => {
+  assert.throws(() => inputValue('abc', 'number'), (err) => /is not a number/.test(err.message) && /n'est pas un nombre/.test(err.fr))
 })

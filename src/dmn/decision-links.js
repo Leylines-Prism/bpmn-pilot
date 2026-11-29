@@ -17,7 +17,7 @@ import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { T } from '../i18n/lang.js'
 import { DECISIONS_CHANGED } from './decision-service.js'
 import { checkDecision } from './dmn-model.js'
-import { checkTexts, describeTable } from './decision-texts.js'
+import { checkTexts, describeTable, dmnErrorText } from './decision-texts.js'
 
 const html = htm.bind(h)
 const TYPE = 'dmn-badge'
@@ -67,7 +67,7 @@ function DecisionEntry({ element, id }) {
       const msg = await fn()
       if (msg) setMessage(msg)
     } catch (err) {
-      setMessage(T('Failed: ', 'Échec : ') + err.message)
+      setMessage(T('Failed: ', 'Échec : ') + dmnErrorText(err))
     } finally {
       setBusy(false)
     }
@@ -79,9 +79,23 @@ function DecisionEntry({ element, id }) {
   const select = html`<select id=${id + '-select'} class="dmn-select" disabled=${busy}
       onChange=${(e) => run(() => actions.service.link(element, e.target.value))}>${options}</select>`
 
+  // Modèle rangé dans le diagramme mais illisible : on le dit, on propose de le récupérer tel
+  // quel, et le remplacer demande un accord (Ctrl+Z le rétablit).
+  const unreadable = summary.error ? html`<div class="dmn-unreadable">
+      <p class="dmn-error">${T('The decision model of this diagram cannot be read: ', 'Le modèle de décision de ce diagramme est illisible : ')}${dmnErrorText(summary.error)}</p>
+      <button type="button" class="dmn-button" onClick=${() => actions.exportRaw()}>${T('Export the text as it is (.dmn)', 'Exporter le texte tel quel (.dmn)')}</button>
+    </div>` : null
+  const create = () => run(async () => {
+    const replace = !!summary.error
+    if (replace && !confirm(T('Replace the unreadable decision model with a new one? Ctrl+Z in the editor brings it back.', 'Remplacer le modèle de décision illisible par un modèle neuf ? Ctrl+Z dans l\'éditeur le rétablit.'))) return
+    const { decisionId, task } = await actions.service.createFor(element, actions.labels(), { replaceUnreadable: replace })
+    actions.open({ decisionId, task })
+  })
+
   if (ref) {
     const findings = decision ? checkTexts(checkDecision(decision)) : [{ level: 'error', text: T(`Decision ${ref} is not in this diagram. Choose another one, or unlink.`, `La décision ${ref} n'est pas dans ce diagramme. Choisissez-en une autre, ou déliez.`) }]
     return html`<div class="bio-properties-panel-entry dmn-entry" data-entry-id=${id}>
+      ${unreadable}
       <label class="bio-properties-panel-label" for=${id + '-select'}>${T('Linked decision', 'Décision liée')}</label>
       ${select}
       ${decision ? html`<p class="dmn-summary">${describeTable(decision)}</p>` : null}
@@ -99,10 +113,11 @@ function DecisionEntry({ element, id }) {
   }
 
   return html`<div class="bio-properties-panel-entry dmn-entry" data-entry-id=${id}>
+    ${unreadable}
     <p class="dmn-empty">${T('No decision linked to this task.', 'Aucune décision liée à cette tâche.')}</p>
     <div class="dmn-actions column">
       <button type="button" class="dmn-button primary" disabled=${busy}
-        onClick=${() => run(async () => { const { decisionId, task } = await actions.service.createFor(element, actions.labels()); actions.open({ decisionId, task }) })}>
+        onClick=${create}>
         ${T('+ Create a decision table', '+ Créer une table de décision')}</button>
       ${decisions.length ? html`
         <label class="bio-properties-panel-label" for=${id + '-select'}>${T('Link a decision of this diagram', 'Lier une décision de ce diagramme')}</label>

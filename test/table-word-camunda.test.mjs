@@ -121,7 +121,7 @@ const GATEWAY = `<?xml version="1.0" encoding="UTF-8"?>
 
 test('Camunda 8 export: platform, executable, FEEL conditions from labels, Camunda user task', async () => {
   const { xml, summary } = await toCamunda(new BpmnModdle({ bpmnpilot: pilot }), GATEWAY, 8)
-  assert.deepEqual(summary, { processes: 1, conditions: 1, userTasks: 1, assignees: 1, converted: 0, left: 1, forms: 0, timers: [] })
+  assert.deepEqual(summary, { processes: 1, conditions: 1, userTasks: 1, assignees: 1, converted: 0, left: 1, forms: 0, decisions: 0, timers: [] })
   assert.match(xml, /modeler:executionPlatform="Camunda Cloud"/)
   assert.match(xml, /modeler:executionPlatformVersion="8\.\d+\.\d+"/)
   assert.match(xml, /isExecutable="true"/)
@@ -255,4 +255,29 @@ test('timer values are ISO 8601 durations, cycles or dates', async () => {
   assert.equal(timerKind('5 jours'), null)
   assert.equal(timerKind('P'), null)
   assert.equal(timerKind('PT'), null)
+})
+
+const RULE_TASK = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmnpilot="https://bpmn.leylines.fr/schema/bpmn-pilot/1.0" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="D" targetNamespace="http://example.com">
+  <bpmn:process id="P">
+    <bpmn:businessRuleTask id="R" name="Choose the carrier" bpmnpilot:decisionRef="Decision_carrier">
+      <bpmn:extensionElements><zeebe:calledDecision decisionId="Decision_carrier" resultVariable="carrier" /></bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:businessRuleTask id="R2" name="Not linked" />
+  </bpmn:process>
+</bpmn:definitions>`
+
+test('a business rule task linked to a decision calls it in Camunda 7 and Camunda 8', async () => {
+  const c7 = await toCamunda(new BpmnModdle({ bpmnpilot: pilot, zeebe }), RULE_TASK, 7)
+  assert.equal(c7.summary.decisions, 1)
+  const { rootElement } = await new BpmnModdle({ camunda }).fromXML(c7.xml)
+  const task = rootElement.rootElements[0].flowElements.find((e) => e.id === 'R')
+  assert.equal(task.get('camunda:decisionRef'), 'Decision_carrier')
+  assert.equal(task.get('camunda:resultVariable'), 'carrier')
+  assert.equal(task.get('camunda:mapDecisionResult'), 'singleResult')
+  assert.doesNotMatch(c7.xml, /calledDecision/, 'the Camunda 8 link is not left in a Camunda 7 file')
+  assert.doesNotMatch(c7.xml, /id="R2"[^>]*decisionRef/)
+  const c8 = await toCamunda(new BpmnModdle({ bpmnpilot: pilot, zeebe }), RULE_TASK.replace(/<bpmn:extensionElements>[\s\S]*?<\/bpmn:extensionElements>/, ''), 8)
+  assert.equal(c8.summary.decisions, 1)
+  assert.match(c8.xml, /<zeebe:calledDecision decisionId="Decision_carrier" resultVariable="result"/)
 })
