@@ -317,12 +317,12 @@ test('the outline names shapes with their lane, and flows by names', () => {
 })
 
 test('the review runs only when asked, after a change, on a long request, and leaves a note', async () => {
-  const long = 'x'.repeat(250)
+  const long = 'x'.repeat(300)
   const events = []
   let calls = 0
   const call = async (system, user) => {
     calls++
-    assert.match(user, /REQUEST \(word for word\):\nx{250}/)
+    assert.match(user, /REQUEST \(word for word\):\nx{300}/)
     return '{"differences":[{"kind":"missing","quote":"","detail":"No end for a refusal"}]}'
   }
   const executeTool = async () => ({ shapes: [], connections: [] })

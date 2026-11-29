@@ -798,7 +798,7 @@ async function openShared(fragment, { ask = true } = {}) {
     alert(T('This share link is damaged or incomplete. Ask for it again, or for the .bpmn file.', 'Ce lien de partage est abîmé ou incomplet. Redemandez-le, ou demandez le fichier .bpmn.'))
     return
   }
-  if (!shared || (ask && !confirmReplace(modeler))) return
+  if (!shared || (ask && !(await confirmReplace(modeler)))) return
   const failure = await importAndReport(shared.xml, shared.name, { encrypted: shared.locked })
   if (failure) {
     track('fichier-invalide', { cause: 'lien' })
@@ -942,11 +942,15 @@ async function importPack(file) {
       if (!xml) throw new Error(T(`${d.file} is missing from the pack`, `${d.file} manque dans le pack`))
       items.push({ key: d.key, name: d.name, xml })
     }
-    const question = T(
-      `Open the project pack “${title}”? Its ${items.length} diagram(s) will be added to My diagrams, with the links between levels, and its top level will open.`,
-      `Ouvrir le pack du projet « ${title} » ? Ses ${items.length} diagramme(s) seront ajoutés à Mes diagrammes, avec les liens entre niveaux, et son niveau le plus haut s'ouvrira.`)
+    const message = T(
+      `Its ${items.length} diagram(s) will be added to My diagrams, with the links between levels, and its top level will open.`,
+      `Ses ${items.length} diagramme(s) seront ajoutés à Mes diagrammes, avec les liens entre niveaux, et son niveau le plus haut s'ouvrira.`)
     const replace = hasContent(modeler) ? T(' The open diagram will be replaced: it is lost if it has not been saved.', ' Le diagramme ouvert sera remplacé : il est perdu s\'il n\'a pas été sauvegardé.') : ''
-    if (!confirm(question + replace)) return
+    if (!(await confirmDialog({
+      title: T(`Open the project pack “${title}”?`, `Ouvrir le pack du projet « ${title} » ?`),
+      message: message + replace,
+      confirm: T('Open', 'Ouvrir'),
+    }))) return
     const refs = await library.importDiagrams(items, rewriteLinks)
     await library.openRef(refs[0])
     setStatus(T(`Project pack opened: ${refs.length} diagram(s) added to My diagrams`, `Pack du projet ouvert : ${refs.length} diagramme(s) ajoutés à Mes diagrammes`))
