@@ -3,6 +3,7 @@ import './frame-guard.js'
 import BpmnModeler from 'bpmn-js/lib/Modeler'
 import { BpmnPropertiesPanelModule, BpmnPropertiesProviderModule } from 'bpmn-js-properties-panel'
 import minimapModule from 'diagram-js-minimap'
+import { MinimapFitModule } from './minimap-fit.js'
 import TokenSimulationModule from 'bpmn-js-token-simulation'
 import { CreateAppendAnythingModule } from 'bpmn-js-create-append-anything'
 import BpmnColorPickerModule from 'bpmn-js-color-picker'
@@ -205,6 +206,7 @@ const modeler = new BpmnModeler({
     BpmnPropertiesPanelModule,
     BpmnPropertiesProviderModule,
     minimapModule,
+    MinimapFitModule,
     TokenSimulationModule,
     CreateAppendAnythingModule,
     PaletteProfilesModule,
