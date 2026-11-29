@@ -10,6 +10,7 @@ const KEY = 'bpmn-editor-pack-options'
 // Documents proposés pour chaque niveau. Le .bpmn est toujours là.
 const PACK_OPTIONS = [
   { id: 'models', on: true, en: 'Decisions (.dmn) and task forms (.form)', fr: 'Décisions (.dmn) et formulaires (.form)' },
+  { id: 'versions', on: true, en: 'Named versions (.bpmn files in versions/)', fr: 'Versions nommées (fichiers .bpmn dans versions/)' },
   { id: 'svg', on: true, en: 'Image of the diagram (SVG)', fr: 'Image du diagramme (SVG)' },
   { id: 'pdf', on: false, en: 'Diagram as PDF', fr: 'Diagramme en PDF' },
   { id: 'doc-html', on: true, en: 'Documentation page (HTML)', fr: 'Page de documentation (HTML)' },

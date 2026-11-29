@@ -3,6 +3,8 @@
 // relit ces descriptions à chaque échange : chaque phrase de trop se paie sans fin.
 // Plafond fixé après l'allègement de novembre 2026 (16 260 jetons avant, 14 020 après) :
 // un ajout qui le dépasse raccourcit d'abord ailleurs, ou relève le plafond en connaissance de cause.
+// Relevé à 14 500 pour save_version et list_versions (versions nommées), décrits au plus court.
+// Relevé à 14 650 pour get_share_link (environ 150 jetons), au-dessus des versions nommées, le 2026-11-29.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -17,7 +19,7 @@ const z = await import(require.resolve('zod/v4'))
 
 // Environ 3,6 caractères par jeton pour ce texte anglais et ce JSON.
 const CHARS_PER_TOKEN = 3.6
-export const CEILING_TOKENS = 14200
+export const CEILING_TOKENS = 14650
 
 export async function measure() {
   const server = buildMcpServer({ bridge: { noteMcpCall() {}, call: async () => ({}) }, tools: buildTools(z), prompts: buildPrompts(z), version: '0', log: () => {} })

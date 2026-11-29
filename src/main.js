@@ -10,6 +10,7 @@ import { COLORS, CustomColorModule } from './color-palette.js'
 import { LabelStyleModule } from './label-style.js'
 import { TaskIconLabelModule } from './task-icon-label.js'
 import { AppearancePanelModule } from './appearance-panel.js'
+import { AlignGuardModule } from './align-guard.js'
 import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
 import GridModule from 'diagram-js-grid'
@@ -28,7 +29,7 @@ import { DOCUMENT_FORMATS, EXPORT_FORMATS, exportSize, hasShapes, renderExport }
 import { createExportOffer } from './export-offer.js'
 import { setupExportDestination } from './export-destination.js'
 import { printDiagram } from './print-diagram.js'
-import { setupHistory } from './history.js'
+import { setupHistory, reloadWithCopy } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
 import { setupTouchNavigation } from './touch-navigation.js'
 import { setupDiagramPlan } from './diagram-plan.js'
@@ -78,7 +79,7 @@ import { PanelOrderModule } from './panel-order.js'
 import { SubLevelPanelModule, setupSubLevels, mapTop } from './sub-levels.js'
 import { resolveLink } from './level-links.js'
 import { setupPackDialog } from './pack-dialog.js'
-import { collectLevels, levelFolders, packManifest, packReadme, PACK_MANIFEST, readPackManifest, rewriteLinks } from './project-pack.js'
+import { collectLevels, levelFolders, packManifest, packReadme, PACK_MANIFEST, readPackManifest, rewriteLinks, versionFiles } from './project-pack.js'
 import { setupDecisions } from './dmn/setup.js'
 import { buildReport, reportToMarkdown, reportToPdf } from './process-report.js'
 import { setupSmallScreenNotice } from './small-screen.js'
@@ -88,6 +89,7 @@ import { makeResizable } from './panel-resize.js'
 import { fitView } from './fit-view.js'
 import { setupDeepLink } from './deep-link.js'
 import { setupDiagramLibrary } from './diagram-library.js'
+import { setupVersions } from './versions-dialog.js'
 import { MAX_RETURNED_FILE_BYTES } from './ai/file-result.js'
 import { setupActiveAi, setActiveAi } from './active-ai.js'
 import { createHeadlessOffer } from './headless-offer.js'
@@ -209,6 +211,7 @@ const modeler = new BpmnModeler({
     LabelStyleModule,
     TaskIconLabelModule,
     AppearancePanelModule,
+    AlignGuardModule,
     NativeCopyPasteModule,
     LintModule,
     LintProcessBadgeModule,
@@ -431,8 +434,9 @@ async function importFile(file) {
   } else track('fichier-ouvert', { source: 'fichier' })
 }
 
-// Fichier draw.io : converti en BPMN avec les formes du logigramme, aux positions du fichier,
-// et la palette passe au profil Logigramme pour continuer le dessin.
+// Fichier draw.io : converti en BPMN aux positions du fichier. Dessiné avec la palette BPMN de
+// draw.io, il devient un vrai diagramme BPMN. Sinon, c'est un logigramme : ses formes sont
+// gardées et la palette passe au profil Logigramme pour continuer le dessin.
 async function importDrawio(text, name) {
   const r = await drawioToBpmn(text, { name: name || T('Process', 'Processus'), T })
   if (r.errors.length) {
@@ -445,9 +449,13 @@ async function importDrawio(text, name) {
     alert(T('Import failed: ', 'Import impossible : ') + failure)
     return failure
   }
-  modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
   const note = r.warnings.length ? ` ${r.warnings.join(' ')}` : ''
-  setStatus(T(`draw.io file opened as a flowchart.${note}`, `Fichier draw.io ouvert en logigramme.${note}`))
+  if (r.mode === 'bpmn') {
+    setStatus(T(`draw.io file opened as a BPMN diagram.${note}`, `Fichier draw.io ouvert en diagramme BPMN.${note}`))
+  } else {
+    modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
+    setStatus(T(`draw.io file opened as a flowchart.${note}`, `Fichier draw.io ouvert en logigramme.${note}`))
+  }
   track('fichier-ouvert', { source: 'drawio' })
 }
 
@@ -559,6 +567,7 @@ const library = setupDiagramLibrary({
   markClean: () => { dirty = false },
   serverUrl: mcpBridgeUrl ? mcpBridgeUrl.replace(/^ws/, 'http').replace(/\/bridge$/, '/diagrams') : null,
   openDecisionModel: (item) => decisions.openDecisionModel(item),
+  openVersions: (ref) => versions.show(ref),
 })
 
 // Carte à plusieurs niveaux : une activité d'appel ouvre le diagramme qui la détaille, fil d'Ariane
@@ -572,6 +581,26 @@ setupSubLevels(modeler, {
     if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click()
   },
 })
+
+// Versions nommées d'un diagramme de Mes diagrammes (src/versions-dialog.js) : Ouvrir > Versions,
+// ou le bouton Versions d'une ligne de Mes diagrammes. collectMap et deliver sont définis plus bas.
+const versions = setupVersions({
+  library,
+  getXml: async () => (await modeler.saveXML({ format: true })).xml,
+  getName: baseName,
+  // Restauration du diagramme ouvert : annulable (Ctrl+Z), puis gardée dans Mes diagrammes.
+  reloadOpen: async (xml) => {
+    await reloadWithCopy(modeler, () => modeler.importXML(xml))
+    dirty = true
+    await library.keepCurrent()
+  },
+  collectMap: async () => (await collectMap()).levels,
+  compare: async (args) => (await import('./compare.js')).openCompare(args),
+  deliver: (...args) => deliver(...args),
+  setStatus: (msg) => { document.getElementById('autosave-status').textContent = msg },
+  track,
+})
+document.getElementById('btn-versions').addEventListener('click', () => versions.show())
 
 // Version docker : le menu Exporter peut aussi déposer les fichiers dans le dossier du serveur.
 const { deliver, sendToServer } = setupExportDestination({
@@ -859,18 +888,23 @@ async function openShared(fragment, { ask = true } = {}) {
   setStatus(shared.locked
     ? T('Protected shared diagram opened, not kept in the browser', 'Diagramme partagé protégé ouvert, non gardé dans le navigateur')
     : T('Shared diagram opened', 'Diagramme partagé ouvert'))
-  track('fichier-ouvert', { source: shared.locked ? 'lien-protege' : 'lien' })
+  // Lien en lecture seule : le diagramme s'ouvre en présentation, Échap passe à l'édition.
+  if (shared.readOnly) presentation.enter()
+  track('fichier-ouvert', { source: shared.locked ? 'lien-protege' : 'lien', ...(shared.readOnly ? { lecture: 'seule' } : {}) })
 }
 // Exporter > Pack du projet : le diagramme ouvert et tous les niveaux de sa carte, en .zip.
 const PACK_FORMATS = { pdf: null, 'doc-html': null, 'sheets-pdf': null, 'sheets-docx': null, 'sheets-md': null, 'report-pdf': null, 'report-md': null }
 let packLevels = null
 let packCurrentKey = ''
 
-async function collectProject() {
+// Niveaux de la carte du diagramme ouvert, du haut vers le bas (pack du projet, versions de
+// toute la carte). Le niveau ouvert est lu dans le canevas ; sa clé est « open » s'il n'est pas
+// dans Mes diagrammes. Renvoie { levels, currentKey }.
+async function collectMap() {
   const [rows, current, { xml: liveXml }] = await Promise.all([library.listDiagrams(), library.current(), modeler.saveXML({ format: true })])
-  packCurrentKey = current ? `${current.place}:${current.id}` : 'open'
+  const currentKey = current ? `${current.place}:${current.id}` : 'open'
   const read = async (key) => {
-    if (key === packCurrentKey) return { xml: liveXml, name: baseName() }
+    if (key === currentKey) return { xml: liveXml, name: baseName() }
     const row = rows.find((r) => r.key === key)
     const item = row && await library.getItem(row)
     return item?.xml ? { xml: item.xml, name: item.name } : null
@@ -882,7 +916,13 @@ async function collectProject() {
   const top = mapTop()
   let levels = top ? await collectLevels({ key: `${top.place}:${top.id}`, name: top.name }, { read, resolve }) : []
   // Haut de la carte introuvable (supprimé, autre navigateur) : le projet part du diagramme ouvert.
-  if (!levels.some((l) => l.key === packCurrentKey)) levels = await collectLevels({ key: packCurrentKey, name: baseName() }, { read, resolve })
+  if (!levels.some((l) => l.key === currentKey)) levels = await collectLevels({ key: currentKey, name: baseName() }, { read, resolve })
+  return { levels, currentKey }
+}
+
+async function collectProject() {
+  const { levels, currentKey } = await collectMap()
+  packCurrentKey = currentKey
   packLevels = levels
   return levels
 }
@@ -953,11 +993,27 @@ async function buildPack(choices, progress) {
     dirty = kept.dirty
     packing = false
   }
+  // Versions nommées de chaque niveau enregistré dans Mes diagrammes, dans son dossier versions/.
+  const packVersions = levels.map(() => [])
+  if (choices.versions) {
+    for (const [i, level] of levels.entries()) {
+      const at = level.key.indexOf(':')
+      if (at < 0) continue
+      const ref = { place: level.key.slice(0, at), id: level.key.slice(at + 1) }
+      const list = await library.versions.list(ref).catch(() => [])
+      const names = versionFiles(list)
+      for (const [n, v] of list.entries()) {
+        const full = await library.versions.get(ref, v.id)
+        await add(i, names[n], full.xml)
+        packVersions[i].push({ name: v.name, note: v.note || '', createdAt: v.createdAt, ...(v.group ? { group: v.group, map: v.map || [] } : {}), file: names[n] })
+      }
+    }
+  }
   const title = levels[0].name || baseName()
   const date = new Date().toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US')
   files.unshift(
     { name: 'README.md', data: packReadme({ title, levels, folders, files: listed, date, version: APP_VERSION, t: T }) },
-    { name: PACK_MANIFEST, data: packManifest({ title, levels, folders, bpmnNames, version: APP_VERSION }) },
+    { name: PACK_MANIFEST, data: packManifest({ title, levels, folders, bpmnNames, version: APP_VERSION, versions: packVersions }) },
   )
   const { zip } = await import('./zip-write.js')
   const bytes = await zip(files)
@@ -991,11 +1047,18 @@ async function importPack(file) {
     for (const d of diagrams) {
       const xml = await archive.read(d.file)
       if (!xml) throw new Error(T(`${d.file} is missing from the pack`, `${d.file} manque dans le pack`))
-      items.push({ key: d.key, name: d.name, xml })
+      const versions = []
+      for (const v of d.versions) {
+        const vxml = await archive.read(v.file)
+        if (vxml) versions.push({ ...v, xml: vxml })
+      }
+      items.push({ key: d.key, name: d.name, xml, versions })
     }
+    const versionCount = items.reduce((n, item) => n + item.versions.length, 0)
     const message = T(
       `Its ${items.length} diagram(s) will be added to My diagrams, with the links between levels, and its top level will open.`,
       `Ses ${items.length} diagramme(s) seront ajoutés à Mes diagrammes, avec les liens entre niveaux, et son niveau le plus haut s'ouvrira.`)
+      + (versionCount ? T(` Their ${versionCount} named version(s) come with them.`, ` Leurs ${versionCount} version(s) nommée(s) les accompagnent.`) : '')
     const replace = hasContent(modeler) ? T(' The open diagram will be replaced: it is lost if it has not been saved.', ' Le diagramme ouvert sera remplacé : il est perdu s\'il n\'a pas été sauvegardé.') : ''
     if (!(await confirmDialog({
       title: T(`Open the project pack “${title}”?`, `Ouvrir le pack du projet « ${title} » ?`),
@@ -1330,7 +1393,7 @@ setupPanelToggle({
 setupSmallScreenNotice({ before: document.getElementById('main'), canvas: modeler.get('canvas') })
 setupPwa({ before: document.getElementById('main'), canvas: modeler.get('canvas'), save: () => autosave({ quiet: true }) })
 setupInstallButton(document.getElementById('btn-install'))
-setupPresentation({ button: document.getElementById('btn-present'), modeler })
+const presentation = setupPresentation({ button: document.getElementById('btn-present'), modeler })
 // Présentation et Ranger sont sur le canevas, à droite de la minicarte : la minicarte se cale sur
 // leur largeur, qui change avec la langue.
 {
@@ -1439,7 +1502,7 @@ if (import.meta.env.MODE === 'online') {
   // relais lancé par l'agent sur l'ordinateur, voir src/mcp-connect-local.js).
   Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js'), import('./mcp-connect-local.js')]).then(
     ([{ createTools, connectMcpBridge, createBadge, setBadge }, { createChatPanel }, { setupLocalMcpConnect, localMcpWanted }]) => {
-      const tools = createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi })
+      const tools = createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi, versions, getName: baseName })
       createChatPanel({ mode: 'online', tools })
       const badge = createBadge()
       setBadge(badge, 'off')
@@ -1472,6 +1535,8 @@ if (import.meta.env.MODE === 'online') {
         processReport: processReportForAi,
         decisions: decisions.service,
         mining: mining.toolApi,
+        versions,
+        getName: baseName,
         headlessKey: HEADLESS_KEY,
         onHeadlessDiagram: (item) => headlessOffer?.show(item),
       })

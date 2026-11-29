@@ -37,7 +37,10 @@ const TOOL_LABELS = {
   set_diagram_xml: T('drawing the diagram', 'dessin du diagramme'),
   import_mermaid: T('overall drawing', "dessin d'ensemble"),
   get_diagram_mermaid: T('reading as Mermaid', 'lecture en Mermaid'),
+  get_share_link: T('share link', 'lien de partage'),
   export_diagram: 'export',
+  save_version: T('named version', 'version nommée'),
+  list_versions: T('named versions', 'versions nommées'),
   add_shapes: T('adding shapes', 'ajout de formes'),
   connect_shapes: T('connections', 'connexions'),
   update_elements: T('changes', 'modification'),
@@ -84,6 +87,8 @@ const PROGRESS_LABELS = {
   set_report_commentary: T('writes the analysis', "écrit l'analyse"),
   get_process_report: T('reads the process report', 'lit le rapport de processus'),
   export_diagram: T('prepares the file', 'prépare le fichier'),
+  save_version: T('saves a named version', 'enregistre une version nommée'),
+  list_versions: T('reads the named versions', 'lit les versions nommées'),
 }
 
 // Outils qui changent le diagramme : la réponse se recadre et peut être annulée.
