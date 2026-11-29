@@ -630,6 +630,8 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   tableau ou une grille sur un diagramme demande confirmation avant de le remplacer.
 - **Se repérer** : recherche dans les libellés et la documentation (Ctrl+F), plan du diagramme
   (sous-processus, sous-niveaux, tables de décision), boutons et glissière de zoom, raccourcis clavier.
+  Le processus principal porte le même nom partout (son champ Nom, ou le nom du diagramme tant qu'il
+  est vide), et un crayon dans le fil d'Ariane et le plan ouvre ce champ.
 - **Documentation** : une fenêtre pour la documentation de chaque élément (`bpmn:documentation`), en
   Markdown, avec des modèles adaptés au type d'élément et la dictée sur l'appareil. Les éléments
   documentés portent une pastille.

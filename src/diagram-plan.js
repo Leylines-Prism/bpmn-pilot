@@ -24,7 +24,8 @@ const KIND_ICON = {
 
 const label = (bo) => (bo.name || '').replace(/\s+/g, ' ').trim()
 
-export function setupDiagramPlan(modeler, { button }) {
+// processName : src/process-name.js (nom affiché du processus, repli et crayon).
+export function setupDiagramPlan(modeler, { button, processName }) {
   const canvas = modeler.get('canvas')
   const elementRegistry = modeler.get('elementRegistry')
   const overlays = modeler.get('overlays')
@@ -65,6 +66,12 @@ export function setupDiagramPlan(modeler, { button }) {
     return (container.flowElements || []).map(nodeFor).filter(Boolean)
   }
 
+  // Nom de la ligne racine : le même que dans le fil d'Ariane et le panneau.
+  function shown(bo) {
+    const d = processName.display(bo)
+    return { name: d.text, fallback: d.fallback }
+  }
+
   function roots() {
     const definitions = modeler.getDefinitions?.()
     if (!definitions) return []
@@ -73,13 +80,13 @@ export function setupDiagramPlan(modeler, { button }) {
       if (is(root, 'bpmn:Collaboration')) {
         for (const p of root.participants || []) {
           if (!p.processRef) continue
-          out.push({ kind: 'process', bo: p, shape: shapeOf(p), name: label(p) || label(p.processRef) || T('Participant', 'Participant'), children: childrenOf(p.processRef) })
+          out.push({ kind: 'process', bo: p, shape: shapeOf(p), ...shown(p), children: childrenOf(p.processRef) })
         }
         return out
       }
     }
     for (const root of definitions.rootElements || []) {
-      if (is(root, 'bpmn:Process')) out.push({ kind: 'process', bo: root, shape: null, name: label(root) || T('Main process', 'Processus principal'), children: childrenOf(root) })
+      if (is(root, 'bpmn:Process')) out.push({ kind: 'process', bo: root, shape: null, ...shown(root), children: childrenOf(root) })
     }
     return out
   }
@@ -132,6 +139,7 @@ export function setupDiagramPlan(modeler, { button }) {
     }
     b.innerHTML = `<span class="plan-icon">${KIND_ICON[node.kind]}</span><span class="plan-name"></span>`
     b.querySelector('.plan-name').textContent = node.name
+    if (node.fallback) b.querySelector('.plan-name').classList.add('is-fallback')
     if (node.kind === 'level' && node.detail && node.detail !== node.name) {
       const d = document.createElement('span')
       d.className = 'plan-detail'
@@ -145,7 +153,17 @@ export function setupDiagramPlan(modeler, { button }) {
       dmn: T('Open the decision table', 'Ouvrir la table de décision'),
     }[node.kind]
     b.addEventListener('click', () => go(node))
-    li.append(b)
+    if (node.fallback) b.title = processName.fallbackTitle()
+    if (node.kind === 'process') {
+      const row = document.createElement('div')
+      row.className = 'plan-root-row'
+      const edit = processName.pencil(node.bo)
+      edit.addEventListener('click', () => panel.hidePopover())
+      row.append(b, edit)
+      li.append(row)
+    } else {
+      li.append(b)
+    }
     if (node.children.length) {
       li.setAttribute('aria-expanded', 'true')
       const ul = document.createElement('ul')
@@ -215,6 +233,7 @@ export function setupDiagramPlan(modeler, { button }) {
   }
   attach(button)
   eventBus.on(['root.set', 'import.done'], () => { if (panel.matches(':popover-open')) render() })
+  processName.onChange(() => { if (panel.matches(':popover-open')) render() })
 
   return { attach }
 }

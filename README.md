@@ -593,7 +593,9 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   panel for the properties of each element. Pasting XML, Mermaid, a table or a grid over a diagram asks
   before replacing it.
 - **Find your way**: search the labels and the documentation (Ctrl+F), a map of the diagram (sub-processes,
-  sub-levels, decision tables), zoom buttons and slider, keyboard shortcuts.
+  sub-levels, decision tables), zoom buttons and slider, keyboard shortcuts. The main process takes the
+  same name everywhere (its Name field, or the diagram name while it is empty), and a pencil in the
+  breadcrumb and the map opens that field.
 - **Documentation**: a window for the documentation of each element (`bpmn:documentation`), in Markdown,
   with templates suited to the element type and dictation on the device. Documented elements carry a marker.
 - **Presentation**: the diagram alone, full screen and read only, with pointer effects (laser, highlight,

@@ -10,6 +10,8 @@
 //   - garde le masquage des pastilles sur un petit bouton œil, à côté du compteur.
 
 import { T, num } from './i18n/lang.js'
+import { is } from 'bpmn-js/lib/util/ModelUtil'
+import { rootDisplayName } from './process-name.js'
 
 const EYE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
 const EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
@@ -67,6 +69,8 @@ function LintNavigator(eventBus, canvas, linting, elementRegistry, selection, ov
 
   const levelName = (root) => {
     const bo = root?.businessObject
+    // Le processus (ou la collaboration) prend le même nom que dans le fil d'Ariane et le Plan.
+    if (bo && !is(bo, 'bpmn:SubProcess')) return rootDisplayName(bo) || (bo.name || bo.id || '').trim()
     return (bo?.name || bo?.id || '').trim()
   }
 

@@ -32,6 +32,7 @@ import { setupHistory } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
 import { setupTouchNavigation } from './touch-navigation.js'
 import { setupDiagramPlan } from './diagram-plan.js'
+import { setupProcessName } from './process-name.js'
 
 import 'bpmn-js/dist/assets/bpmn-js.css'
 import 'bpmn-js/dist/assets/diagram-js.css'
@@ -173,6 +174,7 @@ function rememberName() {
 function setBaseName(name) {
   nameInput.value = cleanName(name) || DEFAULT_NAME
   rememberName()
+  nameInput.dispatchEvent(new Event('namechange'))
 }
 nameInput.addEventListener('input', rememberName)
 nameInput.addEventListener('change', () => { nameInput.value = baseName() })
@@ -227,7 +229,8 @@ setupHistory({
 })
 setupZoomButtons(modeler, document.getElementById('zoom-buttons'))
 setupTouchNavigation(modeler)
-const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan') })
+const processName = setupProcessName(modeler, { getName: baseName, nameInput })
+const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan'), processName })
 
 // Onglet invisible du mode sans navigateur (version Docker) : le serveur l'ouvre avec ?headless=<clé>.
 // Il part d'un diagramme vide, sans reprendre le travail gardé par ce navigateur.
