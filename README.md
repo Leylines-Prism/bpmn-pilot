@@ -29,7 +29,7 @@ BPMN structure and on drawing by hand.
 
 > Draw a purchase request: the employee enters the request, their manager accepts or rejects it. If accepted, purchasing orders from the supplier, then accounting pays the invoice. If rejected, the employee is told.
 
-<sub>One message, one pass. Lanes, decision, message flows to the supplier pool, then the six checks of the result.</sub>
+<sub>One message, one pass. Lanes, decision, message flows to the supplier pool, then the checks of the result.</sub>
 </td>
 <td><img src="docs/prompt-example.png" alt="BPMN diagram drawn from the prompt: a Company pool with Employee, Manager, Purchasing and Accounting lanes, an approval decision and message flows to a Supplier pool"></td>
 </tr>
@@ -87,8 +87,9 @@ produces procedure sheets (PDF or Markdown), one per activity in the order of th
 (see the [help](https://bpmn.leylines.fr/help.html#documenting)).
 
 **Checks on every co-pilot answer**: a review of the request before drawing (ambiguities, missing
-points), then six checks (XML, BPMN 2.0 metamodel, references and scopes, diagram interchange,
-reimport, bpmnlint), with automatic correction.
+points), then seven checks (XML, BPMN 2.0 metamodel, references and scopes, diagram interchange,
+reimport, bpmnlint, readable drawing), with automatic correction, and a comparison of the diagram with
+the request, word for word.
 
 **Expert mode, to test a model.** None of what follows is needed to draw. The **Expert** button of the
 toolbar turns it on, and **Choose modules…** turns on only the functions you use: the editor stays
@@ -113,7 +114,8 @@ uncluttered for everyone else (see the
 - **User stories and acceptance criteria** for each activity, written by hand or by the co-pilot,
   exported as a Markdown backlog for a tracking tool.
 - **BPMN for Camunda 8 or 7**: platform set, executable process, gateway conditions in FEEL or JUEL,
-  user tasks with their assignee.
+  user tasks with their assignee, then a check of the file against Camunda's own rules for 8.10 or 7.24
+  (elements not supported, settings to complete in Camunda Modeler).
 - **DMN decision tables**: each business rule task links to an editable decision
   table and its requirements diagram (dmn-js), stored in the .bpmn with the Camunda 8 link (`zeebe:calledDecision`),
   checked for overlaps and gaps, and written by the co-pilot or an MCP agent on request.
@@ -603,8 +605,8 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   images, PDF files, office documents (Word, Excel, PowerPoint, OpenDocument) and text files (CSV,
   JSON, XML, Markdown…), whose text is read in the browser. You can also dictate: speech is recognized on the device (Chrome, Edge 139+ or Firefox 160+), and no audio leaves the browser. The model is chosen in Options. What it adds or changes is outlined on the
   canvas, a pill sums up the changes, and one click shows the before and after or undoes the whole
-  answer. Before drawing, it lists what is unclear; after each change, six checks run without AI and the
-  co-pilot fixes what fails (two rounds at most); provider, model and duration are noted under each answer.
+  answer. Before drawing, it lists what is unclear; after each change, seven checks run without AI and the
+  co-pilot fixes what fails (two rounds at most), then compares the diagram with the request; provider, model and duration are noted under each answer.
 - **API key or MCP agent**: the AI co-pilot works either with an API key or with your own MCP agent,
   picked at the top of its panel. One AI edits the diagram at a time.
 - **Your own AI agent (MCP)**: Claude Desktop, Claude Code, Cursor or GitHub Copilot in VS Code
@@ -634,7 +636,7 @@ Each function is turned on separately in **Expert** > **Choose modules…**.
   the co-pilot on request, exported as Markdown, and included in the report, the procedure sheets and the
   documentation page.
 - **Camunda 8 and 7 export**: platform set, executable processes, gateway conditions in FEEL or JUEL from the
-  Condition field or the flow label, tasks with an assignee as user tasks.
+  Condition field or the flow label, tasks with an assignee as user tasks, checked with `bpmnlint-plugin-camunda-compat`.
 - **DMN decision tables**: link business rule tasks to decision tables edited with dmn-js, with the DRD,
   .dmn import and export, Excel and CSV import and export of a table, decision models in My diagrams, `zeebe:calledDecision` for Camunda 8, table checks
   (overlaps under Unique, uncovered values, unquoted text), a test bench (rules that apply, one case per rule), a comparison of two versions,

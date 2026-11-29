@@ -662,12 +662,13 @@
         <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1235" alt="AI co-pilot panel after a purchase request: three points to clarify marked Blocking, Important and Minor, the answer with its assumptions, the report 6/6 checks passed with 1 correction requested and 1 kept, the provider, model, duration and date line, the Retry from the same source button and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
         <ul>
           <li><strong>Request review.</strong> Before drawing a long description or a file, the model lists what is unclear or missing (actors, trigger, exceptions, delays), with a severity and the question to settle. It draws right away, listing its assumptions. Answer in your next message to refine.</li>
-          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through six checks (table below).</li>
+          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through seven checks (table below).</li>
           <li><strong>Self-correction.</strong> If a check fails, the model fixes it, two rounds at most. A fix that improves nothing is dropped.</li>
+          <li><strong>Comparison with the request.</strong> Once the drawing is done, the same model reads the diagram again from your words only, without the rest of the conversation, and lists the differences: missing step, step not requested, outcomes of a decision, role in the wrong lane. Ask "fix the differences" to correct them. Same conditions as the review: a message of 200 characters or more, or an attached file.</li>
           <li><strong>Traceability.</strong> Provider, model, duration, time and attached files are noted under each answer. <span class="uib">Retry from the same source</span> replays the request, for instance with another model.</li>
           <li><strong>Destination.</strong> A line above the input says where the message goes.</li>
         </ul>
-        <p>Review and self-correction cost extra requests. <span class="ui">Review the request and correct automatically</span>, in <span class="uib">Options</span>, turns them off.</p>
+        <p>Review, self-correction and comparison cost extra requests. <span class="ui">Review the request, correct automatically and compare with the request</span>, in <span class="uib">Options</span>, turns them off.</p>
         <div class="table-wrap"><table class="checks-table">
           <thead><tr><th>Check</th><th>Reports for example</th></tr></thead>
           <tbody>
@@ -677,10 +678,11 @@
             <tr><td>Diagram (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
             <tr><td>bpmn-js reimport</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
             <tr><td>bpmnlint</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
+            <tr><td>Readable drawing</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label</td></tr>
           </tbody>
         </table></div>
         <h3 id="checks-mcp">With an MCP agent</h3>
-        <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, <code>validate_diagram</code> returns the same report to an MCP agent, and the <code>critique_description</code> prompt does the review. The agent has no self-correction loop: the rules the server gives it ask it to call <code>validate_diagram</code> when it finishes drawing.</p>
+        <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, <code>validate_diagram</code> returns the same report to an MCP agent, the <code>critique_description</code> prompt does the review, and <code>review_against_request</code> the comparison with the request. The agent has no self-correction loop: the rules the server gives it ask it to call <code>validate_diagram</code> when it finishes drawing.</p>
       </section>
 
       <section id="prompt-examples">
@@ -890,7 +892,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>findings: <strong>Error</strong> in red, <strong>Warning</strong> in orange, <strong>To complete</strong> in yellow, with their source;</li>
           <li>improvement areas by priority, and <a href="#process-goals">goals</a> met or not;</li>
           <li>after a simulation, the heatmap and its figures, and the instances blocked on a merge;</li>
-          <li>the six <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
+          <li>the seven <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
         </ul>
         <p>It flags what is missing: gateways without a question, flows without an answer, activities without documentation. It grows with what you fill in, such as the <a href="#process-identity">process identity</a>, RACI, AI potential and risks. The Word document can be restyled in your organization's colors.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 tokens, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
@@ -971,6 +973,14 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>a rule the engine cannot read stays in the label and appears in the list of conditions to write.</li>
         </ul>
         <p>The open diagram does not change. Forms, connectors and variables are still to be defined in Camunda.</p>
+        <h3 id="camunda-check">Camunda check</h3>
+        <p>On every export, the file goes through the rules Camunda publishes itself (<code>bpmnlint-plugin-camunda-compat</code>, those of Camunda Modeler), for Camunda 8.10 or 7.24. The status bar says "validated for Camunda 8.10", or what remains. When there is something to see, a window sorts the findings into three groups:</p>
+        <ul>
+          <li><strong>Not supported</strong>: an element or setting this version refuses. The diagram must change, or the deployment fails.</li>
+          <li><strong>To complete in Camunda Modeler</strong>: an engine setting a documentation model does not carry, such as the job type of a service task or the message of an event. Normal before a deployment.</li>
+          <li><strong>Warnings</strong>: they do not prevent the deployment.</li>
+        </ul>
+        <p>The messages are Camunda's, in English. For Camunda 7, the published rule set only checks the history time to live, which the export always writes. An MCP agent gets the same check with <code>validate_diagram</code> and <code>target</code>, or in the result of <code>export_diagram</code>.</p>
       </section>
 
       <section id="dmn-decisions" class="expert-part">

@@ -633,6 +633,12 @@ async function buildDocument(format, { full = false } = {}) {
     const target = format === 'camunda8' ? 8 : 7
     const [{ toCamunda }, { xml }] = await Promise.all([import('./export-camunda.js'), modeler.saveXML({ format: true })])
     const { xml: out, summary } = await toCamunda(modeler.get('moddle'), xml, target)
+    // Validation du fichier produit par les règles publiées par Camunda (src/camunda-check.js).
+    const { checkCamundaInPage } = await import('./camunda-check.js')
+    summary.validation = await checkCamundaInPage(out, target).catch((err) => {
+      console.warn('Camunda check:', err)
+      return { error: err.message }
+    })
     return { content: out, name: `${baseName()} - Camunda ${target}`, ext: 'bpmn', type: 'application/xml', summary: { target, ...summary } }
   }
   const report = await processReport({ full: full || format === 'stories-md' })
@@ -677,6 +683,20 @@ async function buildDocument(format, { full = false } = {}) {
   throw new Error(`Unknown export format: ${format}`)
 }
 
+// Validation Camunda rendue à un agent : les trois groupes, et ce qu'ils veulent dire.
+function camundaValidationForAgent(v) {
+  if (v.error) return { error: v.error }
+  return {
+    version: v.version,
+    ok: v.ok,
+    readyToDeploy: v.ready,
+    ...(v.counts.unsupported ? { notSupported: v.unsupported } : {}),
+    ...(v.counts.todo ? { toCompleteInCamundaModeler: v.todo } : {}),
+    ...(v.counts.notes ? { warnings: v.notes } : {}),
+    meaning: 'notSupported: Camunda refuses these elements, change them in the diagram. toCompleteInCamundaModeler: engine settings (job type, message…) a documentation model does not carry, normal. warnings: do not block the deployment.',
+  }
+}
+
 // Message d'état après un export pour Camunda : conditions écrites, tâches converties, reste à faire.
 function camundaSummary({ target, conditions, converted, left, forms: linkedForms, timers = [] }) {
   let msg = T(`Exported for Camunda ${target}: ${conditions} condition(s) written`, `Exporté pour Camunda ${target} : ${conditions} condition(s) écrite(s)`)
@@ -697,7 +717,11 @@ function exportButton(id, format, failure, { expert = false } = {}) {
     try {
       const file = await buildDocument(format)
       await deliver(file.content, file.name, file.ext, file.type)
-      if (file.summary) setStatus(camundaSummary(file.summary))
+      if (file.summary) {
+        const { camundaCheckLine, showCamundaCheck } = await import('./camunda-check-dialog.js')
+        setStatus(`${camundaSummary(file.summary)}. ${camundaCheckLine(file.summary.validation)}`)
+        showCamundaCheck(file.summary.validation)
+      }
       track('export', { format: format.startsWith('camunda') ? `camunda-${format.slice(7)}` : format })
     } catch (err) {
       if (err.notice) {
@@ -889,7 +913,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
     format,
     fileName: saved || `${base}.${file.ext}`,
     bytes,
-    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}) } } : {}),
+    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}), ...(file.summary.validation ? { validation: camundaValidationForAgent(file.summary.validation) } : {}) } } : {}),
     ...(saved ? { savedOnServer: `exports/${saved}` } : {}),
     ...(serverError ? { serverSaveFailed: serverError } : {}),
     downloadOffered: true,

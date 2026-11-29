@@ -662,12 +662,13 @@
         <figure><img src="/src/help/img/fr-ia-controles.webp" width="360" height="1235" alt="Panneau du co-pilote après une demande d'achat : trois points à clarifier marqués Bloquant, Important et Mineur, la réponse avec ses hypothèses, le rapport 6/6 contrôles réussis avec 1 correction demandée et 1 retenue, la ligne fournisseur, modèle, durée et date, le bouton Relancer depuis la même source et la ligne de destination au-dessus du champ." loading="lazy" /><figcaption>Points à clarifier, rapport de contrôle, traçabilité et destination, autour d'une réponse.</figcaption></figure>
         <ul>
           <li><strong>Critique de la demande.</strong> Avant de dessiner une description longue ou un fichier, le modèle relève ce qui est flou ou manque (acteurs, déclencheur, exceptions, délais), avec une gravité et la question à trancher. Il dessine aussitôt, en listant ses hypothèses. Répondez dans le message suivant pour affiner.</li>
-          <li><strong>Rapport de contrôle.</strong> Après chaque modification, l'éditeur vérifie le diagramme lui-même, sans IA, par six contrôles (tableau ci-dessous).</li>
+          <li><strong>Rapport de contrôle.</strong> Après chaque modification, l'éditeur vérifie le diagramme lui-même, sans IA, par sept contrôles (tableau ci-dessous).</li>
           <li><strong>Autocorrection.</strong> Si un contrôle échoue, le modèle corrige, deux tours au plus. Une correction qui n'améliore rien est annulée.</li>
+          <li><strong>Relecture par rapport à la demande.</strong> Une fois le dessin fini, le même modèle relit le diagramme à partir de vos seuls mots, sans le reste de la conversation, et liste les écarts : étape oubliée, étape non demandée, sorties d'une décision, rôle dans le mauvais couloir. Demandez « corrige les écarts » pour les corriger. Mêmes conditions que la critique : un message d'au moins 200 caractères ou un fichier joint.</li>
           <li><strong>Traçabilité.</strong> Fournisseur, modèle, durée, heure et fichiers joints sont notés sous chaque réponse. <span class="uib">Relancer depuis la même source</span> rejoue la demande, par exemple avec un autre modèle.</li>
           <li><strong>Destination.</strong> Une ligne au-dessus du champ dit où part le message.</li>
         </ul>
-        <p>La critique et l'autocorrection coûtent des requêtes en plus. <span class="ui">Critique de la demande et autocorrection</span>, dans <span class="uib">Options</span>, les coupe.</p>
+        <p>La critique, l'autocorrection et la relecture coûtent des requêtes en plus. <span class="ui">Critique de la demande, autocorrection et relecture</span>, dans <span class="uib">Options</span>, les coupe.</p>
         <div class="table-wrap"><table class="checks-table">
           <thead><tr><th>Contrôle</th><th>Signale par exemple</th></tr></thead>
           <tbody>
@@ -677,10 +678,11 @@
             <tr><td>Diagramme (DI)</td><td>élément du modèle jamais dessiné, forme sans dimensions, flux avec moins de deux points, élément dessiné deux fois, dessin qui renvoie à un élément absent</td></tr>
             <tr><td>Réimport bpmn-js</td><td>avertissement de bpmn-js en relisant le document, en plus de ceux déjà relevés par le métamodèle</td></tr>
             <tr><td>bpmnlint</td><td>erreur des règles recommandées : élément isolé, début ou fin manquant, élément sans nom, passerelle superflue… (les avertissements sont comptés sans faire échouer le contrôle)</td></tr>
+            <tr><td>Dessin lisible</td><td>deux formes qui se chevauchent ; en avertissements, sans faire échouer le contrôle : étiquette posée sur une forme ou sur une autre étiquette, flux qui traverse une étiquette</td></tr>
           </tbody>
         </table></div>
         <h3 id="controles-mcp">Avec un agent MCP</h3>
-        <p>En <a href="#docker">version Docker</a><!-- online -->, comme en ligne avec un <a href="#agent-local">agent local</a><!-- /online -->, <code>validate_diagram</code> rend le même rapport à un agent MCP, et le prompt <code>critique_description</code> fait la critique. L'agent n'a pas de boucle d'autocorrection : les règles que lui donne le serveur lui demandent d'appeler <code>validate_diagram</code> en fin de dessin.</p>
+        <p>En <a href="#docker">version Docker</a><!-- online -->, comme en ligne avec un <a href="#agent-local">agent local</a><!-- /online -->, <code>validate_diagram</code> rend le même rapport à un agent MCP, le prompt <code>critique_description</code> fait la critique, et <code>review_against_request</code> la relecture par rapport à la demande. L'agent n'a pas de boucle d'autocorrection : les règles que lui donne le serveur lui demandent d'appeler <code>validate_diagram</code> en fin de dessin.</p>
       </section>
 
       <section id="exemples-prompts">
@@ -890,7 +892,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>les constats : <strong>Erreur</strong> en rouge, <strong>Avertissement</strong> en orange, <strong>À compléter</strong> en jaune, et leur source ;</li>
           <li>les axes d'amélioration par priorité, et les <a href="#objectifs">objectifs</a> atteints ou non ;</li>
           <li>après une simulation, la carte de chaleur et ses chiffres, et les instances bloquées sur une convergence ;</li>
-          <li>les six <a href="#controles-ia">contrôles</a>, les <a href="#decisions-dmn">tables de décision</a>, les activités par couloir et la séquence complète.</li>
+          <li>les sept <a href="#controles-ia">contrôles</a>, les <a href="#decisions-dmn">tables de décision</a>, les activités par couloir et la séquence complète.</li>
         </ul>
         <p>Il signale ce qui manque : passerelles sans question, flux sans réponse, activités sans documentation. Il s'enrichit de ce que vous renseignez, comme la <a href="#fiche-identite">fiche d'identité</a>, le RACI, le potentiel d'IA et les risques. Le document Word se reprend aux couleurs de votre organisation.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Analyse du Co-pilote</span> lui demande une lecture du processus : il lance 100 jetons, lit le rapport et enregistre une synthèse (goulots, chemins rares, risques, pistes), reliée aux éléments. L'analyse est gardée dans le fichier .bpmn, et le rapport la présente signée du modèle et datée, à valider. Il prévient si le diagramme a changé depuis.</p>
@@ -971,6 +973,14 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>une règle que le moteur ne peut pas lire reste dans le libellé et figure dans la liste des conditions à écrire.</li>
         </ul>
         <p>Le diagramme ouvert ne change pas. Formulaires, connecteurs et variables restent à définir dans Camunda.</p>
+        <h3 id="validation-camunda">Validation Camunda</h3>
+        <p>À chaque export, le fichier produit passe par les règles que Camunda publie lui-même (<code>bpmnlint-plugin-camunda-compat</code>, celles de Camunda Modeler), pour Camunda 8.10 ou 7.24. La barre d'état dit « validé pour Camunda 8.10 », ou ce qui reste. S'il y a quelque chose à voir, une fenêtre range les remarques en trois groupes :</p>
+        <ul>
+          <li><strong>Non pris en charge</strong> : un élément ou un réglage que cette version refuse. C'est le diagramme qui doit changer, sinon le déploiement échoue.</li>
+          <li><strong>À compléter dans Camunda Modeler</strong> : un réglage du moteur qu'un modèle de documentation ne porte pas, comme le type de travail d'une tâche de service ou le message d'un événement. Normal avant un déploiement.</li>
+          <li><strong>Avertissements</strong> : ils n'empêchent pas le déploiement.</li>
+        </ul>
+        <p>Les messages sont ceux de Camunda, en anglais. Pour Camunda 7, le jeu de règles publié ne vérifie que la durée de conservation de l'historique, que l'export écrit toujours. Un agent MCP obtient la même validation avec <code>validate_diagram</code> et <code>target</code>, ou dans le résultat de <code>export_diagram</code>.</p>
       </section>
 
       <section id="decisions-dmn" class="expert-part">

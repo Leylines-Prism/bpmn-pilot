@@ -819,7 +819,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     let failed = false
     let errorText = ''
     let report = null
-    const assist = settings.assist !== false ? { critique, autocorrect: true } : {}
+    let review = null
+    const assist = settings.assist !== false ? { critique, autocorrect: true, review: critique } : {}
     controller = new AbortController()
     setBusy(true)
 
@@ -874,11 +875,14 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         reply.hidden = false
         gotText = true
         reply.prepend(critiqueBox(event))
+      } else if (event.type === 'review') {
+        review = event
       } else if (event.type === 'report') {
         report = event
       } else if (event.type === 'status') {
         const label = TOOL_LABELS[event.tool] || event.tool
         if (event.phase === 'critique') statusText = T('reviewing the request', 'relecture de la demande')
+        else if (event.phase === 'review') statusText = T('comparing the diagram with the request', 'comparaison du diagramme avec la demande')
         else if (event.phase === 'correcting') statusText = T(`automatic correction, round ${event.round}`, `autocorrection, tour ${event.round}`)
         else if (event.phase === 'waiting')
           statusText = event.step ? T('the model is reading the tool results', 'le modèle lit le résultat des outils') : T('the model is reading the request', 'le modèle lit la demande')
@@ -928,6 +932,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (!gotText) reply.remove()
       else {
         if (report) reply.append(reportBox(report))
+        if (review) reply.append(reviewBox(review))
         reply.append(traceLine({ model, started, text, attachments }))
         if (!controller.signal.aborted) reply.append(retryButton({ userMsg, text, attachments }))
       }
@@ -990,6 +995,52 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     return box
   }
 
+  const REVIEW_KIND = {
+    missing: T('Missing', 'Oublié'),
+    invented: T('Not requested', 'Non demandé'),
+    decision: T('Decision', 'Décision'),
+    lane: T('Lane', 'Couloir'),
+  }
+
+  // Relecture du dessin par rapport aux mots de l'utilisateur (src/ai/assist.js, runReview).
+  function reviewBox({ differences, failed: unreadable }) {
+    if (!differences.length) {
+      const line = document.createElement('div')
+      line.className = 'chat-critique none'
+      line.textContent =
+        unreadable === 'error'
+          ? T('Comparison with the request unavailable: the call to the model failed.', "Comparaison avec la demande indisponible : l'appel au modèle a échoué.")
+          : unreadable
+            ? T('Comparison with the request unavailable: the model gave no readable list.', "Comparaison avec la demande indisponible : le modèle n'a pas rendu de liste lisible.")
+            : T('Diagram compared with the request: no difference found.', 'Diagramme comparé à la demande : aucun écart relevé.')
+      return line
+    }
+    const box = document.createElement('details')
+    box.className = 'chat-critique chat-review'
+    box.open = true
+    const summary = document.createElement('summary')
+    summary.textContent = T(`Differences from the request (${differences.length})`, `Écarts avec la demande (${differences.length})`)
+    const list = document.createElement('ul')
+    for (const d of differences) {
+      const li = document.createElement('li')
+      const badge = document.createElement('span')
+      badge.className = `chat-sev ${d.kind === 'missing' ? 'blocking' : d.kind === 'invented' ? 'major' : 'minor'}`
+      badge.textContent = REVIEW_KIND[d.kind] || d.kind
+      li.append(badge, document.createTextNode(d.detail))
+      if (d.quote) {
+        const quote = document.createElement('q')
+        quote.textContent = d.quote
+        li.append(quote)
+      }
+      list.append(li)
+    }
+    const hint = document.createElement('p')
+    hint.className = 'chat-critique-hint'
+    hint.textContent = T('A second reading by the same model, from your words only. Ask "fix the differences" to correct them.', 'Seconde lecture par le même modèle, à partir de vos seuls mots. Demandez « corrige les écarts » pour les corriger.')
+    box.append(summary, list, hint)
+    return box
+  }
+
   const CHECK_LABELS = {
     xml: T('Well-formed XML', 'XML bien formé'),
     metamodel: T('Conforms to the BPMN 2.0 metamodel', 'Conforme au métamodèle BPMN 2.0'),
@@ -997,6 +1048,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     di: T('Every element drawn (DI)', 'Chaque élément dessiné (DI)'),
     reimport: T('Reimported by bpmn-js', 'Réimport par bpmn-js'),
     lint: T('bpmnlint rules', 'Règles bpmnlint'),
+    readability: T('Readable drawing', 'Dessin lisible'),
   }
   const COUNT_LABELS = [
     ['pools', T('pool', 'pool'), T('pools', 'pools')],
@@ -1033,7 +1085,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     box.append(summary)
 
     const counts = COUNT_LABELS.filter(([key]) => r.counts?.[key]).map(([key, one, many]) => `${num(r.counts[key])} ${r.counts[key] > 1 ? many : one}`)
-    if (r.warnings) counts.push(T(`${num(r.warnings)} bpmnlint warning${r.warnings > 1 ? 's' : ''}`, `${num(r.warnings)} avertissement${r.warnings > 1 ? 's' : ''} bpmnlint`))
+    if (r.warnings) counts.push(T(`${num(r.warnings)} warning${r.warnings > 1 ? 's' : ''}`, `${num(r.warnings)} avertissement${r.warnings > 1 ? 's' : ''}`))
     if (counts.length) {
       const line = document.createElement('p')
       line.className = 'chat-report-counts'
@@ -1045,16 +1097,20 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     for (const c of checks) {
       const li = document.createElement('li')
       li.className = c.ok ? 'ok' : 'fail'
-      li.textContent = `${c.ok ? '✓' : '✗'} ${CHECK_LABELS[c.check] || c.check}`
-      if (!c.ok) {
+      const warned = (c.warnings?.length || 0) + (c.moreWarnings || 0)
+      li.textContent = `${c.ok ? '✓' : '✗'} ${CHECK_LABELS[c.check] || c.check}` +
+        (c.ok && warned ? T(` (${num(warned)} warning${warned > 1 ? 's' : ''})`, ` (${num(warned)} avertissement${warned > 1 ? 's' : ''})`) : '')
+      // Contrôle réussi avec des avertissements (lisibilité) : on les montre aussi.
+      const shown = c.ok ? c.warnings || [] : c.problems || []
+      if (shown.length) {
         const problems = document.createElement('ul')
-        for (const p of (c.problems || []).slice(0, 8)) {
+        for (const p of shown.slice(0, 8)) {
           const item = document.createElement('li')
           const who = p.id ? names.get(p.id) || p.id : ''
           item.textContent = who ? `${who} : ${p.message}` : p.message
           problems.append(item)
         }
-        const more = (c.problems?.length || 0) - 8 + (c.more || 0)
+        const more = c.ok ? warned - 8 : (c.problems?.length || 0) - 8 + (c.more || 0)
         if (more > 0) {
           const item = document.createElement('li')
           item.textContent = T(`and ${more} more`, `et ${more} de plus`)

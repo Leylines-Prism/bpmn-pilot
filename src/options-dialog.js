@@ -86,8 +86,8 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
       </div>
       <label class="field default-model"><span>${T('Co-pilot model', 'Modèle du co-pilote')}</span><select id="options-default"></select></label>
       <div class="assist-row">
-        <label><input type="checkbox" id="options-assist" /> ${T('Review the request and correct automatically', 'Critique de la demande et autocorrection')}</label>
-        <p class="hint">${T('Before drawing, the model lists ambiguities; after, it fixes failed checks (two rounds at most). Each step costs calls and time. The check report and traceability stay displayed.', 'Avant le dessin, le modèle relève les ambiguïtés ; après, il corrige les contrôles échoués (deux tours au plus). Chaque étape coûte des appels et du temps. Le rapport de contrôle et la traçabilité restent affichés.')}</p>
+        <label><input type="checkbox" id="options-assist" /> ${T('Review the request, correct automatically and compare with the request', 'Critique de la demande, autocorrection et relecture')}</label>
+        <p class="hint">${T('Before drawing, the model lists ambiguities. After, it fixes failed checks (two rounds at most), then compares the diagram with your words. Each step costs calls and time. The check report and traceability stay displayed.', 'Avant le dessin, le modèle relève les ambiguïtés. Après, il corrige les contrôles échoués (deux tours au plus), puis compare le diagramme à vos mots. Chaque étape coûte des appels et du temps. Le rapport de contrôle et la traçabilité restent affichés.')}</p>
       </div>
       <div class="keys-row">
         <label><input type="checkbox" id="options-remember" /> ${T('Remember API keys on your device', 'Se souvenir des clés API sur votre appareil')}</label>

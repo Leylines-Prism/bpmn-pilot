@@ -204,7 +204,7 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `map_log_activities` | corrige l'association entre étapes du journal et éléments du diagramme (`null` : hors modèle) |
 | `apply_log_frequencies` | écrit sur les branches des passerelles les parts observées dans le journal, marquées comme observées, et renvoie les passages réels, les attentes et durées, et les goulets d'étranglement |
 | `check_conformance` | compare le journal au diagramme : part des dossiers qui le suivent, conformité (fitness), écarts (étape sautée, ordre inversé, étape hors modèle, dossier inachevé) avec leur nombre de dossiers |
-| `validate_diagram` | renvoie un rapport de contrôle : compteurs d'éléments et six contrôles (XML bien formé, métamodèle BPMN 2.0, références et portées, DI complet, réimport bpmn-js, bpmnlint), avec erreurs et avertissements élément par élément ; avec des décisions dans le fichier, leurs constats aussi |
+| `validate_diagram` | renvoie un rapport de contrôle : compteurs d'éléments et sept contrôles (XML bien formé, métamodèle BPMN 2.0, références et portées, DI complet, réimport bpmn-js, bpmnlint, dessin lisible), avec erreurs et avertissements élément par élément ; avec des décisions dans le fichier, leurs constats aussi ; avec `target` (`camunda8` ou `camunda7`), la validation de l'export Camunda par les règles de Camunda |
 | `get_process_report` | renvoie le rapport de processus en Markdown, comme le menu Exporter : constats par niveau, axes d'amélioration, événements de fin, activités par couloir, séquence des éléments. Avec `simulate`, calcule d'abord 100 jetons selon les probabilités des branches |
 | `set_report_commentary` | enregistre votre analyse du processus (synthèse, goulots, chemins rares, risques, pistes d'amélioration, chacun relié aux éléments) dans le fichier du diagramme ; le rapport de processus la présente comme rédigée par le Co-pilote IA |
 | `get_decisions` | liste les décisions DMN rangées dans le fichier du diagramme : tables de décision (politique de résultat, entrées, sorties, règles), tâches de règle métier qui les appellent, et constats (règles qui se chevauchent, valeurs non couvertes, tâches non liées) |
@@ -226,7 +226,7 @@ pour les tâches, objet + état pour les événements, une question sur chaque p
 séparation ni de jonction implicite, le chemin nominal de gauche à droite. La plupart correspondent à ce
 que vérifie `validate_diagram`. Le chat intégré envoie le même texte.
 
-Le serveur propose aussi treize prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
+Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
 
 | Prompt | Arguments | Rôle |
 |---|---|---|
@@ -235,6 +235,7 @@ Le serveur propose aussi treize prompts MCP (`src/ai/prompts.js`), que l'utilisa
 | `review_diagram` | aucun | relit le diagramme ouvert d'après les règles et le validateur, sans rien modifier |
 | `tidy_diagram` | aucun | renomme selon les conventions, corrige les erreurs de validation et range, sans changer le sens |
 | `critique_description` | `description` | relève ce qui est ambigu ou manquant dans une description (gravité, passage cité, question) avant de dessiner |
+| `review_against_request` | `request` | après le dessin, compare le diagramme ouvert à la demande mot pour mot (étapes oubliées ou non demandées, sorties des décisions, rôles dans le mauvais couloir), puis corrige les écarts |
 | `write_user_stories` | aucun | rédige les récits utilisateur et les critères d'acceptation de chaque activité, enregistrés dans le diagramme |
 | `add_agent_step` | `goal`, `tools` (facultatif), `after` (facultatif) | ajoute une étape d'agent IA : un sous-processus ad hoc avec les outils de l'agent à l'intérieur, une revue humaine après lui et une sortie si l'agent échoue |
 | `propose_probabilities` | aucun | règle des probabilités réalistes sur les branches de chaque passerelle (Expert > Proposer les probabilités) |

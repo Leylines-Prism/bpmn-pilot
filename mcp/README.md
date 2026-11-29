@@ -203,7 +203,7 @@ with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
 | `map_log_activities` | corrects the matching between log steps and diagram elements (`null`: not in the diagram) |
 | `apply_log_frequencies` | writes the shares observed in the log on the gateway branches, marked as observed, and returns the real passes, the waits and durations, and the bottlenecks |
 | `check_conformance` | compares the log with the diagram: share of cases that follow it, fitness, deviations (skipped step, wrong order, step outside the model, unfinished case) with their number of cases |
-| `validate_diagram` | returns a check report: element counts and six checks (well-formed XML, BPMN 2.0 metamodel, references and scopes, complete DI, bpmn-js reimport, bpmnlint), with errors and warnings element by element; with decisions in the file, their findings too |
+| `validate_diagram` | returns a check report: element counts and seven checks (well-formed XML, BPMN 2.0 metamodel, references and scopes, complete DI, bpmn-js reimport, bpmnlint, readable drawing), with errors and warnings element by element; with decisions in the file, their findings too; with `target` (`camunda8` or `camunda7`), the check of the Camunda export against Camunda's own rules |
 | `get_process_report` | returns the process report in Markdown, like the Export menu: findings by level, improvement areas, end events, activities by lane, element sequence. With `simulate`, first computes 100 tokens following the branch probabilities |
 | `set_report_commentary` | saves your analysis of the process (summary, bottlenecks, rare paths, risks, improvements, each tied to elements) in the diagram file; the process report shows it as written by the AI co-pilot |
 | `get_decisions` | lists the DMN decisions kept in the diagram file: decision tables (hit policy, inputs, outputs, rules), the business rule tasks that call them, and the findings (overlapping rules, uncovered values, unlinked tasks) |
@@ -224,7 +224,7 @@ the tools and give modeling rules: start and end events, verb + object for tasks
 events, a question on each exclusive gateway, no implicit split or join, the happy path from left to right.
 Most of them match what `validate_diagram` checks. The built-in chat sends the same text.
 
-The server also offers thirteen MCP prompts (`src/ai/prompts.js`), which the user picks in their client. The first three of the Expert block send the same request as the matching Expert menu commands of the AI co-pilot:
+The server also offers fourteen MCP prompts (`src/ai/prompts.js`), which the user picks in their client. The first three of the Expert block send the same request as the matching Expert menu commands of the AI co-pilot:
 
 | Prompt | Arguments | Purpose |
 |---|---|---|
@@ -233,6 +233,7 @@ The server also offers thirteen MCP prompts (`src/ai/prompts.js`), which the use
 | `review_diagram` | none | reviews the open diagram against the rules and the validator, without changing anything |
 | `tidy_diagram` | none | renames elements to the conventions, fixes validation errors and lays the diagram out, keeping its meaning |
 | `critique_description` | `description` | lists what is ambiguous or missing in a description (severity, quoted passage, question) before drawing |
+| `review_against_request` | `request` | after drawing, compares the open diagram with the request word for word (steps missing or not requested, decision outcomes, roles in the wrong lane), then fixes the differences |
 | `write_user_stories` | none | writes user stories and acceptance criteria for each activity, saved in the diagram |
 | `add_agent_step` | `goal`, `tools` (optional), `after` (optional) | adds an AI agent step: an ad-hoc sub-process with the agent's tools inside, a human review after it and an exit if the agent fails |
 | `propose_probabilities` | none | sets realistic probabilities on the branches of each gateway (Expert > Propose probabilities) |

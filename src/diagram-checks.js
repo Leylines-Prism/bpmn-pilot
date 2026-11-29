@@ -8,13 +8,16 @@
 //   di          chaque élément est dessiné (BPMNShape avec Bounds, BPMNEdge avec 2 points au moins)
 //   reimport    bpmn-js réimporte le document sans avertissement
 //   lint        aucune erreur des règles bpmnlint
+//   readability le dessin se lit : pas de formes qui se chevauchent (erreur) ; en
+//               avertissements, les étiquettes posées sur une forme ou sur une autre
+//               étiquette, et les flux qui traversent une étiquette
 //
 // checkXml() ne dépend de rien : l'appelant fournit le moddle (avec ses extensions),
 // et, s'il les a, de quoi réimporter dans bpmn-js et lancer bpmnlint. Le rapport sert
 // au chat intégré (autocorrection, ligne sous la réponse) et à l'outil validate_diagram.
 // checkDiagram(modeler) est la version pour l'éditeur ouvert.
 
-export const CHECK_IDS = ['xml', 'metamodel', 'references', 'di', 'reimport', 'lint']
+export const CHECK_IDS = ['xml', 'metamodel', 'references', 'di', 'reimport', 'lint', 'readability']
 const MAX_PROBLEMS = 20
 
 // Préfixes des espaces de noms BPMN : un attribut inconnu ailleurs est une extension, permise.
@@ -166,6 +169,97 @@ function diProblems(definitions) {
   return problems
 }
 
+// ── Lisibilité, d'après les positions du dessin (DI) ──
+// Formes qui contiennent d'autres formes : elles ne « chevauchent » pas leur contenu.
+const CONTAINER_TYPES = ['bpmn:Participant', 'bpmn:Lane', 'bpmn:Group']
+const PAD = 2 // un contact ou un pixel de débord ne compte pas
+
+const boxOf = (b) => b && { x: b.x, y: b.y, w: b.width, h: b.height }
+const intersects = (a, b, pad = PAD) =>
+  a.x + pad < b.x + b.w && b.x + pad < a.x + a.w && a.y + pad < b.y + b.h && b.y + pad < a.y + a.h
+
+// Un segment [p, q] traverse-t-il le rectangle (réduit de PAD) ? Découpage de Liang-Barsky.
+function segmentCrosses(p, q, r) {
+  const x0 = r.x + PAD
+  const y0 = r.y + PAD
+  const x1 = r.x + r.w - PAD
+  const y1 = r.y + r.h - PAD
+  if (x1 <= x0 || y1 <= y0) return false
+  const dx = q.x - p.x
+  const dy = q.y - p.y
+  let t0 = 0
+  let t1 = 1
+  for (const [pk, qk] of [[-dx, p.x - x0], [dx, x1 - p.x], [-dy, p.y - y0], [dy, y1 - p.y]]) {
+    if (pk === 0) {
+      if (qk < 0) return false
+    } else {
+      const t = qk / pk
+      if (pk < 0) t0 = Math.max(t0, t)
+      else t1 = Math.min(t1, t)
+      if (t0 > t1) return false
+    }
+  }
+  return true
+}
+
+const named = (el) => (el?.name ? `${el.id} "${String(el.name).replace(/\s+/g, ' ').trim()}"` : el?.id)
+
+function readabilityProblems(definitions) {
+  const errors = []
+  const warnings = []
+  for (const diagram of definitions.diagrams || []) {
+    const shapes = []
+    const labels = []
+    const edges = []
+    for (const di of diagram.plane?.planeElement || []) {
+      const el = di.bpmnElement
+      if (!el) continue
+      if (isA(di, 'bpmndi:BPMNShape') && di.bounds) {
+        const expanded = isA(el, 'bpmn:SubProcess') && di.isExpanded
+        if (!isAny(el, CONTAINER_TYPES) && !expanded) shapes.push({ el, box: boxOf(di.bounds) })
+      } else if (isA(di, 'bpmndi:BPMNEdge') && (di.waypoint || []).length >= 2) {
+        edges.push({ el, points: di.waypoint })
+      }
+      const label = di.label?.bounds
+      if (label && String(el.name || '').trim() && label.width > 0 && label.height > 0) labels.push({ el, box: boxOf(label) })
+    }
+
+    // Formes qui se chevauchent. Un événement de bordure chevauche sa tâche par définition.
+    for (let i = 0; i < shapes.length; i++) {
+      for (let j = i + 1; j < shapes.length; j++) {
+        const a = shapes[i]
+        const b = shapes[j]
+        if (a.el.attachedToRef === b.el || b.el.attachedToRef === a.el) continue
+        if (intersects(a.box, b.box)) errors.push({ id: a.el.id, message: `${named(a.el)} and ${named(b.el)} overlap: move one of them` })
+      }
+    }
+    for (const l of labels) {
+      for (const s of shapes) {
+        if (s.el === l.el) continue
+        if (intersects(l.box, s.box)) warnings.push({ id: l.el.id, message: `the label of ${named(l.el)} lies on ${named(s.el)}` })
+      }
+    }
+    for (let i = 0; i < labels.length; i++) {
+      for (let j = i + 1; j < labels.length; j++) {
+        if (intersects(labels[i].box, labels[j].box)) warnings.push({ id: labels[i].el.id, message: `the labels of ${named(labels[i].el)} and ${named(labels[j].el)} overlap` })
+      }
+    }
+    for (const e of edges) {
+      for (const l of labels) {
+        if (l.el === e.el) continue
+        const points = e.points
+        for (let k = 1; k < points.length; k++) {
+          if (segmentCrosses(points[k - 1], points[k], l.box)) {
+            warnings.push({ id: e.el.id, message: `${named(e.el)} crosses the label of ${named(l.el)}` })
+            break
+          }
+        }
+      }
+    }
+  }
+  return { errors, warnings }
+}
+
 const result = (id, problems, extra = {}) => ({ id, ok: problems.length === 0, problems: problems.slice(0, MAX_PROBLEMS), ...(problems.length > MAX_PROBLEMS ? { more: problems.length - MAX_PROBLEMS } : {}), ...extra })
 const skipped = (id, reason) => ({ id, ok: true, skipped: true, problems: [], reason })
 
@@ -227,6 +321,11 @@ export async function checkXml(xml, { moddle, reimport = null, lint = null }) {
       checks.push(result('lint', issues.filter((i) => i.category === 'error' || i.category === 'rule-error').map(({ id, rule, message }) => ({ id, rule, message }))))
     } else checks.push(skipped('lint', 'unavailable'))
   } else checks.push(skipped('lint', 'unavailable'))
+
+  const readability = readabilityProblems(definitions)
+  checks.push(result('readability', readability.errors, readability.warnings.length
+    ? { warnings: readability.warnings.slice(0, MAX_PROBLEMS), ...(readability.warnings.length > MAX_PROBLEMS ? { moreWarnings: readability.warnings.length - MAX_PROBLEMS } : {}) }
+    : {}))
 
   return summarize(checks, countElements(definitions), lintSummary)
 }

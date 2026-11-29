@@ -30,7 +30,7 @@ les heures passées sur la structure BPMN et le dessin à la main.
 
 > Dessine une demande d'achat : le salarié saisit sa demande, son manager l'accepte ou la refuse. Si elle est acceptée, les achats commandent au fournisseur, puis la comptabilité paie la facture. En cas de refus, le salarié est prévenu.
 
-<sub>Un message, un seul passage. Couloirs, décision, flux de messages vers le pool du fournisseur, puis les six contrôles du résultat.</sub>
+<sub>Un message, un seul passage. Couloirs, décision, flux de messages vers le pool du fournisseur, puis les contrôles du résultat.</sub>
 </td>
 <td><img src="docs/prompt-example.fr.png" alt="Diagramme BPMN dessiné depuis l'invite : un pool Entreprise avec les couloirs Salarié, Manager, Achats et Comptabilité, une décision d'acceptation et des flux de messages vers un pool Fournisseur"></td>
 </tr>
@@ -89,8 +89,9 @@ fiche de l'élément, et le menu Exporter produit des fiches de procédure (PDF 
 du flux (voir l'[aide](https://bpmn.leylines.fr/aide.html#documenter)).
 
 **Contrôles à chaque réponse du co-pilote** : critique de la demande avant le dessin (ambiguïtés,
-manques), puis six contrôles (XML, métamodèle BPMN 2.0, références et portées, DI, réimport,
-bpmnlint), avec autocorrection.
+manques), puis sept contrôles (XML, métamodèle BPMN 2.0, références et portées, DI, réimport,
+bpmnlint, dessin lisible), avec autocorrection, et une relecture du diagramme par rapport à la demande,
+mot pour mot.
 
 **Mode Expert, pour éprouver un modèle.** Rien de ce qui suit n'est nécessaire pour dessiner. Le bouton
 **Expert** de la barre l'active, et **Choisir les modules…** n'allume que les fonctions dont vous vous
@@ -117,7 +118,8 @@ servez : l'éditeur reste sobre pour les autres (voir la
 - **Récits utilisateur et critères d'acceptation** de chaque activité, rédigés à la main ou par le
   co-pilote, exportés en carnet Markdown pour un outil de suivi.
 - **BPMN pour Camunda 8 ou 7** : plateforme indiquée, processus exécutable, conditions des passerelles
-  en FEEL ou en JUEL, tâches utilisateur avec leur personne assignée.
+  en FEEL ou en JUEL, tâches utilisateur avec leur personne assignée, puis validation du fichier par les
+  règles de Camunda pour la 8.10 ou la 7.24 (éléments non pris en charge, réglages à compléter dans Camunda Modeler).
 - **Tables de décision DMN** : chaque tâche de règle métier se relie à une
   table de décision modifiable et à son diagramme d'exigences (dmn-js), rangées dans le .bpmn avec le lien Camunda 8
   (`zeebe:calledDecision`), contrôlées (chevauchements, valeurs non couvertes), et rédigées par le co-pilote ou un agent MCP à la demande.
@@ -640,8 +642,8 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   déposer des images, des PDF, des documents bureautiques (Word, Excel, PowerPoint, OpenDocument) et
   des fichiers texte (CSV, JSON, XML, Markdown…), dont le texte est lu dans le navigateur. La saisie peut aussi être dictée : la voix est reconnue sur l'appareil (Chrome, Edge 139+ ou Firefox 160+), sans que le son quitte le navigateur. Le modèle se choisit dans Options. Ce qu'il ajoute ou modifie est
   entouré sur le canevas, une pilule résume les changements, et un clic montre l'avant et l'après ou
-  annule toute la réponse. Avant de dessiner, il liste ce qui est flou ; après chaque changement, six
-  contrôles s'exécutent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus) ; fournisseur,
+  annule toute la réponse. Avant de dessiner, il liste ce qui est flou ; après chaque changement, sept
+  contrôles s'exécutent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus), puis compare le diagramme à la demande ; fournisseur,
   modèle et durée sont notés sous chaque réponse.
 - **Clé API ou agent MCP** : le co-pilote IA fonctionne soit par clé API, soit avec votre propre agent
   MCP, au choix en tête de son panneau. Une seule IA modifie le diagramme à la fois.
@@ -673,7 +675,7 @@ Chaque fonction s'allume à part dans **Expert** > **Choisir les modules…**.
   rédigés par le co-pilote à la demande, exportés en Markdown, et repris dans le rapport, les fiches de
   procédure et la page de documentation.
 - **Export pour Camunda 8 et 7** : plateforme indiquée, processus exécutables, conditions des passerelles en FEEL
-  ou en JUEL tirées du champ Condition ou du libellé du flux, tâches assignées en tâches utilisateur.
+  ou en JUEL tirées du champ Condition ou du libellé du flux, tâches assignées en tâches utilisateur, validation par `bpmnlint-plugin-camunda-compat`.
 - **Tables de décision DMN** : relier les tâches de règle métier à des tables de décision éditées avec dmn-js,
   avec le DRD, l'import et l'export .dmn, l'import et l'export Excel et CSV d'une table, les modèles de décision dans Mes diagrammes, `zeebe:calledDecision` pour Camunda 8,
   les contrôles des tables (chevauchements en politique Unique, valeurs non couvertes, textes sans guillemets), un banc d'essai

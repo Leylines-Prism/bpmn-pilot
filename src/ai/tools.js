@@ -505,14 +505,18 @@ export function buildTools(z) {
       name: 'validate_diagram',
       title: 'Validate the diagram',
       description:
-        'Checks the diagram and returns a report. Six checks: the XML is well formed; every element and attribute exists in the BPMN 2.0 metamodel; ' +
+        'Checks the diagram and returns a report. Seven checks: the XML is well formed; every element and attribute exists in the BPMN 2.0 metamodel; ' +
         'references resolve, ids are unique and each flow stays in its scope (sequence flows inside their process, message flows between two pools); ' +
         'every element is drawn (diagram interchange complete); bpmn-js reimports the document without warnings; ' +
-        'the recommended bpmnlint rules raise no error (isolated element, missing start or end event, element without a label, superfluous gateway…). ' +
-        'Returns the element counts, each check with its problems, the number of errors and warnings, and the bpmnlint issues ' +
-        'with the id of the element concerned, the rule and the message. Read-only: fix the problems with the editing tools, then validate again. ' +
-        'For an analysis of how the process runs, use get_process_report.',
-      inputSchema: {},
+        'the recommended bpmnlint rules raise no error (isolated element, missing start or end event, element without a label, superfluous gateway…); ' +
+        'the drawing is readable: no overlapping shapes (error), and as warnings labels lying on a shape or another label, flows crossing a label (move the shapes, or rename to shorten). ' +
+        'Returns the element counts, each check with its problems and warnings, the number of errors and warnings, and the bpmnlint issues ' +
+        'with the id of the element concerned, the rule and the message. With target, also checks the file the Camunda export would produce against Camunda\'s own rules ' +
+        '(notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model). ' +
+        'Read-only: fix the problems with the editing tools, then validate again. For an analysis of how the process runs, use get_process_report.',
+      inputSchema: {
+        target: z.enum(['camunda8', 'camunda7']).optional().describe('Also check the Camunda 8.10 or 7.24 export of the diagram'),
+      },
       annotations: READ,
     },
     {

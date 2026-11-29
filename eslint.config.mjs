@@ -4,7 +4,7 @@ import globals from 'globals'
 
 export default [
   {
-    ignores: ['node_modules/', 'mcp/node_modules/', 'dist/', 'dist-online/', 'relay/dist/', 'src/packed-lint-config.js', 'design/'],
+    ignores: ['node_modules/', 'mcp/node_modules/', 'dist/', 'dist-online/', 'relay/dist/', 'src/packed-lint-config.js', 'src/packed-camunda8-lint.js', 'src/packed-camunda7-lint.js', 'design/'],
   },
   js.configs.recommended,
   {
