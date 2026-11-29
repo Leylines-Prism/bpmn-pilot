@@ -522,6 +522,20 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
       return found.sort((a, b) => a.name.localeCompare(b.name))
     },
     getItem: (row) => stores[row.place].get(row.id),
+    // Pack du projet rouvert (src/project-pack.js) : range des diagrammes dans Mes diagrammes,
+    // sur le serveur s'il répond, sinon dans le navigateur. items : [{ key, name, xml }], key
+    // étant la clé du diagramme dans le pack. rewrite(xml, keys) refait les liens entre niveaux
+    // avec keys = Map(clé du pack → clé dans Mes diagrammes). Renvoie les références, dans l'ordre.
+    async importDiagrams(items, rewrite) {
+      let place = 'browser'
+      if (stores.server) {
+        try { await stores.server.list(); place = 'server' } catch { /* serveur injoignable */ }
+      }
+      const refs = items.map((item) => ({ place, id: newId(), name: cleanName(item.name || '') || T('Diagram', 'Diagramme') }))
+      const keys = new Map(items.map((item, i) => [item.key, `${place}:${refs[i].id}`]))
+      for (let i = 0; i < items.length; i++) await stores[place].put(refs[i].id, refs[i].name, rewrite(items[i].xml, keys))
+      return refs
+    },
     // Enregistre un modèle de décision : met à jour `ref` ({ place, id }) s'il est donné, sinon en
     // crée un, sur le serveur s'il répond, sinon dans le navigateur. Renvoie { place, id, message }.
     async saveDecisionModel({ ref, name, xml }) {
