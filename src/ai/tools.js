@@ -496,7 +496,7 @@ export function buildTools(z) {
       description:
         'Checks the diagram. Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
-        'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
+        'readable drawing (overlapping shapes are errors; warnings: labels on a shape, label or border; flows crossing any label or shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
         'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename with update_elements newId). ' +
         'Read-only: fix with the editing tools, then validate again.',
