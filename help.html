@@ -43,6 +43,8 @@
               <li><a href="#colors-text">Colors and text</a></li>
               <li><a href="#checking">Check and tidy up</a></li>
               <li><a href="#saving">Saving</a></li>
+              <li><a href="#browser-storage">Where your work lives</a></li>
+              <li><a href="#versions">Named versions</a></li>
               <li><a href="#levels">Multi-level map</a></li>
               <li><a href="#open-export">Open and export</a></li>
               <li><a href="#presenting">Presenting</a></li>
@@ -365,14 +367,64 @@
       <section id="saving">
         <h2>Saving and My diagrams</h2>
         <p>Autosave has a single slot: <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>New</span> or opening a file replaces it. To keep several processes, open <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, name your work and click <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> updates the open record.</p>
-        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="460" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
+        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="510" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device. Private browsing or clearing the site data empties it. Export to .bpmn what you want to keep or share.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device, with the named versions. Closing the browser loses nothing, but clearing its cookies and site data erases everything: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Save to</span> chooses <span class="ui">This browser</span> or <span class="ui">Server</span>. A record on the server opens from any browser and also exists as a .bpmn file (see <a href="#docker">Your files in the Docker version</a>).</p>
-        <div class="note warn">This browser means this device only. Private browsing or clearing the site data empties it.</div>
+        <div class="note warn">This browser means this device only. Clearing its cookies and site data erases its diagrams and their versions, not those of the server: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /docker -->
+      </section>
+
+      <section id="browser-storage">
+        <h2>Where your work lives (browser storage)</h2>
+        <!-- online -->
+        <p>BPMN Pilot runs entirely in your browser, and your work is kept there: the autosave, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, the <a href="#versions">named versions</a> and your settings. Nothing goes to a server. You can close the tab or the browser, or turn off the computer: when you open the page again, everything is there.</p>
+        <!-- /online -->
+        <!-- docker -->
+        <p>Diagrams saved in <span class="ui">This browser</span>, their <a href="#versions">named versions</a>, the autosave and your settings live in the browser storage. They stay when you close the tab or the browser. Those saved on the <span class="ui">Server</span> do not depend on it: what follows does not apply to them.</p>
+        <!-- /docker -->
+        <p>This storage belongs to one browser, on one device and in one profile. Another browser, another profile or another computer does not see these diagrams.</p>
+        <h3>What not to clear</h3>
+        <p>Browsers offer to clear several things at once. Only one of them erases your work: site data.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>What you clear</th><th>Your work</th></tr></thead>
+            <tbody>
+              <tr><td>Browsing history, download history</td><td>Kept (except in Safari, see below)</td></tr>
+              <tr><td>Cached images and files, temporary files</td><td>Kept</td></tr>
+              <tr><td>"Cookies and other site data" (Chrome, Edge), "Cookies and site data" (Firefox)</td><td><strong>Erased</strong>: diagrams, versions and settings</td></tr>
+              <tr><td>Safari: "Clear History…", which also clears website data, or Settings &gt; Privacy &gt; "Manage Website Data…" &gt; Remove</td><td><strong>Erased</strong></td></tr>
+              <tr><td>Private browsing window, when it closes</td><td><strong>Erased</strong></td></tr>
+              <tr><td>A setting that clears cookies and site data when the browser closes</td><td><strong>Erased</strong> at every closing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Labels vary a little between browsers and versions. The rule stays the same: untick cookies and site data, or add BPMN Pilot to your browser's exceptions.</p>
+        <div class="note">Safari may also clear the data of a site you have not opened for seven days. In Safari, export your work regularly.</div>
+        <h3>Keep a copy elsewhere</h3>
+        <p>Before cleaning up the browser, moving to another computer, or to share your work, export each diagram as .bpmn, or a whole map with its versions as a <a href="#project-pack">project pack</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> puts them back in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>.</p>
+        <p>With the first save, BPMN Pilot asks the browser for persistent storage: the browser then no longer clears this data to free space when the disk fills up. Firefox may ask for your consent. This protection does not apply when you clear the site data yourself.</p>
+      </section>
+
+      <section id="versions">
+        <h2>Named versions<span class="ico" data-icon="versions" aria-hidden="true"></span></h2>
+        <p>A version is a named milestone of a diagram in My diagrams, such as "v1 approved by the business". Open <span class="uib"><span class="ico" data-icon="versions" aria-hidden="true"></span>Versions…</span> in the <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> menu, or <span class="uib">Versions</span> on the row of a diagram in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>. Give a name, a note if needed, then <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save a version</span>. A diagram not yet in My diagrams is saved there first.</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Compare</span> opens the Before and after view between the version and the open diagram. <span class="ui">Compare with</span> picks another version instead: the older one shows on the left.</li>
+          <li><span class="uib">Restore</span> brings the diagram back to the version. Its current state is kept first as a "Before restoring" version, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the restore of the open diagram.</li>
+          <li><span class="uib">Download</span> gives the version's .bpmn. <span class="uib">Rename</span> and <span class="uib">Delete</span> only touch the version, never the diagram. Deleting a diagram deletes its versions.</li>
+        </ul>
+        <p>On a <a href="#levels">multi-level map</a>, the <span class="ui">Whole map</span> box saves the same version on every level at once. Restoring that version brings the whole map back to that day. The <a href="#project-pack">project pack</a> carries the versions of each level and gives them back when it is reopened.</p>
+        <figure><img src="/src/help/img/en-versions.webp" width="860" height="466" alt="Versions window of the Internal purchase diagram: Version name and Note fields, Whole map box, and two versions, one of them saved on the whole map." loading="lazy" /><figcaption>Two milestones, one of them on the whole map.</figcaption></figure>
+        <!-- online -->
+        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram: see <a href="#browser-storage">Where your work lives</a>. The window shows the space used.</div>
+        <!-- /online -->
+        <!-- docker -->
+        <div class="note">Versions live with their diagram: in this browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>
+        <!-- /docker -->
+        <p>An agent connected through MCP can also set a milestone before a rework (<code>save_version</code> tool) and read the list (<code>list_versions</code>). It never restores a version: that decision is yours.</p>
       </section>
 
       <section id="levels">
@@ -401,7 +453,7 @@
         <h3>Open<span class="ico" data-icon="open" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reads a .bpmn, .xml or encrypted file, a <a href="#project-pack">project pack</a> (.zip), a table of steps, a workshop grid, a Mermaid flowchart, a draw.io file or a <a href="#editable-images">PNG or SVG image exported by BPMN Pilot</a>, picked or dropped on the page. <span class="uib"><span class="ico" data-icon="code" aria-hidden="true"></span>Paste XML…</span>, in the same menu, takes BPMN XML copied from another tool or from an AI answer. Files from Camunda, Bizagi or Signavio are read, and their layout is computed if they lack one. What is specific to BPMN-Pilot (probabilities, sub-levels, AI agent steps…) is ignored without error by other tools and kept when they save the file again. If the open diagram is not empty, you confirm before it is replaced.</p>
         <h3 id="from-table">Create from a table (no AI)<span class="ico" data-icon="table" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>From a table…</span> turns a list of steps into a diagram. Paste the rows copied from Excel, header included, or pick a .csv, .tsv or .xlsx file. Nothing leaves the page. The rows show as a grid, as in a spreadsheet: column letters, row numbers, headers on the first row. Every cell can be edited, and rows pasted into a cell spread out from it. <span class="uib">Plain text</span> shows the same rows separated by tabs. A preview counts steps, links, decisions and lanes, and flags errors before creating anything.</p>
+        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>From a table…</span> turns a list of steps into a diagram. Paste the rows copied from Excel, header included, or pick a .csv, .tsv or .xlsx file. Nothing leaves the page. The rows show as a grid, as in a spreadsheet: column letters, row numbers, headers on the first row. Every cell can be edited, and rows pasted into a cell spread out from it. A preview counts steps, links, decisions and lanes, and flags errors before creating anything.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Column</th><th>Content</th></tr></thead>
@@ -418,7 +470,7 @@
           </table>
         </div>
         <p>Visio Data Visualizer headers and What / Who / How columns are recognized. <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Template (.xlsx)</span> gives a workbook to fill in. The editor adds the missing start, end and joins.</p>
-        <figure><img src="/src/help/img/en-depuis-tableau.webp" width="920" height="618" alt="Create a process from a table window: six rows pasted from Excel, shown as a grid with the columns ID, Description, Next step ID, Connector label, Shape type and Function, and the preview: 6 steps, 6 links, 1 decision, 4 lanes." loading="lazy" /><figcaption>Six rows pasted from Excel, and the preview before creation.</figcaption></figure>
+        <figure><img src="/src/help/img/en-depuis-tableau.webp" width="920" height="574" alt="Create a process from a table window: six rows pasted from Excel, shown as a grid with the columns ID, Description, Next step ID, Connector label, Shape type and Function, and the preview: 6 steps, 6 links, 1 decision, 4 lanes." loading="lazy" /><figcaption>Six rows pasted from Excel, and the preview before creation.</figcaption></figure>
         <h3 id="roles-grid">Roles × tasks grid (workshop)<span class="ico" data-icon="grid" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="grid" aria-hidden="true"></span>Roles × tasks grid…</span>: roles in columns, tasks in rows. Click the cell of the role that does each task. A task ending with "?" becomes a decision. <span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>Continue in the table…</span> moves to the previous window to add branches or types.</p>
         <figure><img src="/src/help/img/en-grille-roles.webp" width="920" height="452" alt="Roles × tasks grid window: three roles in columns (Employee, Manager, Accounting) and four tasks, each checked in the column of its role, including the decision Approve?." loading="lazy" /><figcaption>Four tasks shared between three roles, including a decision.</figcaption></figure>
@@ -504,8 +556,8 @@
         </ul>
         <figure><img src="/src/help/img/en-lien-de-partage.webp" width="560" height="620" alt="Share link window: explanation, Protect with a password checked, password fields, Encrypt the link button, the encrypted link and its length, Share and Copy the link buttons." loading="lazy" /><figcaption>A link protected by a password.</figcaption></figure>
         <h3 id="project-pack">Project pack (.zip)<span class="ico" data-icon="library" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
-        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams, the links between levels are restored and the top level opens.</p>
+        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: its <a href="#versions">named versions</a> (in <code>versions/</code>), decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
+        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams with their versions, the links between levels are restored and the top level opens.</p>
         <figure><img src="/src/help/img/en-pack-du-projet.webp" width="560" height="564" alt="Project pack window: three levels as a tree, Sales, Delivery and Orders, then the documents to include for each level, and the Create the pack button." loading="lazy" /><figcaption>Three levels and the documents to include.</figcaption></figure>
         <h3>Print<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Print…</span> prints the diagram alone on one page, landscape or portrait depending on its shape. For a very long process, prefer PDF or SVG.</p>

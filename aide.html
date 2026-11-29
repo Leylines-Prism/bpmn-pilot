@@ -43,6 +43,8 @@
               <li><a href="#couleurs-texte">Couleurs et texte</a></li>
               <li><a href="#verifier">Vérifier et ranger</a></li>
               <li><a href="#enregistrer">Enregistrer</a></li>
+              <li><a href="#stockage-navigateur">Où vit votre travail</a></li>
+              <li><a href="#versions">Versions nommées</a></li>
               <li><a href="#niveaux">Carte à plusieurs niveaux</a></li>
               <li><a href="#ouvrir-exporter">Ouvrir et exporter</a></li>
               <li><a href="#presenter">Présenter</a></li>
@@ -365,14 +367,64 @@
       <section id="enregistrer">
         <h2>Enregistrer et Mes diagrammes</h2>
         <p>La sauvegarde automatique n'a qu'une place : <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>Nouveau</span> ou l'ouverture d'un fichier la remplace. Pour garder plusieurs processus, ouvrez <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, nommez votre travail et cliquez sur <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Enregistrer</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> met à jour l'enregistrement ouvert.</p>
-        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="478" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans le navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans le navigateur.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="510" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans le navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans le navigateur.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans ce navigateur, sur cet appareil. La navigation privée ou un effacement des données du site le vide. Exportez en .bpmn ce que vous voulez garder ou transmettre.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans ce navigateur, sur cet appareil, avec les versions nommées. Fermer le navigateur ne fait rien perdre, mais effacer ses cookies et données de site efface tout : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Enregistrer dans</span> choisit <span class="ui">Ce navigateur</span> ou <span class="ui">Serveur</span>. Un enregistrement sur le serveur s'ouvre depuis tout navigateur et existe aussi en fichier .bpmn (voir <a href="#docker">Vos fichiers dans la version Docker</a>).</p>
-        <div class="note warn">Ce navigateur veut dire cet appareil seulement. La navigation privée ou un effacement des données du site le vide.</div>
+        <div class="note warn">Ce navigateur veut dire cet appareil seulement. Effacer ses cookies et données de site efface ses diagrammes et leurs versions, pas ceux du serveur : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /docker -->
+      </section>
+
+      <section id="stockage-navigateur">
+        <h2>Où vit votre travail (stockage du navigateur)</h2>
+        <!-- online -->
+        <p>BPMN Pilot tourne entièrement dans votre navigateur, et votre travail y est gardé : la sauvegarde automatique, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, les <a href="#versions">versions nommées</a> et vos réglages. Rien ne part sur un serveur. Vous pouvez fermer l'onglet ou le navigateur, éteindre l'ordinateur : à la prochaine ouverture de la page, vous retrouvez tout.</p>
+        <!-- /online -->
+        <!-- docker -->
+        <p>Les diagrammes enregistrés dans <span class="ui">Ce navigateur</span>, leurs <a href="#versions">versions nommées</a>, la sauvegarde automatique et vos réglages vivent dans le stockage du navigateur. Ils restent quand vous fermez l'onglet ou le navigateur. Ceux enregistrés sur le <span class="ui">Serveur</span> n'en dépendent pas : ce qui suit ne les concerne pas.</p>
+        <!-- /docker -->
+        <p>Ce stockage appartient à un navigateur, sur un appareil et dans un profil. Un autre navigateur, un autre profil ou un autre ordinateur ne voit pas ces diagrammes.</p>
+        <h3>Ce qu'il ne faut pas effacer</h3>
+        <p>Les navigateurs proposent d'effacer plusieurs choses à la fois. Une seule efface votre travail : les données de site.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ce que vous effacez</th><th>Votre travail</th></tr></thead>
+            <tbody>
+              <tr><td>Historique de navigation, historique des téléchargements</td><td>Conservé (sauf sous Safari, voir plus bas)</td></tr>
+              <tr><td>Images et fichiers en cache, fichiers temporaires</td><td>Conservé</td></tr>
+              <tr><td>« Cookies et autres données de site » (Chrome, Edge), « Cookies et données de sites » (Firefox)</td><td><strong>Effacé</strong> : diagrammes, versions et réglages</td></tr>
+              <tr><td>Safari : « Effacer l'historique… », qui efface aussi les données des sites, ou Réglages &gt; Confidentialité &gt; « Gérer les données de sites web… » &gt; Supprimer</td><td><strong>Effacé</strong></td></tr>
+              <tr><td>Fenêtre de navigation privée, à sa fermeture</td><td><strong>Effacé</strong></td></tr>
+              <tr><td>Réglage qui efface cookies et données de site à la fermeture du navigateur</td><td><strong>Effacé</strong> à chaque fermeture</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Les libellés changent un peu selon le navigateur et sa version. La règle reste la même : décochez les cookies et données de site, ou ajoutez BPMN Pilot aux exceptions de votre navigateur.</p>
+        <div class="note">Safari peut aussi effacer les données d'un site que vous n'avez pas ouvert depuis sept jours. Sous Safari, exportez votre travail régulièrement.</div>
+        <h3>Garder une copie ailleurs</h3>
+        <p>Avant un nettoyage du navigateur, un changement d'ordinateur ou pour transmettre votre travail, exportez chaque diagramme en .bpmn, ou toute une carte avec ses versions en <a href="#pack-du-projet">pack du projet</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> les remet dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
+        <p>Au premier enregistrement, BPMN Pilot demande au navigateur un stockage persistant : le navigateur n'efface plus ces données pour faire de la place quand le disque se remplit. Firefox peut vous demander votre accord. Cette protection ne joue pas quand c'est vous qui effacez les données de site.</p>
+      </section>
+
+      <section id="versions">
+        <h2>Versions nommées<span class="ico" data-icon="versions" aria-hidden="true"></span></h2>
+        <p>Une version est un jalon nommé d'un diagramme de Mes diagrammes, comme « v1 validée métier ». Ouvrez <span class="uib"><span class="ico" data-icon="versions" aria-hidden="true"></span>Versions…</span> dans le menu <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span>, ou <span class="uib">Versions</span> sur la ligne d'un diagramme de <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>. Donnez un nom, une note si besoin, puis <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Enregistrer une version</span>. Un diagramme qui n'est pas encore dans Mes diagrammes y est d'abord enregistré.</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Comparer</span> ouvre la vue Avant/après entre la version et le diagramme ouvert. <span class="ui">Comparer avec</span> choisit une autre version à la place : la plus ancienne s'affiche à gauche.</li>
+          <li><span class="uib">Restaurer</span> remet le diagramme dans l'état de la version. Son état actuel est d'abord gardé dans une version « Avant restauration », et <kbd>Ctrl</kbd>+<kbd>Z</kbd> défait la restauration du diagramme ouvert.</li>
+          <li><span class="uib">Télécharger</span> donne le .bpmn de la version. <span class="uib">Renommer</span> et <span class="uib">Supprimer</span> ne touchent qu'à la version, jamais au diagramme. Supprimer un diagramme supprime ses versions.</li>
+        </ul>
+        <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau d'un coup. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
+        <figure><img src="/src/help/img/fr-versions.webp" width="860" height="466" alt="Fenêtre Versions du diagramme Achat interne : champs Nom de la version et Note, case Toute la carte, et deux versions, dont une enregistrée sur toute la carte." loading="lazy" /><figcaption>Deux jalons, dont un posé sur toute la carte.</figcaption></figure>
+        <!-- online -->
+        <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme : voir <a href="#stockage-navigateur">Où vit votre travail</a>. La fenêtre indique la place occupée.</div>
+        <!-- /online -->
+        <!-- docker -->
+        <div class="note">Les versions vivent avec leur diagramme : dans ce navigateur, ou sur le serveur pour un diagramme du serveur, dans le dossier caché <code>.versions</code>. 100 au plus par diagramme.</div>
+        <!-- /docker -->
+        <p>Un agent relié par MCP peut aussi poser un jalon avant une refonte (outil <code>save_version</code>) et lire la liste (<code>list_versions</code>). Il ne restaure jamais une version : cette décision vous revient.</p>
       </section>
 
       <section id="niveaux">
@@ -401,7 +453,7 @@
         <h3>Ouvrir<span class="ico" data-icon="open" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> lit un fichier .bpmn, .xml ou chiffré, un <a href="#pack-du-projet">pack du projet</a> (.zip), un tableau d'étapes, une grille d'atelier, un flowchart Mermaid, un fichier draw.io ou une <a href="#images-modifiables">image PNG ou SVG exportée par BPMN Pilot</a>, choisi ou glissé sur la page. <span class="uib"><span class="ico" data-icon="code" aria-hidden="true"></span>Coller du XML…</span>, dans le même menu, reçoit le XML BPMN copié depuis un autre outil ou une réponse d'IA. Les fichiers de Camunda, Bizagi ou Signavio sont lus, et leur disposition est calculée s'il en manque une. Ce qui est propre à BPMN-Pilot (probabilités, sous-niveaux, étapes d'agent IA…) est ignoré sans erreur par les autres outils et conservé quand ils réenregistrent le fichier. Si le diagramme ouvert n'est pas vide, une confirmation précède son remplacement.</p>
         <h3 id="depuis-tableau">Créer depuis un tableau (sans IA)<span class="ico" data-icon="table" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>Depuis un tableau…</span> transforme une liste d'étapes en diagramme. Collez les lignes copiées dans Excel, en-tête compris, ou choisissez un fichier .csv, .tsv ou .xlsx. Rien ne sort de la page. Les lignes s'affichent en grille, comme dans un tableur : lettres de colonnes, numéros de lignes, en-têtes sur la première ligne. Chaque cellule se modifie, et des lignes collées dans une cellule se répartissent à partir d'elle. <span class="uib">Texte brut</span> montre les mêmes lignes séparées par des tabulations. Un aperçu compte étapes, liens, décisions et couloirs, et signale les erreurs avant la création.</p>
+        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>Depuis un tableau…</span> transforme une liste d'étapes en diagramme. Collez les lignes copiées dans Excel, en-tête compris, ou choisissez un fichier .csv, .tsv ou .xlsx. Rien ne sort de la page. Les lignes s'affichent en grille, comme dans un tableur : lettres de colonnes, numéros de lignes, en-têtes sur la première ligne. Chaque cellule se modifie, et des lignes collées dans une cellule se répartissent à partir d'elle. Un aperçu compte étapes, liens, décisions et couloirs, et signale les erreurs avant la création.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Colonne</th><th>Contenu</th></tr></thead>
@@ -418,7 +470,7 @@
           </table>
         </div>
         <p>Les en-têtes de Visio Data Visualizer et les colonnes Quoi / Qui / Comment sont reconnus. <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Modèle (.xlsx)</span> donne un classeur à remplir. L'éditeur ajoute le début, la fin et les jonctions qui manquent.</p>
-        <figure><img src="/src/help/img/fr-depuis-tableau.webp" width="920" height="618" alt="Fenêtre Créer un processus depuis un tableau : six lignes collées depuis Excel, affichées en grille avec les colonnes ID, Description, Étape suivante, Libellé du lien, Type et Fonction, et l'aperçu : 6 étapes, 6 liens, 1 décision, 4 couloirs." loading="lazy" /><figcaption>Six lignes collées depuis Excel, et l'aperçu avant la création.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-depuis-tableau.webp" width="920" height="574" alt="Fenêtre Créer un processus depuis un tableau : six lignes collées depuis Excel, affichées en grille avec les colonnes ID, Description, Étape suivante, Libellé du lien, Type et Fonction, et l'aperçu : 6 étapes, 6 liens, 1 décision, 4 couloirs." loading="lazy" /><figcaption>Six lignes collées depuis Excel, et l'aperçu avant la création.</figcaption></figure>
         <h3 id="grille-roles">Grille rôles × tâches (atelier)<span class="ico" data-icon="grid" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="grid" aria-hidden="true"></span>Grille rôles × tâches…</span> : les rôles en colonnes, les tâches en lignes. Cliquez la case du rôle qui fait chaque tâche. Une tâche qui finit par « ? » devient une décision. <span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>Continuer dans le tableau…</span> passe à la fenêtre précédente pour ajouter des branches ou des types.</p>
         <figure><img src="/src/help/img/fr-grille-roles.webp" width="920" height="452" alt="Fenêtre Grille rôles × tâches : trois rôles en colonnes (Salarié, Manager, Comptabilité) et quatre tâches, chacune cochée dans la colonne de son rôle, dont la décision Accord ?." loading="lazy" /><figcaption>Quatre tâches réparties entre trois rôles, dont une décision.</figcaption></figure>
@@ -504,8 +556,8 @@
         </ul>
         <figure><img src="/src/help/img/fr-lien-de-partage.webp" width="560" height="640" alt="Fenêtre Lien de partage : explication, case Protéger par un mot de passe cochée, champs du mot de passe, bouton Chiffrer le lien, le lien chiffré et sa longueur, boutons Partager et Copier le lien." loading="lazy" /><figcaption>Un lien protégé par un mot de passe.</figcaption></figure>
         <h3 id="pack-du-projet">Pack du projet (.zip)<span class="ico" data-icon="library" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Pack du projet (.zip)…</span> réunit dans une seule archive le diagramme ouvert et tous les niveaux de sa <a href="#niveaux">carte</a>, depuis le plus haut, en suivant les activités appelantes liées. Le reste de Mes diagrammes n'y entre pas. Chaque niveau a son dossier (<code>01 Vente</code>, <code>02 Livraison</code>…) avec son .bpmn et, au choix : décisions (.dmn) et formulaires (.form), image SVG, PDF du diagramme, page de documentation HTML, fiches de procédure (PDF, Word, Markdown) et, en mode Expert, rapport de processus. Un <code>README.md</code> donne l'arborescence et la liste des fichiers.</p>
-        <p>Pour faire les documents, chaque niveau passe à tour de rôle dans le canevas, puis le diagramme ouvert revient : <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Annuler</span> repart de là. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> rouvre le pack : ses diagrammes rejoignent Mes diagrammes, les liens entre niveaux sont refaits et le niveau le plus haut s'ouvre.</p>
+        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Pack du projet (.zip)…</span> réunit dans une seule archive le diagramme ouvert et tous les niveaux de sa <a href="#niveaux">carte</a>, depuis le plus haut, en suivant les activités appelantes liées. Le reste de Mes diagrammes n'y entre pas. Chaque niveau a son dossier (<code>01 Vente</code>, <code>02 Livraison</code>…) avec son .bpmn et, au choix : ses <a href="#versions">versions nommées</a> (dans <code>versions/</code>), décisions (.dmn) et formulaires (.form), image SVG, PDF du diagramme, page de documentation HTML, fiches de procédure (PDF, Word, Markdown) et, en mode Expert, rapport de processus. Un <code>README.md</code> donne l'arborescence et la liste des fichiers.</p>
+        <p>Pour faire les documents, chaque niveau passe à tour de rôle dans le canevas, puis le diagramme ouvert revient : <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Annuler</span> repart de là. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> rouvre le pack : ses diagrammes rejoignent Mes diagrammes avec leurs versions, les liens entre niveaux sont refaits et le niveau le plus haut s'ouvre.</p>
         <figure><img src="/src/help/img/fr-pack-du-projet.webp" width="560" height="584" alt="Fenêtre Pack du projet : trois niveaux en arborescence, Vente, Livraison et Commandes, puis les documents à joindre pour chaque niveau, et le bouton Créer le pack." loading="lazy" /><figcaption>Trois niveaux et les documents à joindre.</figcaption></figure>
         <h3>Imprimer<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Imprimer…</span> imprime le schéma seul sur une page, en paysage ou en portrait selon sa forme. Pour un très long processus, préférez le PDF ou le SVG.</p>

@@ -243,8 +243,21 @@ function setBadge(badge, state, client = null) {
 // options.exportDiagram({ format, name }) : l'export de l'éditeur (src/main.js), pour export_diagram.
 // options.processReport({ simulate }) : le rapport de processus en Markdown, pour get_process_report.
 // options.mining : l'analyse de journal d'événements de l'éditeur (src/mining/mining-ui.js).
-export function createTools(modeler, { exportDiagram, processReport, decisions, mining } = {}) {
-  return trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions), ...miningTools(mining) })
+// options.versions : les versions nommées de Mes diagrammes (src/versions-dialog.js), pour
+// save_version et list_versions. Elles ne changent pas le diagramme : hors du suivi de l'IA.
+export function createTools(modeler, { exportDiagram, processReport, decisions, mining, versions } = {}) {
+  return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions), ...miningTools(mining) }), ...versionTools(versions) }
+}
+
+function versionTools(versions) {
+  const need = () => {
+    if (!versions) throw new Error('Named versions are not available in this editor.')
+    return versions
+  }
+  return {
+    save_version: ({ name, note, wholeMap } = {}) => need().saveForAgent({ name, note, wholeMap: !!wholeMap }),
+    list_versions: () => need().listOpen(),
+  }
 }
 
 function buildTools(modeler, exportDiagram, processReport, decisions) {

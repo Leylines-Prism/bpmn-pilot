@@ -208,6 +208,8 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `validate_diagram` | renvoie un rapport de contrôle : compteurs d'éléments et sept contrôles (XML bien formé, métamodèle BPMN 2.0, références et portées, DI complet, réimport bpmn-js, bpmnlint, dessin lisible), avec erreurs et avertissements élément par élément ; avec des décisions dans le fichier, leurs constats aussi ; avec `target` (`camunda8` ou `camunda7`), la validation de l'export Camunda par les règles de Camunda |
 | `get_process_report` | renvoie le rapport de processus en Markdown, comme le menu Exporter : constats par niveau, axes d'amélioration, événements de fin, activités par couloir, séquence des éléments. Avec `simulate`, calcule d'abord 100 jetons selon les probabilités des branches |
 | `set_report_commentary` | enregistre votre analyse du processus (synthèse, goulots, chemins rares, risques, pistes d'amélioration, chacun relié aux éléments) dans le fichier du diagramme ; le rapport de processus la présente comme rédigée par le Co-pilote IA |
+| `save_version` | enregistre le diagramme ouvert comme version nommée dans Mes diagrammes (nom, note facultative), que l'utilisateur peut comparer avec le diagramme actuel ou restaurer depuis Ouvrir > Versions. Avec `wholeMap`, chaque niveau lié de la carte reçoit la même version. Le diagramme est d'abord enregistré dans Mes diagrammes s'il n'y est pas, et ne change pas. Un agent ne peut pas restaurer de version : c'est l'affaire de l'utilisateur |
+| `list_versions` | liste les versions nommées du diagramme ouvert, de la plus récente à la plus ancienne : nom, note, date, et si elle couvre toute la carte |
 | `get_decisions` | liste les décisions DMN rangées dans le fichier du diagramme : tables de décision (politique de résultat, entrées, sorties, règles), tâches de règle métier qui les appellent, et constats (règles qui se chevauchent, valeurs non couvertes, tâches non liées) |
 | `set_decision_table` | crée une table de décision DMN, ou en remplace une, dans le modèle de décision du diagramme, et peut y lier une tâche (`linkTo`). Le lien est écrit pour BPMN-Pilot et pour Camunda 8 (`zeebe:calledDecision`) |
 | `link_decision` | lie une tâche à une décision du diagramme, ou la délie |
@@ -257,6 +259,12 @@ puis `Mon processus (2).bpmn`), dans `DIAGRAMS_DIR` (`mcp/data/diagrams` par dé
 nom et sa date. Les fichiers des versions précédentes (`<id>.bpmn` et `<id>.json`) sont renommés au
 démarrage. Un fichier `.bpmn` copié à la main dans le dossier entre dans la liste sous son nom de
 fichier. Taille et date viennent du fichier.
+
+Les versions nommées d'un diagramme (Ouvrir > Versions) vivent à côté de lui, dans le dossier caché
+`.versions/<id>/` : un fichier `.bpmn` par version et un `index.json` avec son nom, sa note et sa date,
+100 versions au plus par diagramme. Les routes `/diagrams/:id/versions` les listent, les lisent, les
+enregistrent (`PUT /diagrams/:id/versions/:vid`, corps JSON avec `name`, `note` et `xml`), les renomment
+et les suppriment. Supprimer un diagramme supprime ses versions.
 
 `POST /exports?format=pdf&name=Mon%20processus` enregistre un export (corps `application/octet-stream`,
 20 Mo au plus) dans `EXPORTS_DIR` (`mcp/data/exports`, `/data/exports` en docker), pour les
