@@ -354,6 +354,8 @@ a.btn { text-decoration: none; }
 .djs-popup .entry { color: var(--night-800) !important; }
 .djs-popup .entry:hover { background: var(--mist) !important; color: var(--night-800) !important; }
 .djs-popup-header .entry { color: var(--night-800) !important; }
+/* Option indisponible (par exemple un alignement qui empilerait des éléments) : la raison est dans l'infobulle. */
+.djs-popup .entry.disabled, .djs-popup .entry.disabled:hover { opacity: 0.3; background: transparent !important; cursor: not-allowed; }
 .djs-popup .search input { color: var(--night-800) !important; background: var(--white) !important; font-family: var(--font-sans); }
 /* Recherche du canevas (Ctrl+F) : le canevas reste clair dans les deux thèmes, la saisie aussi,
    sinon le texte blanc du thème sombre se perd sur le fond bleu pâle. */

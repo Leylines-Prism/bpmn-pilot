@@ -10,6 +10,7 @@ import { COLORS, CustomColorModule } from './color-palette.js'
 import { LabelStyleModule } from './label-style.js'
 import { TaskIconLabelModule } from './task-icon-label.js'
 import { AppearancePanelModule } from './appearance-panel.js'
+import { AlignGuardModule } from './align-guard.js'
 import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
 import GridModule from 'diagram-js-grid'
@@ -209,6 +210,7 @@ const modeler = new BpmnModeler({
     LabelStyleModule,
     TaskIconLabelModule,
     AppearancePanelModule,
+    AlignGuardModule,
     NativeCopyPasteModule,
     LintModule,
     LintProcessBadgeModule,
