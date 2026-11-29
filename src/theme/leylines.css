@@ -565,7 +565,7 @@ body #chat-panel header {
 #chat-panel .ai-source .btn[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 #chat-panel .ai-source .btn[aria-checked="true"]::before { background: currentColor; }
 /* Source MCP : le panneau montre l'état de l'agent, la discussion et ses réglages s'effacent. */
-#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-settings, #chat-reset, #chat-voice-interim, #chat-widen, #chat-detach, .chat-head-break) { display: none !important; }
+#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-tokens, #chat-settings, #chat-reset, #chat-voice-interim, #chat-widen, #chat-detach, .chat-head-break) { display: none !important; }
 #chat-mcp-view { padding: var(--space-3) var(--space-4); font-size: 14px; line-height: 20px; color: var(--ink); overflow-y: auto; }
 #chat-mcp-view p { margin: 0 0 var(--space-3); }
 #chat-mcp-view .hint { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
@@ -697,6 +697,12 @@ body.chat-pip #chat-panel { display: flex; flex: 1; width: auto; min-width: 0; h
 #chat-panel #chat-destination::before { content: '→ '; color: var(--accent); }
 #chat-panel #chat-destination.local::before { content: '⌂ '; }
 #chat-panel #chat-destination:not([hidden]) + #chat-form { border-top: 0; }
+/* Total des jetons de la discussion, sous la saisie : discret, détail au survol. */
+#chat-panel #chat-tokens {
+  margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-3) 6px; text-align: right;
+  color: var(--ink-muted); font-size: 11px; line-height: 15px; font-variant-numeric: tabular-nums; cursor: default;
+}
+#chat-panel #chat-tokens b { font-weight: 600; color: var(--ink); }
 body #chat-input {
   height: 72px; padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm); border: 1px solid var(--line-strong);

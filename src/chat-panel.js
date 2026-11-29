@@ -259,6 +259,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       </div>
       <button class="btn primary" type="submit" id="chat-send" title="${T('Send (Enter; Shift+Enter for a new line)', 'Envoyer (Entrée ; Maj+Entrée pour aller à la ligne)')}">${T('Send', 'Envoyer')}</button>
     </form>
+    <div id="chat-tokens" hidden></div>
     <dialog id="chat-editor">
       <form method="dialog">
         <h2>${T('Message to the co-pilot', "Message au co-pilote")}</h2>
@@ -362,6 +363,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (conversation && model && before?.id !== model.id) {
         if (conversation.kind !== kindOf(model)) {
           conversation = null
+          resetTokens()
           add('notice', T(`Different provider: the chat starts over with ${model.label}. The diagram does not change.`, `Autre fournisseur : la discussion repart de zéro avec ${model.label}. Le diagramme, lui, ne change pas.`))
         } else {
           add('notice', T(`The next messages will go to ${model.label}.`, `Les prochains messages iront à ${model.label}.`))
@@ -665,6 +667,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   panel.querySelector('#chat-reset').addEventListener('click', () => {
     controller?.abort()
     conversation = null
+    resetTokens()
     log.replaceChildren()
     checked = false
     checkServer()
@@ -970,6 +973,54 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     send(text, attachments)
   })
 
+  // Jetons de la discussion en cours, d'après les chiffres renvoyés par le fournisseur à chaque
+  // appel (réponse, étapes d'outils, critique, relecture). Remis à zéro avec la discussion.
+  const tokensLine = panel.querySelector('#chat-tokens')
+  let tokens = null
+  const formatCount = (n) => n.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')
+  function resetTokens() {
+    tokens = null
+    tokensLine.hidden = true
+    tokensLine.textContent = ''
+  }
+  function addTokens(event) {
+    tokens ??= { input: 0, output: 0, cached: 0, counted: 0, missing: 0 }
+    if (event.missing) tokens.missing++
+    else {
+      tokens.input += event.input || 0
+      tokens.output += event.output || 0
+      tokens.cached += event.cached || 0
+      tokens.counted++
+    }
+    renderTokens()
+  }
+  function renderTokens() {
+    if (!tokens) return resetTokens()
+    tokensLine.hidden = false
+    if (!tokens.counted) {
+      tokensLine.textContent = T('AI-model tokens: not reported by this provider', "Jetons du modèle IA : non communiqués par ce fournisseur")
+      tokensLine.title = ''
+      return
+    }
+    const partial = tokens.missing ? T(' (partial)', ' (partiel)') : ''
+    tokensLine.replaceChildren(
+      document.createTextNode(T('AI-model tokens: ', 'Jetons du modèle IA : ')),
+      Object.assign(document.createElement('b'), { textContent: formatCount(tokens.input) }),
+      document.createTextNode(T(' in · ', ' en entrée · ')),
+      Object.assign(document.createElement('b'), { textContent: formatCount(tokens.output) }),
+      document.createTextNode(T(' out', ' en sortie') + partial),
+    )
+    const lines = [
+      T('AI-model tokens used in this conversation, as reported by the provider (not the tokens of the simulation).', 'Jetons consommés par le modèle d\'IA dans cette discussion, d\'après les chiffres du fournisseur (rien à voir avec les jetons de la simulation).'),
+      T('In: what the model reads (request, history, tool results, attachments).', 'Entrée : ce que le modèle lit (demande, historique, résultats des outils, pièces jointes).'),
+      T('Out: what it writes (reply, tool calls, reasoning).', 'Sortie : ce qu\'il écrit (réponse, appels d\'outils, réflexion).'),
+    ]
+    if (tokens.cached) lines.push(T(`Of the input, ${formatCount(tokens.cached)} read from the prompt cache.`, `Dont ${formatCount(tokens.cached)} en entrée lus depuis le cache.`))
+    if (tokens.missing) lines.push(T('Some calls returned no count: the total is a minimum.', 'Certains appels n\'ont pas donné de chiffres : le total est un minimum.'))
+    lines.push(T('Reset with New chat.', 'Remis à zéro par Nouvelle discussion.'))
+    tokensLine.title = lines.join('\n')
+  }
+
   // Mesure d'usage (version en ligne) : nombre de messages et d'appels d'outils de la
   // session, envoyés en une fois à la fermeture de la page. Jamais le texte ni les fichiers.
   const usage = { messages: 0, tools: 0 }
@@ -1120,6 +1171,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         reply.hidden = false
         gotText = true
         reply.prepend(critiqueBox(event))
+      } else if (event.type === 'usage') {
+        addTokens(event)
       } else if (event.type === 'review') {
         review = event
       } else if (event.type === 'report') {
