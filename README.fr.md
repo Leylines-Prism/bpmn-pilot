@@ -640,9 +640,11 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   déposer des images, des PDF, des documents bureautiques (Word, Excel, PowerPoint, OpenDocument) et
   des fichiers texte (CSV, JSON, XML, Markdown…), dont le texte est lu dans le navigateur. La saisie peut aussi être dictée : la voix est reconnue sur l'appareil (Chrome, Edge 139+ ou Firefox 160+), sans que le son quitte le navigateur. Le modèle se choisit dans Options. Ce qu'il ajoute ou modifie est
   entouré sur le canevas, une pilule résume les changements, et un clic montre l'avant et l'après ou
-  annule toute la réponse. Avant de dessiner, il liste ce qui est flou ; après chaque changement, six
-  contrôles s'exécutent sans IA et le co-pilote corrige ce qui échoue (deux tours au plus) ; fournisseur,
-  modèle et durée sont notés sous chaque réponse.
+  annule toute la réponse. Avant de dessiner, il liste ce qui est flou, avec l'hypothèse retenue pour
+  chaque point ; après chaque changement, six contrôles s'exécutent sans IA et le co-pilote corrige ce
+  qui échoue (deux tours au plus) ; fournisseur, modèle et durée sont notés sous chaque réponse, avec
+  **Relancer avec** un autre modèle. Le panneau s'agrandit aux deux tiers de l'écran ou se détache dans
+  une fenêtre à part (Chrome et Edge).
 - **Clé API ou agent MCP** : le co-pilote IA fonctionne soit par clé API, soit avec votre propre agent
   MCP, au choix en tête de son panneau. Une seule IA modifie le diagramme à la fois.
 - **Votre propre agent IA (MCP)** : Claude Desktop, Claude Code, Cursor ou GitHub Copilot dans VS Code
