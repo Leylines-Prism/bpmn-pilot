@@ -1384,7 +1384,7 @@ function download(content, filename, type) {
 
 setupThemeToggle(document.getElementById('btn-theme'))
 setupExpertMode({ button: document.getElementById('btn-expert'), switchButton: document.getElementById('expert-switch') })
-setupExpertModules(document.getElementById('btn-expert-modules'))
+setupExpertModules(document.getElementById('btn-expert-modules'), { expertButton: document.getElementById('btn-expert'), menu: document.getElementById('expert-menu') })
 applyStaticTexts(() => { clearTimeout(saveTimer); return autosave({ quiet: true }) })
 // Le logo de la barre ouvre la page vitrine Leylines dans un nouvel onglet (index.html) :
 // le diagramme en cours et son historique d'annulation restent intacts.

@@ -11,7 +11,7 @@
 // Co-pilote ne changent pas : un agent garde tous ses outils, quels que soient les modules.
 
 import { T, lang } from './i18n/lang.js'
-import { setExpert } from './expert-mode.js'
+import { setExpert, EXPERT_EVENT } from './expert-mode.js'
 import { addDialogClose } from './dialog-close.js'
 
 const KEY = 'bpmn-editor-expert-modules'
@@ -206,6 +206,30 @@ function openModulesDialog() {
   if (!dialog.open) dialog.showModal()
 }
 
-export function setupExpertModules(button) {
+// Le bouton Expert ouvre le menu (popover). Quand ce menu n'aurait que « Choisir les
+// modules… » (mode éteint, ou aucun module qui y pose une commande), il ouvre directement
+// la fenêtre des modules : un clic au lieu de deux. aria-haspopup suit ce choix.
+function visibleIn(el, menu) {
+  for (let node = el; node && node !== menu; node = node.parentElement) {
+    if (node.hidden || getComputedStyle(node).display === 'none') return false
+  }
+  return true
+}
+
+export function setupExpertModules(button, { expertButton, menu } = {}) {
   button?.addEventListener('click', openModulesDialog)
+  if (!button || !expertButton || !menu) return
+  const hasCommands = () => [...menu.querySelectorAll('[role="menuitem"]')]
+    .some((item) => item !== button && visibleIn(item, menu))
+  const refresh = () => expertButton.setAttribute('aria-haspopup', hasCommands() ? 'menu' : 'dialog')
+  menu.addEventListener('beforetoggle', (e) => {
+    if (e.newState !== 'open' || hasCommands()) return
+    e.preventDefault()
+    // Passe par le clic de l'entrée, pour que la mesure d'usage le compte comme avant.
+    button.click()
+  })
+  for (const type of [MODULES_EVENT, EXPERT_EVENT]) window.addEventListener(type, refresh)
+  expertButton.addEventListener('pointerenter', refresh)
+  expertButton.addEventListener('focus', refresh)
+  refresh()
 }
