@@ -6,7 +6,7 @@ import { T, num } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
 import { REPLACE_CANCELLED } from './replace-confirm.js'
 import { readTable, tableToXml, templateRows } from './table-import.js'
-import { parseDelimited, readSheetFile, rowsToXlsx } from './sheet-io.js'
+import { readSheetFile, rowsToXlsx } from './sheet-io.js'
 import { escapeHtml as esc } from './html-escape.js'
 import { createSheetGrid } from './sheet-grid.js'
 
@@ -25,11 +25,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
       <p class="table-columns">${T(
         'Columns: <code>ID</code>, <code>Description</code> (required), <code>Next step ID</code> (comma-separated), <code>Connector label</code>, <code>Shape type</code> (Start, Process, Decision, End…), <code>Function</code> (one lane per value). The Visio Data Visualizer headings are read as they are. Without IDs, rows follow one another.',
         'Colonnes : <code>ID</code>, <code>Description</code> (obligatoire), <code>Étape suivante</code> (séparées par des virgules), <code>Libellé du lien</code>, <code>Type</code> (Début, Tâche, Décision, Fin…), <code>Fonction</code> (un couloir par valeur). Les en-têtes de Visio Data Visualizer sont lus tels quels. Sans ID, les lignes s\'enchaînent.')}</p>
-      <div class="table-view" role="group" aria-label="${T('Display', 'Affichage')}">
-        <button type="button" class="btn" id="table-view-grid" aria-pressed="true">${T('Grid', 'Grille')}</button>
-        <button type="button" class="btn" id="table-view-text" aria-pressed="false">${T('Plain text', 'Texte brut')}</button>
-      </div>
-      <textarea id="table-text" spellcheck="false" hidden placeholder="${esc(templateRows(T).slice(0, 3).map((r) => r.join('\t')).join('\n'))}"></textarea>
+      <div id="table-grid"></div>
       <div class="table-preview" id="table-preview" aria-live="polite"></div>
       <p class="error" id="table-error" role="alert"></p>
       <div class="actions">
@@ -44,41 +40,23 @@ export function setupTableDialog({ openButton, onCreate, download }) {
   addDialogClose(dialog, { help: ['help.html#from-table', 'aide.html#depuis-tableau'] })
   document.body.appendChild(dialog)
 
-  const text = dialog.querySelector('#table-text')
   const preview = dialog.querySelector('#table-preview')
   const error = dialog.querySelector('#table-error')
   const create = dialog.querySelector('#table-create')
   const input = dialog.querySelector('#table-input')
   let rows = null
   let fileName = ''
-  const toText = (r) => (r || []).map((row) => row.join('\t')).join('\n')
-
-  // Vue Grille (par défaut) ou Texte brut : les deux montrent les mêmes lignes.
+  // Les lignes s'affichent et se modifient dans une grille façon tableur.
   const grid = createSheetGrid({
     placeholder: templateRows(T).slice(0, 3),
     label: T('Table', 'Tableau'),
     onChange(next) {
       fileName = ''
       rows = next
-      text.value = toText(rows)
       show()
     },
   })
-  text.before(grid.el)
-  const gridButton = dialog.querySelector('#table-view-grid')
-  const textButton = dialog.querySelector('#table-view-text')
-  let view = 'grid'
-  function setView(next) {
-    view = next
-    grid.el.hidden = view !== 'grid'
-    text.hidden = view !== 'text'
-    gridButton.setAttribute('aria-pressed', String(view === 'grid'))
-    textButton.setAttribute('aria-pressed', String(view === 'text'))
-    if (view === 'grid') grid.setRows(rows)
-  }
-  const focusInput = () => (view === 'grid' ? grid.focus() : text.focus())
-  gridButton.addEventListener('click', () => { setView('grid'); grid.focus() })
-  textButton.addEventListener('click', () => { setView('text'); text.focus() })
+  dialog.querySelector('#table-grid').replaceWith(grid.el)
 
   function show() {
     error.textContent = ''
@@ -98,26 +76,19 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     return table
   }
 
-  text.addEventListener('input', () => {
-    fileName = ''
-    rows = text.value.trim() ? parseDelimited(text.value) : null
-    show()
-  })
-
   openButton.addEventListener('click', () => {
     error.textContent = ''
     dialog.showModal()
-    focusInput()
+    grid.focus()
   })
   // Ouverture avec des lignes déjà prêtes (depuis la grille rôles × tâches).
   function openWith(initial) {
     rows = initial
     fileName = ''
-    text.value = toText(initial)
     grid.setRows(initial)
     show()
     dialog.showModal()
-    focusInput()
+    grid.focus()
   }
   dialog.querySelector('#table-cancel').addEventListener('click', () => dialog.close())
   dialog.querySelector('#table-file').addEventListener('click', () => input.click())
@@ -128,8 +99,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     try {
       rows = await readSheetFile(file)
       fileName = file.name.replace(/\.(csv|tsv|txt|xlsx)$/i, '')
-      // Le contenu lu s'affiche dans le champ, pour le relire ou le corriger.
-      text.value = toText(rows)
+      // Le contenu lu s'affiche dans la grille, pour le relire ou le corriger.
       grid.setRows(rows)
       show()
     } catch (err) {
@@ -155,7 +125,6 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     if (failure) {
       error.textContent = T('Creation failed: ', 'Création impossible : ') + failure
     } else {
-      text.value = ''
       rows = null
       grid.setRows(null)
       show()

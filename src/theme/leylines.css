@@ -802,8 +802,6 @@ body #chat-input:focus-visible { outline: 2px solid var(--focus-ring); outline-o
 #grid-dialog { width: min(920px, calc(100vw - 32px)); }
 #table-dialog { width: min(920px, calc(100vw - 32px)); }
 /* Fenêtre « Depuis un tableau » : grille façon tableur (src/sheet-grid.js). */
-#table-dialog .table-view { display: flex; gap: var(--space-1); align-self: flex-start; }
-#table-dialog .table-view .btn[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); color: var(--ink); }
 .sheet-grid { height: 320px; resize: vertical; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
 .sheet-grid[hidden] { display: none; }
 .sheet-grid table { border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
