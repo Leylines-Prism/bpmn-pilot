@@ -153,7 +153,7 @@ publiée par l'OMG. Un diagramme fait ici se lit de la même façon dans tout é
 et le fichier .bpmn s'y ouvre.
 
 <details>
-<summary><b>Pourquoi BPMN plutôt qu'un logigramme ?</b></summary>
+<summary><h3>📖 Pourquoi BPMN plutôt qu'un logigramme ?</h3> <kbd>Afficher</kbd></summary>
 
 Les outils de dessin généralistes comme draw.io, Lucidchart ou Visio tracent des boîtes et des flèches.
 Une forme veut dire ce que son auteur a voulu dire, et chaque équipe invente ses conventions. BPMN donne

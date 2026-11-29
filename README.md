@@ -149,7 +149,7 @@ published by the OMG. A diagram made here reads the same in any compliant editor
 .bpmn file opens there.
 
 <details>
-<summary><b>Why BPMN rather than a flowchart?</b></summary>
+<summary><h3>📖 Why BPMN rather than a flowchart?</h3> <kbd>Show</kbd></summary>
 
 General drawing tools such as draw.io, Lucidchart or Visio draw boxes and arrows. A shape means what its
 author meant, and every team invents its own conventions. BPMN gives each symbol a defined meaning:
