@@ -970,6 +970,9 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #chat-editor .chat-editor-count.too-long { color: var(--magenta); }
 #chat-editor #chat-editor-send { background: var(--accent); color: var(--on-accent); }
 
+/* Sélection multiple : le groupe Style de la sélection remplace le texte d'attente du panneau. */
+#properties-panel.multi-style-on > .bio-properties-panel-container { display: none; }
+#properties-panel .multi-style-box[hidden] { display: none; }
 /* ── Groupes « Forme » et « Texte » du panneau (src/appearance-panel.js) ─ */
 /* Les pastilles gardent leurs vraies couleurs ; le reste suit le thème du panneau. */
 #properties-panel .appearance-entry { display: flex; flex-direction: column; gap: var(--space-2); }
