@@ -32,6 +32,7 @@ import { printDiagram } from './print-diagram.js'
 import { setupHistory, reloadWithCopy } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
 import { setupTouchNavigation } from './touch-navigation.js'
+import { setupClipboardCompat } from './clipboard-compat.js'
 import { setupDiagramPlan } from './diagram-plan.js'
 import { setupProcessName } from './process-name.js'
 
@@ -238,6 +239,7 @@ setupHistory({
 })
 setupZoomButtons(modeler, document.getElementById('zoom-buttons'))
 setupTouchNavigation(modeler)
+setupClipboardCompat(modeler)
 const processName = setupProcessName(modeler, { getName: baseName, nameInput })
 const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan'), processName })
 
