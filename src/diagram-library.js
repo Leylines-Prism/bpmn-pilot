@@ -26,19 +26,29 @@ function browserStore() {
   let dbPromise = null
   const open = () => {
     dbPromise ??= new Promise((resolve, reject) => {
-      const req = indexedDB.open('bpmn-editor-library', 1)
-      req.onupgradeneeded = () => req.result.createObjectStore('diagrams', { keyPath: 'id' })
-      req.onsuccess = () => resolve(req.result)
+      // Version 2 : les versions nommées (src/versions-dialog.js), une ligne par version.
+      const req = indexedDB.open('bpmn-editor-library', 2)
+      req.onupgradeneeded = () => {
+        const db = req.result
+        if (!db.objectStoreNames.contains('diagrams')) db.createObjectStore('diagrams', { keyPath: 'id' })
+        if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'id' }).createIndex('diagram', 'diagram')
+      }
+      req.onsuccess = () => {
+        // Un autre onglet passe à une version plus récente de la base : on lui laisse la place.
+        req.result.onversionchange = () => { req.result.close(); dbPromise = null }
+        resolve(req.result)
+      }
       req.onerror = () => reject(req.error)
+      req.onblocked = () => reject(new Error(T('close the other BPMN Pilot tabs, then try again', 'fermez les autres onglets de BPMN Pilot, puis réessayez')))
     })
     dbPromise.catch(() => { dbPromise = null })
     return dbPromise
   }
-  const run = async (mode, fn) => {
+  const run = async (mode, fn, storeName = 'diagrams') => {
     const db = await open()
     return new Promise((resolve, reject) => {
-      const tx = db.transaction('diagrams', mode)
-      const req = fn(tx.objectStore('diagrams'))
+      const tx = db.transaction(storeName, mode)
+      const req = fn(tx.objectStore(storeName))
       tx.oncomplete = () => resolve(req?.result)
       tx.onerror = () => reject(tx.error)
       tx.onabort = () => reject(tx.error)
@@ -64,9 +74,46 @@ function browserStore() {
       await run('readwrite', (s) => s.put(item))
       return item
     },
-    remove: (id) => run('readwrite', (s) => s.delete(id)),
+    async remove(id) {
+      await run('readwrite', (s) => s.delete(id))
+      await this.removeVersions(id)
+    },
+    // ── Versions nommées : { id, diagram, name, note, group, map, createdAt, size, xml } ──
+    async listVersions(diagram) {
+      const all = (await run('readonly', (s) => s.index('diagram').getAll(diagram), 'versions')) || []
+      return all.map(({ xml, diagram: _, ...meta }) => meta).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    },
+    async getVersion(diagram, id) {
+      const item = await run('readonly', (s) => s.get(id), 'versions')
+      return item && item.diagram === diagram ? item : null
+    },
+    async putVersion(diagram, id, meta, xml) {
+      const count = (await run('readonly', (s) => s.index('diagram').count(diagram), 'versions')) || 0
+      const existing = await this.getVersion(diagram, id)
+      if (!existing && count >= MAX_VERSIONS) throw versionLimitError()
+      const item = { ...meta, id, diagram, xml, size: new Blob([xml]).size }
+      await run('readwrite', (s) => s.put(item), 'versions')
+      const { xml: _, diagram: __, ...out } = item
+      return out
+    },
+    async updateVersion(diagram, id, fields) {
+      const item = await this.getVersion(diagram, id)
+      if (!item) return null
+      Object.assign(item, fields)
+      await run('readwrite', (s) => s.put(item), 'versions')
+      return item
+    },
+    removeVersion: (diagram, id) => run('readwrite', (s) => s.delete(id), 'versions'),
+    async removeVersions(diagram) {
+      const keys = (await run('readonly', (s) => s.index('diagram').getAllKeys(diagram), 'versions')) || []
+      if (keys.length) await run('readwrite', (s) => { for (const k of keys) s.delete(k) }, 'versions')
+    },
   }
 }
+
+// Nombre de versions gardées pour un diagramme, dans le navigateur comme sur le serveur.
+export const MAX_VERSIONS = 100
+const versionLimitError = () => new Error(T(`at most ${MAX_VERSIONS} versions per diagram: delete old ones first`, `${MAX_VERSIONS} versions au plus par diagramme : supprimez d'abord d'anciennes versions`))
 
 // ── Stockage sur le serveur (version docker, ou développement avec le serveur mcp/) ──
 
@@ -94,6 +141,16 @@ function serverStore(baseUrl) {
     rename: (id, name) =>
       call('/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }),
     remove: (id) => call('/' + id, { method: 'DELETE' }),
+    async listVersions(diagram) {
+      const data = await call(`/${diagram}/versions`)
+      return data?.versions || []
+    },
+    getVersion: (diagram, id) => call(`/${diagram}/versions/${id}`),
+    putVersion: (diagram, id, meta, xml) =>
+      call(`/${diagram}/versions/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...meta, xml }) }),
+    updateVersion: (diagram, id, fields) =>
+      call(`/${diagram}/versions/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) }),
+    removeVersion: (diagram, id) => call(`/${diagram}/versions/${id}`, { method: 'DELETE' }),
   }
 }
 
@@ -119,6 +176,15 @@ function readLink() {
   return null
 }
 
+// Demande au navigateur de ne pas effacer ses données quand le disque se remplit : une version
+// nommée est faite pour durer. Une seule demande par page ; le refus ne change rien d'autre.
+let persistAsked = false
+function keepBrowserData() {
+  if (persistAsked || !navigator.storage?.persist) return
+  persistAsked = true
+  navigator.storage.persisted().then((done) => done || navigator.storage.persist()).catch(() => {})
+}
+
 function writeLink(link) {
   try {
     if (link) localStorage.setItem(LINK_KEY, JSON.stringify(link))
@@ -132,7 +198,8 @@ function writeLink(link) {
 // la barre d'outils, isDirty()/markClean() suivent les modifications non enregistrées.
 // serverUrl : adresse de la route /diagrams du serveur, ou rien.
 // openDecisionModel(item) : ouvre un modèle de décision enregistré ({ id, place, name, xml }).
-export function setupDiagramLibrary({ button, getXml, getName, setName, openXml, setStatus, isDirty, markClean, serverUrl, openDecisionModel }) {
+// openVersions(ref) : ouvre la fenêtre Versions d'un diagramme enregistré ({ place, id, name }).
+export function setupDiagramLibrary({ button, getXml, getName, setName, openXml, setStatus, isDirty, markClean, serverUrl, openDecisionModel, openVersions }) {
   const stores = { browser: browserStore() }
   if (serverUrl) stores.server = serverStore(serverUrl)
   let serverOk = false
@@ -288,6 +355,7 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
       const unreachable = row.place === 'server' && !serverOk
       actions.append(
         rowButton(T('Open', 'Ouvrir'), () => openRow(row), unreachable),
+        ...(row.kind === 'dmn' || !openVersions ? [] : [rowButton(T('Versions', 'Versions'), () => { dialog.close(); openVersions({ place: row.place, id: row.id, name: row.name }) }, unreachable)]),
         rowButton(T('Rename', 'Renommer'), () => startRename(row, nameCell), unreachable),
         rowButton(T('Delete', 'Supprimer'), () => removeRow(row), unreachable, 'danger'),
       )
@@ -309,6 +377,12 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
   }
 
   const cleanName = (value) => value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 120)
+  const cleanNote = (value) => String(value || '').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').trim().slice(0, 1000)
+  const storeOf = (ref) => {
+    const store = stores[ref?.place]
+    if (!store) throw new Error(T('this place is not available here', 'ce lieu n\'est pas disponible ici'))
+    return store
+  }
 
   async function save({ asNew = false, quiet = false } = {}) {
     const name = cleanName(quiet ? getName() : nameField.value) || getName()
@@ -414,7 +488,9 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
   async function removeRow(row) {
     if (!(await confirmDialog({
       title: T(`Delete “${row.name}”?`, `Supprimer « ${row.name} » ?`),
-      message: T('It will be removed from My diagrams. This cannot be undone.', 'Il sera retiré de Mes diagrammes. C\'est définitif.'),
+      message: row.kind === 'dmn'
+        ? T('It will be removed from My diagrams. This cannot be undone.', 'Il sera retiré de Mes diagrammes. C\'est définitif.')
+        : T('It will be removed from My diagrams, with its named versions. This cannot be undone.', 'Il sera retiré de Mes diagrammes, avec ses versions nommées. C\'est définitif.'),
       confirm: T('Delete', 'Supprimer'),
       danger: true,
     }))) return
@@ -536,6 +612,7 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
     // sur le serveur s'il répond, sinon dans le navigateur. items : [{ key, name, xml }], key
     // étant la clé du diagramme dans le pack. rewrite(xml, keys) refait les liens entre niveaux
     // avec keys = Map(clé du pack → clé dans Mes diagrammes). Renvoie les références, dans l'ordre.
+    // Chaque item peut porter ses versions nommées : [{ name, note, group, map, createdAt, xml }].
     async importDiagrams(items, rewrite) {
       let place = 'browser'
       if (stores.server) {
@@ -543,9 +620,52 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
       }
       const refs = items.map((item) => ({ place, id: newId(), name: cleanName(item.name || '') || T('Diagram', 'Diagramme') }))
       const keys = new Map(items.map((item, i) => [item.key, `${place}:${refs[i].id}`]))
-      for (let i = 0; i < items.length; i++) await stores[place].put(refs[i].id, refs[i].name, rewrite(items[i].xml, keys))
+      // Les groupes de versions (toute la carte) gardent un identifiant commun, neuf.
+      const groups = new Map()
+      for (let i = 0; i < items.length; i++) {
+        await stores[place].put(refs[i].id, refs[i].name, rewrite(items[i].xml, keys))
+        for (const v of (items[i].versions || []).slice(0, MAX_VERSIONS)) {
+          const meta = { name: cleanName(v.name || '') || T('Version', 'Version'), note: cleanNote(v.note), createdAt: v.createdAt }
+          if (v.group) {
+            if (!groups.has(v.group)) groups.set(v.group, newId())
+            meta.group = groups.get(v.group)
+            meta.map = (v.map || []).map((k) => keys.get(k)).filter(Boolean)
+          }
+          await stores[place].putVersion(refs[i].id, newId(), meta, rewrite(v.xml, keys))
+        }
+      }
+      if (place === 'browser' && items.some((item) => item.versions?.length)) keepBrowserData()
       return refs
     },
+    // ── Versions nommées (src/versions-dialog.js) ──
+    // ref : { place, id } d'un diagramme enregistré. Une version : { id, name, note, group, map, createdAt, size }.
+    versions: {
+      list: (ref) => storeOf(ref).listVersions(ref.id),
+      async get(ref, versionId) {
+        const item = await storeOf(ref).getVersion(ref.id, versionId)
+        if (!item) throw new Error(T('this version no longer exists', 'cette version n\'existe plus'))
+        return item
+      },
+      async save(ref, { name, note, group, map, createdAt, xml }) {
+        const meta = { name: cleanName(name || '') || T('Version', 'Version'), note: cleanNote(note), createdAt: createdAt || new Date().toISOString() }
+        if (group) Object.assign(meta, { group, map })
+        const saved = await storeOf(ref).putVersion(ref.id, newId(), meta, xml)
+        if (!saved) throw new Error(T('this diagram no longer exists in My diagrams', 'ce diagramme n\'existe plus dans Mes diagrammes'))
+        if (ref.place === 'browser') keepBrowserData()
+        return saved
+      },
+      update: (ref, versionId, fields) => storeOf(ref).updateVersion(ref.id, versionId, fields),
+      remove: (ref, versionId) => storeOf(ref).removeVersion(ref.id, versionId),
+    },
+    // Remplace le contenu d'un diagramme enregistré, sans l'ouvrir (restauration d'un autre niveau).
+    async writeDiagram(ref, xml) {
+      const item = await storeOf(ref).get(ref.id)
+      if (!item) throw new Error(T('this diagram no longer exists in My diagrams', 'ce diagramme n\'existe plus dans Mes diagrammes'))
+      await storeOf(ref).put(ref.id, item.name, xml, item.kind || 'bpmn')
+    },
+    // Lien du diagramme ouvert : { place, id } ou null, sans aller lire le stockage.
+    linked: () => (link ? { ...link } : null),
+    placeLabel: (place) => PLACES[place]?.() || place,
     // Enregistre un modèle de décision : met à jour `ref` ({ place, id }) s'il est donné, sinon en
     // crée un, sur le serveur s'il répond, sinon dans le navigateur. Renvoie { place, id, message }.
     async saveDecisionModel({ ref, name, xml }) {

@@ -207,6 +207,8 @@ with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
 | `validate_diagram` | returns a check report: element counts and seven checks (well-formed XML, BPMN 2.0 metamodel, references and scopes, complete DI, bpmn-js reimport, bpmnlint, readable drawing), with errors and warnings element by element; with decisions in the file, their findings too; with `target` (`camunda8` or `camunda7`), the check of the Camunda export against Camunda's own rules |
 | `get_process_report` | returns the process report in Markdown, like the Export menu: findings by level, improvement areas, end events, activities by lane, element sequence. With `simulate`, first computes 100 tokens following the branch probabilities |
 | `set_report_commentary` | saves your analysis of the process (summary, bottlenecks, rare paths, risks, improvements, each tied to elements) in the diagram file; the process report shows it as written by the AI co-pilot |
+| `save_version` | saves the open diagram as a named version in My diagrams (name, optional note), that the user can compare with the current diagram or restore from Open > Versions. With `wholeMap`, every linked level of the map gets the same version. The diagram is saved in My diagrams first if it is not there yet, and does not change. An agent cannot restore a version: that stays with the user |
+| `list_versions` | lists the named versions of the open diagram, newest first: name, note, date, and whether it covers the whole map |
 | `get_decisions` | lists the DMN decisions kept in the diagram file: decision tables (hit policy, inputs, outputs, rules), the business rule tasks that call them, and the findings (overlapping rules, uncovered values, unlinked tasks) |
 | `set_decision_table` | creates a DMN decision table, or replaces one, in the decision model of the diagram, and can link a task to it (`linkTo`). The link is written for BPMN-Pilot and for Camunda 8 (`zeebe:calledDecision`) |
 | `link_decision` | links a task to a decision of the diagram, or unlinks it |
@@ -253,6 +255,11 @@ They only accept editor pages, like `/chat`. Each diagram is a `.bpmn` file name
 default, excluded from git, `/data/diagrams` in docker). The hidden `.index.json` file links each id to
 its file, name and date. Files of older versions (`<id>.bpmn` and `<id>.json`) are renamed at startup. A `.bpmn` file copied
 into the folder by hand is added to the list under its file name. Size and date come from the file.
+
+Named versions of a diagram (Open > Versions) live next to it, in the hidden `.versions/<id>/` folder:
+one `.bpmn` file per version and an `index.json` with its name, note and date, 100 versions at most per
+diagram. The `/diagrams/:id/versions` routes list, read, save (`PUT /diagrams/:id/versions/:vid`, JSON
+body with `name`, `note` and `xml`), rename and delete them. Deleting a diagram deletes its versions.
 
 `POST /exports?format=pdf&name=Order%20process` saves an export (body `application/octet-stream`,
 20 MB at most) in `EXPORTS_DIR` (`mcp/data/exports`, `/data/exports` in docker), for the "Server" and

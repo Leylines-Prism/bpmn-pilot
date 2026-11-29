@@ -43,6 +43,7 @@
               <li><a href="#couleurs-texte">Couleurs et texte</a></li>
               <li><a href="#verifier">Vérifier et ranger</a></li>
               <li><a href="#enregistrer">Enregistrer</a></li>
+              <li><a href="#versions">Versions nommées</a></li>
               <li><a href="#niveaux">Carte à plusieurs niveaux</a></li>
               <li><a href="#ouvrir-exporter">Ouvrir et exporter</a></li>
               <li><a href="#presenter">Présenter</a></li>
@@ -371,6 +372,25 @@
         <!-- /docker -->
       </section>
 
+      <section id="versions">
+        <h2>Versions nommées<span class="ico" data-icon="versions" aria-hidden="true"></span></h2>
+        <p>Une version est un jalon nommé d'un diagramme de Mes diagrammes, comme « v1 validée métier ». Ouvrez <span class="uib"><span class="ico" data-icon="versions" aria-hidden="true"></span>Versions…</span> dans le menu <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span>, ou <span class="uib">Versions</span> sur la ligne d'un diagramme de <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>. Donnez un nom, une note si besoin, puis <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Enregistrer une version</span>. Un diagramme qui n'est pas encore dans Mes diagrammes y est d'abord enregistré.</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Comparer</span> ouvre la vue Avant/après entre la version et le diagramme ouvert. <span class="ui">Comparer avec</span> choisit une autre version à la place : la plus ancienne s'affiche à gauche.</li>
+          <li><span class="uib">Restaurer</span> remet le diagramme dans l'état de la version. Son état actuel est d'abord gardé dans une version « Avant restauration », et <kbd>Ctrl</kbd>+<kbd>Z</kbd> défait la restauration du diagramme ouvert.</li>
+          <li><span class="uib">Télécharger</span> donne le .bpmn de la version. <span class="uib">Renommer</span> et <span class="uib">Supprimer</span> ne touchent qu'à la version, jamais au diagramme. Supprimer un diagramme supprime ses versions.</li>
+        </ul>
+        <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau d'un coup. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
+        <figure><img src="/src/help/img/fr-versions.webp" width="860" height="466" alt="Fenêtre Versions du diagramme Achat interne : champs Nom de la version et Note, case Toute la carte, et deux versions, dont une enregistrée sur toute la carte." loading="lazy" /><figcaption>Deux jalons, dont un posé sur toute la carte.</figcaption></figure>
+        <!-- online -->
+        <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme. À la première version, le navigateur reçoit une demande pour ne pas les effacer quand le disque se remplit (stockage persistant). La fenêtre indique la place occupée.</div>
+        <!-- /online -->
+        <!-- docker -->
+        <div class="note">Les versions vivent avec leur diagramme : dans ce navigateur, ou sur le serveur pour un diagramme du serveur, dans le dossier caché <code>.versions</code>. 100 au plus par diagramme.</div>
+        <!-- /docker -->
+        <p>Un agent relié par MCP peut aussi poser un jalon avant une refonte (outil <code>save_version</code>) et lire la liste (<code>list_versions</code>). Il ne restaure jamais une version : cette décision vous revient.</p>
+      </section>
+
       <section id="niveaux">
         <h2>Carte à plusieurs niveaux (activité d'appel)<span class="ico" data-icon="levels" aria-hidden="true"></span></h2>
         <p>Gardez une vue d'ensemble de quelques étapes, et détaillez chacune dans son propre diagramme.</p>
@@ -500,8 +520,8 @@
         </ul>
         <figure><img src="/src/help/img/fr-lien-de-partage.webp" width="560" height="640" alt="Fenêtre Lien de partage : explication, case Protéger par un mot de passe cochée, champs du mot de passe, bouton Chiffrer le lien, le lien chiffré et sa longueur, boutons Partager et Copier le lien." loading="lazy" /><figcaption>Un lien protégé par un mot de passe.</figcaption></figure>
         <h3 id="pack-du-projet">Pack du projet (.zip)<span class="ico" data-icon="library" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Pack du projet (.zip)…</span> réunit dans une seule archive le diagramme ouvert et tous les niveaux de sa <a href="#niveaux">carte</a>, depuis le plus haut, en suivant les activités appelantes liées. Le reste de Mes diagrammes n'y entre pas. Chaque niveau a son dossier (<code>01 Vente</code>, <code>02 Livraison</code>…) avec son .bpmn et, au choix : décisions (.dmn) et formulaires (.form), image SVG, PDF du diagramme, page de documentation HTML, fiches de procédure (PDF, Word, Markdown) et, en mode Expert, rapport de processus. Un <code>README.md</code> donne l'arborescence et la liste des fichiers.</p>
-        <p>Pour faire les documents, chaque niveau passe à tour de rôle dans le canevas, puis le diagramme ouvert revient : <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Annuler</span> repart de là. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> rouvre le pack : ses diagrammes rejoignent Mes diagrammes, les liens entre niveaux sont refaits et le niveau le plus haut s'ouvre.</p>
+        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Pack du projet (.zip)…</span> réunit dans une seule archive le diagramme ouvert et tous les niveaux de sa <a href="#niveaux">carte</a>, depuis le plus haut, en suivant les activités appelantes liées. Le reste de Mes diagrammes n'y entre pas. Chaque niveau a son dossier (<code>01 Vente</code>, <code>02 Livraison</code>…) avec son .bpmn et, au choix : ses <a href="#versions">versions nommées</a> (dans <code>versions/</code>), décisions (.dmn) et formulaires (.form), image SVG, PDF du diagramme, page de documentation HTML, fiches de procédure (PDF, Word, Markdown) et, en mode Expert, rapport de processus. Un <code>README.md</code> donne l'arborescence et la liste des fichiers.</p>
+        <p>Pour faire les documents, chaque niveau passe à tour de rôle dans le canevas, puis le diagramme ouvert revient : <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Annuler</span> repart de là. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> rouvre le pack : ses diagrammes rejoignent Mes diagrammes avec leurs versions, les liens entre niveaux sont refaits et le niveau le plus haut s'ouvre.</p>
         <figure><img src="/src/help/img/fr-pack-du-projet.webp" width="560" height="584" alt="Fenêtre Pack du projet : trois niveaux en arborescence, Vente, Livraison et Commandes, puis les documents à joindre pour chaque niveau, et le bouton Créer le pack." loading="lazy" /><figcaption>Trois niveaux et les documents à joindre.</figcaption></figure>
         <h3>Imprimer<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Imprimer…</span> imprime le schéma seul sur une page, en paysage ou en portrait selon sa forme. Pour un très long processus, préférez le PDF ou le SVG.</p>

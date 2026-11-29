@@ -649,6 +649,24 @@ export function buildTools(z) {
       },
     },
     {
+      name: 'save_version',
+      title: 'Save a named version',
+      description: 'Saves the open diagram as a named version in My diagrams, for the user to compare or restore later. Use it when asked or before a large rework. The diagram does not change.',
+      annotations: edit(false, false),
+      inputSchema: {
+        name: z.string().min(1).max(120),
+        note: z.string().max(1000).optional(),
+        wholeMap: z.boolean().optional().describe('Also on every linked level of the map'),
+      },
+    },
+    {
+      name: 'list_versions',
+      title: 'List the named versions',
+      description: 'Named versions of the open diagram, newest first. Read-only.',
+      annotations: READ,
+      inputSchema: {},
+    },
+    {
       name: 'load_event_log',
       title: 'Load an event log',
       description:

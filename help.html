@@ -43,6 +43,7 @@
               <li><a href="#colors-text">Colors and text</a></li>
               <li><a href="#checking">Check and tidy up</a></li>
               <li><a href="#saving">Saving</a></li>
+              <li><a href="#versions">Named versions</a></li>
               <li><a href="#levels">Multi-level map</a></li>
               <li><a href="#open-export">Open and export</a></li>
               <li><a href="#presenting">Presenting</a></li>
@@ -371,6 +372,25 @@
         <!-- /docker -->
       </section>
 
+      <section id="versions">
+        <h2>Named versions<span class="ico" data-icon="versions" aria-hidden="true"></span></h2>
+        <p>A version is a named milestone of a diagram in My diagrams, such as "v1 approved by the business". Open <span class="uib"><span class="ico" data-icon="versions" aria-hidden="true"></span>Versions…</span> in the <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> menu, or <span class="uib">Versions</span> on the row of a diagram in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>. Give a name, a note if needed, then <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save a version</span>. A diagram not yet in My diagrams is saved there first.</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Compare</span> opens the Before and after view between the version and the open diagram. <span class="ui">Compare with</span> picks another version instead: the older one shows on the left.</li>
+          <li><span class="uib">Restore</span> brings the diagram back to the version. Its current state is kept first as a "Before restoring" version, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the restore of the open diagram.</li>
+          <li><span class="uib">Download</span> gives the version's .bpmn. <span class="uib">Rename</span> and <span class="uib">Delete</span> only touch the version, never the diagram. Deleting a diagram deletes its versions.</li>
+        </ul>
+        <p>On a <a href="#levels">multi-level map</a>, the <span class="ui">Whole map</span> box saves the same version on every level at once. Restoring that version brings the whole map back to that day. The <a href="#project-pack">project pack</a> carries the versions of each level and gives them back when it is reopened.</p>
+        <figure><img src="/src/help/img/en-versions.webp" width="860" height="466" alt="Versions window of the Internal purchase diagram: Version name and Note fields, Whole map box, and two versions, one of them saved on the whole map." loading="lazy" /><figcaption>Two milestones, one of them on the whole map.</figcaption></figure>
+        <!-- online -->
+        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram. With the first version, the browser is asked not to clear them when the disk fills up (persistent storage). The window shows the space used.</div>
+        <!-- /online -->
+        <!-- docker -->
+        <div class="note">Versions live with their diagram: in this browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>
+        <!-- /docker -->
+        <p>An agent connected through MCP can also set a milestone before a rework (<code>save_version</code> tool) and read the list (<code>list_versions</code>). It never restores a version: that decision is yours.</p>
+      </section>
+
       <section id="levels">
         <h2>Multi-level map (call activity)<span class="ico" data-icon="levels" aria-hidden="true"></span></h2>
         <p>Keep an overview of a few steps, and detail each one in its own diagram.</p>
@@ -500,8 +520,8 @@
         </ul>
         <figure><img src="/src/help/img/en-lien-de-partage.webp" width="560" height="620" alt="Share link window: explanation, Protect with a password checked, password fields, Encrypt the link button, the encrypted link and its length, Share and Copy the link buttons." loading="lazy" /><figcaption>A link protected by a password.</figcaption></figure>
         <h3 id="project-pack">Project pack (.zip)<span class="ico" data-icon="library" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
-        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams, the links between levels are restored and the top level opens.</p>
+        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: its <a href="#versions">named versions</a> (in <code>versions/</code>), decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
+        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams with their versions, the links between levels are restored and the top level opens.</p>
         <figure><img src="/src/help/img/en-pack-du-projet.webp" width="560" height="564" alt="Project pack window: three levels as a tree, Sales, Delivery and Orders, then the documents to include for each level, and the Create the pack button." loading="lazy" /><figcaption>Three levels and the documents to include.</figcaption></figure>
         <h3>Print<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Print…</span> prints the diagram alone on one page, landscape or portrait depending on its shape. For a very long process, prefer PDF or SVG.</p>

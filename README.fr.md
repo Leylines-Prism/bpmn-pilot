@@ -497,10 +497,10 @@ demande l'adresse du serveur et le jeton (détails dans [claude-plugin/README.md
 
 L'agent lit et dessine le diagramme, le range (`layout_diagram`), déplace ou duplique des formes
 précises (`move_elements`, `duplicate_elements`), et reprend un appel raté avec `undo` et `redo`, comme
-Ctrl+Z et Ctrl+Y. Il règle les minuteries en ISO 8601 et obtient les documents en français ou en anglais. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
+Ctrl+Z et Ctrl+Y. Avant une refonte, il peut enregistrer une version nommée (`save_version`). Il règle les minuteries en ISO 8601 et obtient les documents en français ou en anglais. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
 fiche d'identité du processus), et `export_diagram` produit tous les fichiers du menu Exporter : rapport, fiches
 de procédure, page de documentation HTML, matrice RACI, récits utilisateur, décisions et BPMN pour Camunda. Douze
-prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des 31 outils est dans [mcp/README.fr.md](mcp/README.fr.md).
+prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des 33 outils est dans [mcp/README.fr.md](mcp/README.fr.md).
 
 Un jeton protège cet accès : la même fenêtre en génère un et dit où le mettre. Il est facultatif
 sur `localhost`, et obligatoire dès que l'éditeur est servi sous un autre nom (voir

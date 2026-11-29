@@ -50,7 +50,7 @@
       <span class="file-name-ext" aria-hidden="true">.bpmn</span>
     </label>
     <button class="btn" id="btn-new" title="Start an empty diagram (replaces the autosave)" data-icon="new">New</button>
-    <button class="btn" id="btn-open-menu" title="Open a file, paste XML, build from a table, a grid or Mermaid, or compare with a file" data-icon="open" popovertarget="open-menu" aria-haspopup="menu">Open</button>
+    <button class="btn" id="btn-open-menu" title="Open a file, paste XML, build from a table, a grid or Mermaid, compare with a file, or see the named versions" data-icon="open" popovertarget="open-menu" aria-haspopup="menu">Open</button>
     <div id="open-menu" class="menu" popover role="menu">
       <button class="btn" id="btn-open" title="Open a BPMN 2.0 diagram from your computer, an encrypted .bpmn.enc file, a project pack (.zip), or a PNG or SVG exported by BPMN Pilot (it holds the diagram)" data-icon="open" role="menuitem">.bpmn, .xml or encrypted file…</button>
       <button class="btn dmn-only expert-only" id="btn-open-dmn" title="Add the decisions of a DMN file to the open diagram, to link them to its business rule tasks" data-icon="table" role="menuitem">.dmn file (decisions)…</button>
@@ -61,6 +61,7 @@
       <button class="btn" id="btn-import-mermaid" title="Build a process from a Mermaid flowchart, pasted or from a .mmd or .md file, without AI" data-icon="flowchart" role="menuitem">From Mermaid…</button>
       <div class="menu-sep" role="separator"></div>
       <button class="btn" id="btn-compare-file" title="Compare the open diagram with a .bpmn file, side by side" data-icon="compare" role="menuitem">Compare with a file…</button>
+      <button class="btn" id="btn-versions" title="Named versions of the open diagram: save a milestone, compare it with the current diagram, restore it" data-icon="versions" role="menuitem">Versions…</button>
     </div>
     <input type="file" id="compare-input" accept=".bpmn,.xml" style="display:none" />
     <input type="file" id="file-input" accept=".bpmn,.xml,.enc,.mmd,.mermaid,.zip,.drawio,.png,.svg" style="display:none" />

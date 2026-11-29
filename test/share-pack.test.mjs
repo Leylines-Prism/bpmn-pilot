@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { decodeShare, encodeShare, isLocked, shareFragment, shareUrl, MAX_LINK_LENGTH } from '../src/share-link.js'
-import { collectLevels, levelFolders, linksIn, packManifest, packReadme, readPackManifest, rewriteLinks } from '../src/project-pack.js'
+import { collectLevels, levelFolders, linksIn, packManifest, packReadme, readPackManifest, rewriteLinks, versionFiles } from '../src/project-pack.js'
 import { zip } from '../src/zip-write.js'
 import { openZip } from '../src/ai/text-files.js'
 
@@ -119,4 +119,35 @@ test('a forged pack manifest is refused', () => {
   }
   const many = JSON.stringify({ format: 'bpmn-pilot-pack', version: 1, diagrams: Array.from({ length: 201 }, (_, i) => ({ key: `k${i}`, file: `${i}.bpmn` })) })
   assert.throws(() => readPackManifest(many), /too many/)
+})
+
+test('named versions travel in the pack manifest, and bad entries are dropped', () => {
+  const levels = [
+    { key: 'browser:top', name: 'Commande', depth: 0, parent: null, missing: [] },
+    { key: 'browser:a', name: 'Livraison', depth: 1, parent: 'browser:top', missing: [] },
+  ]
+  const folders = levelFolders(levels)
+  const at = '2026-11-29T13:05:00.000Z'
+  const list = [{ name: 'v1 validée', createdAt: at }, { name: 'v1 validée', createdAt: at }, { name: 'a/b', createdAt: 'nope' }]
+  const files = versionFiles(list)
+  assert.equal(new Set(files).size, 3)
+  assert.ok(files.every((f) => f.startsWith('versions/') && f.endsWith('.bpmn')))
+  assert.match(files[1], /\(2\)\.bpmn$/)
+  assert.equal(files[2], 'versions/a b.bpmn')
+  const group = { group: 'g1', map: ['browser:top', 'browser:a'] }
+  const versions = [
+    [{ name: 'Carte v1', note: 'revue', createdAt: at, ...group, file: 'versions/v1.bpmn' }],
+    [{ name: 'Carte v1', note: '', createdAt: at, ...group, file: 'versions/v1.bpmn' }],
+  ]
+  const text = packManifest({ title: 'Commande', levels, folders, bpmnNames: ['Commande.bpmn', 'Livraison.bpmn'], version: '1.5.0', versions })
+  const { diagrams } = readPackManifest(text)
+  assert.deepEqual(diagrams[0].versions, [{ name: 'Carte v1', note: 'revue', createdAt: at, group: 'g1', map: ['browser:top', 'browser:a'], file: '01 Commande/versions/v1.bpmn' }])
+  // Un ancien pack, sans versions, se rouvre comme avant.
+  const old = packManifest({ title: 'Commande', levels, folders, bpmnNames: ['Commande.bpmn', 'Livraison.bpmn'], version: '1.4.7' })
+  assert.doesNotMatch(old, /versions/)
+  assert.deepEqual(readPackManifest(old).diagrams[1].versions, [])
+  // Une version mal décrite est ignorée, sans refuser le pack.
+  const forged = JSON.parse(text)
+  forged.diagrams[0].versions.push({ name: '', file: 'x.bpmn' }, { name: 'x', file: 'x.exe' }, 'nope')
+  assert.equal(readPackManifest(JSON.stringify(forged)).diagrams[0].versions.length, 1)
 })

@@ -1124,61 +1124,89 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 
 /* ── Fenêtre « Mes diagrammes » (src/diagram-library.js) ──────────────── */
 
-#library-dialog {
+:is(#library-dialog, #versions-dialog) {
   margin: auto; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
   border: 1px solid var(--line); border-radius: var(--radius-lg);
   background: var(--surface-raised); color: var(--ink);
   box-shadow: var(--elevation-1); padding: var(--space-6);
 }
-#library-dialog::backdrop { background: rgba(5, 8, 18, 0.45); }
-#library-dialog form { display: flex; flex-direction: column; gap: var(--space-3); }
-#library-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
-#library-dialog .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
-#library-dialog .library-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
-#library-dialog .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink-muted); }
-#library-dialog .library-save .field:first-child { flex: 1 1 260px; }
-#library-dialog input[type="text"] {
+:is(#library-dialog, #versions-dialog)::backdrop { background: rgba(5, 8, 18, 0.45); }
+:is(#library-dialog, #versions-dialog) form { display: flex; flex-direction: column; gap: var(--space-3); }
+:is(#library-dialog, #versions-dialog) h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+:is(#library-dialog, #versions-dialog) .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+:is(#library-dialog, #versions-dialog) .library-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
+:is(#library-dialog, #versions-dialog) .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+:is(#library-dialog, #versions-dialog) .library-save .field:first-child { flex: 1 1 260px; }
+:is(#library-dialog, #versions-dialog) input[type="text"] {
   height: 32px; padding: 0 var(--space-2);
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink);
   font-family: var(--font-sans); font-size: 14px;
 }
-#library-dialog input[type="text"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
-#library-dialog .library-places { display: flex; gap: var(--space-3); height: 32px; align-items: center; color: var(--ink); font-size: 14px; }
-#library-dialog .library-places label { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
-#library-dialog .library-places label:has(input:disabled) { color: var(--ink-muted); cursor: default; }
-#library-dialog .library-link { font-size: 13px; color: var(--ink-muted); }
-#library-dialog .library-link:empty { display: none; }
-#library-dialog .actions { display: flex; align-items: center; gap: var(--space-2); }
-#library-dialog .grow { flex: 1; }
-#library-dialog .status { color: var(--accent); font-size: 13px; min-height: 20px; }
-#library-dialog .status.error { color: var(--magenta); }
-#library-dialog .status:empty { display: none; }
-#library-dialog .library-list { border-top: 1px solid var(--line); padding-top: var(--space-3); overflow: auto; max-height: 50vh; }
-#library-dialog .library-empty { color: var(--ink-muted); font-size: 14px; padding: var(--space-2) 0; }
-#library-dialog table { width: 100%; border-collapse: collapse; font-size: 14px; }
-#library-dialog th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 var(--space-2) var(--space-2); }
-#library-dialog td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
-#library-dialog td.name { font-weight: 500; word-break: break-word; }
-#library-dialog td.name input { width: 100%; }
-#library-dialog td.where, #library-dialog td.date { color: var(--ink-muted); white-space: nowrap; font-size: 13px; }
-#library-dialog td.row-actions { white-space: nowrap; text-align: right; }
-#library-dialog td.row-actions .btn { height: 28px; padding: 0 var(--space-2); font-size: 13px; }
-#library-dialog td.row-actions .btn + .btn { margin-left: var(--space-2); }
+:is(#library-dialog, #versions-dialog) input[type="text"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
+:is(#library-dialog, #versions-dialog) .library-places { display: flex; gap: var(--space-3); height: 32px; align-items: center; color: var(--ink); font-size: 14px; }
+:is(#library-dialog, #versions-dialog) .library-places label { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+:is(#library-dialog, #versions-dialog) .library-places label:has(input:disabled) { color: var(--ink-muted); cursor: default; }
+:is(#library-dialog, #versions-dialog) .library-link { font-size: 13px; color: var(--ink-muted); }
+:is(#library-dialog, #versions-dialog) .library-link:empty { display: none; }
+:is(#library-dialog, #versions-dialog) .actions { display: flex; align-items: center; gap: var(--space-2); }
+:is(#library-dialog, #versions-dialog) .grow { flex: 1; }
+:is(#library-dialog, #versions-dialog) .status { color: var(--accent); font-size: 13px; min-height: 20px; }
+:is(#library-dialog, #versions-dialog) .status.error { color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) .status:empty { display: none; }
+:is(#library-dialog, #versions-dialog) .library-list { border-top: 1px solid var(--line); padding-top: var(--space-3); overflow: auto; max-height: 50vh; }
+:is(#library-dialog, #versions-dialog) .library-empty { color: var(--ink-muted); font-size: 14px; padding: var(--space-2) 0; }
+:is(#library-dialog, #versions-dialog) table { width: 100%; border-collapse: collapse; font-size: 14px; }
+:is(#library-dialog, #versions-dialog) th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 var(--space-2) var(--space-2); }
+:is(#library-dialog, #versions-dialog) td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
+:is(#library-dialog, #versions-dialog) td.name { font-weight: 500; word-break: break-word; }
+:is(#library-dialog, #versions-dialog) td.name input { width: 100%; }
+:is(#library-dialog, #versions-dialog) td.where, :is(#library-dialog, #versions-dialog) td.date { color: var(--ink-muted); white-space: nowrap; font-size: 13px; }
+:is(#library-dialog, #versions-dialog) td.row-actions { white-space: nowrap; text-align: right; }
+:is(#library-dialog, #versions-dialog) td.row-actions .btn { height: 28px; padding: 0 var(--space-2); font-size: 13px; }
+:is(#library-dialog, #versions-dialog) td.row-actions .btn + .btn { margin-left: var(--space-2); }
 /* Boutons de la fenêtre : relevés comme ceux de la barre d'outils, pour qu'on
    voie qu'ils se cliquent. Supprimer garde la couleur de danger. */
-#library-dialog .btn:not(.primary) {
+:is(#library-dialog, #versions-dialog) .btn:not(.primary) {
   border-color: var(--line);
   background: var(--surface-raised);
 }
-#library-dialog .btn:not(.primary):not(:disabled):hover { background: var(--surface-sunken); border-color: var(--ink-muted); }
-#library-dialog .btn:not(:disabled):active { box-shadow: none; transform: translateY(1px); }
-#library-dialog .btn.danger { color: var(--magenta); border-color: var(--magenta); }
-#library-dialog .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--magenta) 12%, transparent); border-color: var(--magenta); }
-#library-dialog tr.current td { background: var(--accent-soft); }
-#library-dialog tr.current td.name::after { content: ' •'; color: var(--accent); }
+:is(#library-dialog, #versions-dialog) .btn:not(.primary):not(:disabled):hover { background: var(--surface-sunken); border-color: var(--ink-muted); }
+:is(#library-dialog, #versions-dialog) .btn:not(:disabled):active { box-shadow: none; transform: translateY(1px); }
+:is(#library-dialog, #versions-dialog) .btn.danger { color: var(--magenta); border-color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--magenta) 12%, transparent); border-color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) tr.current td { background: var(--accent-soft); }
+:is(#library-dialog, #versions-dialog) tr.current td.name::after { content: ' •'; color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#library-dialog [hidden] { display: none !important; }
+:is(#library-dialog, #versions-dialog) [hidden] { display: none !important; }
+
+/* ── Fenêtre « Versions » (src/versions-dialog.js), sur le modèle de Mes diagrammes ── */
+#versions-dialog { width: min(860px, calc(100vw - 32px)); }
+#versions-dialog .library-save .field { flex: 1 1 240px; }
+#versions-dialog .version-map { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; cursor: pointer; }
+#versions-dialog .versions-compare-field { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+#versions-dialog .versions-compare-field select {
+  height: 30px; padding: 0 var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; max-width: 100%;
+}
+#versions-dialog .version-note { font-weight: 400; font-size: 13px; color: var(--ink-muted); margin-top: 2px; white-space: pre-wrap; }
+#versions-dialog td.row-actions { white-space: normal; }
+#versions-dialog td.row-actions .btn { margin: 2px 0 2px var(--space-2); vertical-align: middle; }
+#versions-dialog .version-map { margin-top: var(--space-1); }
+#versions-dialog #versions-storage { margin-top: var(--space-1); }
+#versions-dialog td.row-actions .btn + .btn { margin-left: var(--space-2); }
+#versions-dialog .library-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); vertical-align: 1px; }
+#versions-dialog .library-list { max-height: 42vh; }
+#versions-dialog .library-kind { white-space: nowrap; }
+@media (max-width: 600px) {
+  #versions-dialog thead { display: none; }
+  #versions-dialog tr, #versions-dialog td { display: block; }
+  #versions-dialog td { border-top: none; padding: 2px var(--space-1); }
+  #versions-dialog tr { border-top: 1px solid var(--line); padding: var(--space-2) 0; }
+  #versions-dialog td.row-actions { text-align: left; }
+  #versions-dialog td.row-actions .btn, #versions-dialog td.row-actions .btn + .btn { margin: 2px var(--space-1) 2px 0; }
+  #versions-dialog .versions-compare-field { flex-wrap: wrap; }
+}
 
 /* Écran étroit : Ranger et Présentation passent en icône seule (infobulle au survol),
    pour laisser la place au nom du fichier et aux boutons de droite. */
