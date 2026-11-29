@@ -191,8 +191,8 @@ export function openModulesDialog() {
     dialog.innerHTML = `
       <form method="dialog">
         <h2>${T('Expert modules', 'Modules experts')}</h2>
-        <p class="hint">${T('Turn on only the functions you use. Each adds its commands to the Expert menu and the Process panel. Turning a module off removes neither data nor AI agent tools.',
-          'Activez seulement les fonctions utiles. Chacune ajoute ses commandes au menu Expert et au panneau Processus. Désactiver un module ne retire ni données ni outils des agents IA.')}</p>
+        <p class="hint">${T('Turn on only the functions you use. Each adds its commands to the Expert menu and the Process panel. A module turned off disappears from the screen and from the documents, but its data stays in the file and AI agents keep their tools.',
+          'Activez seulement les fonctions utiles. Chacune ajoute ses commandes au menu Expert et au panneau Processus. Un module désactivé disparaît de l\'écran et des documents, mais ses données restent dans le fichier et les agents IA gardent leurs outils.')}</p>
         <div class="mod-list"></div>
         <div class="actions">
           <span class="grow"></span>

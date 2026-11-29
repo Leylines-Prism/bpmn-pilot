@@ -14,7 +14,7 @@ import NativeCopyPasteModule from 'bpmn-js-native-copy-paste'
 import LintModule from 'bpmn-js-bpmnlint'
 import GridModule from 'diagram-js-grid'
 import { CopyAsImageModule } from 'bpmn-js-copy-as-image'
-import lintConfig from './lint/lint-config.js'
+import lintConfig, { lintConfigWithout, MODULE_RULES } from './lint/lint-config.js'
 import { LintProcessBadgeModule } from './lint-process-badge.js'
 import { LintNavigatorModule } from './lint-navigator.js'
 import TranslateModule from './i18n/translate.js'
@@ -60,7 +60,7 @@ import PaletteProfilesModule from './palette-profiles.js'
 import { setupMining } from './mining/mining-ui.js'
 import { setupHeatmap } from './heatmap.js'
 import { setupExpertMode, setExpert, isExpert, EXPERT_EVENT } from './expert-mode.js'
-import { setupExpertModules, isModuleOn, MODULES_EVENT } from './expert-modules.js'
+import { setupExpertModules, isModuleOn, listModules, MODULES_EVENT } from './expert-modules.js'
 import { ProbabilityPanelModule, isBranchFlow } from './probability-panel.js'
 import { RulesPanelModule } from './rules-panel.js'
 import { AgentStepModule } from './agent-step.js'
@@ -590,16 +590,19 @@ function nothingToExport(en, fr, agent) {
 }
 
 // Rapport de processus (menu Expert et outil get_process_report). Il reprend les comptes
-// de la dernière simulation, s'il y en a une.
+// de la dernière simulation, s'il y en a une. Les documents produits à la main (rapport,
+// fiches, page HTML) laissent de côté les modules Expert coupés ; full garde tout, pour
+// l'outil get_process_report et l'export des récits (un agent garde tous ses outils).
 const reportName = () => `${baseName()} - ${T('process report', 'rapport de processus')}`
 
-async function processReport({ simulate = false } = {}) {
+async function processReport({ simulate = false, full = false } = {}) {
   const simulation = simulate ? heatmap.runBatch() : heatmap.getResult()
   const { checkDiagram } = await import('./diagram-checks.js')
   const checks = await checkDiagram(modeler).catch((err) => { console.warn('Quality checks for the report:', err); return null })
   const decisionReport = await decisions.report().catch((err) => { console.warn('Decisions for the report:', err); return null })
   // Sans nom de fichier (nouveau diagramme, onglet invisible) : pas de « diagramme.bpmn » dans le rapport.
-  return buildReport(modeler, { name: baseName() === DEFAULT_NAME ? '' : baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport() })
+  const hidden = full ? [] : listModules().map((m) => m.id).filter((id) => !(isExpert() && isModuleOn(id)))
+  return buildReport(modeler, { name: baseName() === DEFAULT_NAME ? '' : baseName(), simulation, checks, decisions: decisionReport, mining: mining.getReport(), hidden })
 }
 
 // Export Word : le texte de l'export Markdown, en styles Word, avec l'image du diagramme.
@@ -613,7 +616,8 @@ async function wordFile(markdown, report) {
 }
 
 // Renvoie { content, name, ext, type, summary? } pour un format de DOCUMENT_FORMATS.
-async function buildDocument(format) {
+// full : document complet, quels que soient les modules coupés (outil export_diagram).
+async function buildDocument(format, { full = false } = {}) {
   if (format === 'dmn') {
     const xml = decisions.service.getXml()
     if (!xml) throw nothingToExport('This diagram has no decision yet: create one from a business rule task.', 'Ce diagramme n\'a pas encore de décision : créez-en une depuis une tâche de règle métier.', 'This diagram has no decision yet: add a BusinessRuleTask, then call set_decision_table with linkTo set to its id.')
@@ -631,7 +635,7 @@ async function buildDocument(format) {
     const { xml: out, summary } = await toCamunda(modeler.get('moddle'), xml, target)
     return { content: out, name: `${baseName()} - Camunda ${target}`, ext: 'bpmn', type: 'application/xml', summary: { target, ...summary } }
   }
-  const report = await processReport()
+  const report = await processReport({ full: full || format === 'stories-md' })
   if (format.startsWith('report-')) {
     const kind = format.slice(7)
     if (kind === 'md') return { content: reportToMarkdown(report), name: reportName(), ext: 'md', type: 'text/markdown' }
@@ -831,7 +835,7 @@ function diagramTitle() {
 
 async function processReportForAi({ simulate, language } = {}) {
   if (!hasShapes(modeler)) throw new Error('The diagram is empty: nothing to report.')
-  return withLang(documentLang(language), async () => reportToMarkdown(await processReport({ simulate })))
+  return withLang(documentLang(language), async () => reportToMarkdown(await processReport({ simulate, full: true })))
 }
 
 // Outil export_diagram (serveur MCP et chat intégré) : le fichier est produit ici,
@@ -855,7 +859,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
   if (format !== 'bpmn' && format !== 'dmn' && !hasShapes(modeler)) throw new Error('The diagram is empty: nothing to export.')
   let file
   try {
-    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format) : renderExport(modeler, format)))
+    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format, { full: true }) : renderExport(modeler, format)))
   } catch (err) {
     // Rien à exporter (aucun RACI, aucun récit…) : le message dit quoi remplir, tel quel.
     if (err.notice) throw err
@@ -960,6 +964,22 @@ simButton.addEventListener('click', () => {
   window.addEventListener(EXPERT_EVENT, ({ detail }) => { if (!detail.on && toggleMode._active) toggle(false) })
   // Module Simulation éteint (src/expert-modules.js) : une simulation en cours s'arrête.
   window.addEventListener(MODULES_EVENT, () => { if (!isModuleOn('simulation') && toggleMode._active) toggle(false) })
+}
+
+// Règles de vérification propres à un module Expert (src/lint/lint-config.js) : coupé, le
+// module ne lève plus d'avertissement. La vérification repart d'elle-même au changement.
+{
+  const linting = modeler.get('linting')
+  let last = ''
+  const sync = () => {
+    const hidden = Object.keys(MODULE_RULES).filter((id) => !(isExpert() && isModuleOn(id)))
+    if (hidden.join() === last) return
+    last = hidden.join()
+    linting.setLinterConfig(hidden.length ? lintConfigWithout(hidden) : lintConfig)
+  }
+  sync()
+  window.addEventListener(MODULES_EVENT, sync)
+  window.addEventListener(EXPERT_EVENT, sync)
 }
 
 function download(content, filename, type) {

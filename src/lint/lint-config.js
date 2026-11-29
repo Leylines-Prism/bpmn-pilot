@@ -26,11 +26,24 @@ export const LOCAL_RULE_LEVELS = {
   'bpmnpilot/gateway-branch-names': 'warn',
 }
 
+const RESOLVER = {
+  resolveRule: (pkg, name) => LOCAL_RULES[`${pkg}/${name}`] || packed.resolver.resolveRule(pkg, name),
+  resolveConfig: (pkg, name) => packed.resolver.resolveConfig(pkg, name),
+}
+
 export default {
   ...packed,
   config: { ...packed.config, rules: { ...packed.config.rules, ...LOCAL_RULE_LEVELS } },
-  resolver: {
-    resolveRule: (pkg, name) => LOCAL_RULES[`${pkg}/${name}`] || packed.resolver.resolveRule(pkg, name),
-    resolveConfig: (pkg, name) => packed.resolver.resolveConfig(pkg, name),
-  },
+  resolver: RESOLVER,
+}
+
+// Règles propres à un module Expert : elles se taisent quand le module est coupé.
+export const MODULE_RULES = {
+  forms: ['bpmnpilot/form-data'],
+}
+
+// La même configuration, avec les règles des modules coupés à « off ».
+export function lintConfigWithout(hiddenModules = []) {
+  const off = Object.fromEntries(hiddenModules.flatMap((id) => MODULE_RULES[id] || []).map((rule) => [rule, 'off']))
+  return { ...packed, config: { ...packed.config, rules: { ...packed.config.rules, ...LOCAL_RULE_LEVELS, ...off } }, resolver: RESOLVER }
 }

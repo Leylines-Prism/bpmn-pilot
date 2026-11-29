@@ -70,6 +70,31 @@ body.presenting .level-badge.empty, body.presenting .level-badge.broken,
 @container canvas (max-width: 560px) {
   #level-trail { left: 20px; top: 112px; max-width: calc(100% - 40px); }
 }
+/* Fil d'Ariane de bpmn-js, dans un sous-processus replié. La simulation de jetons le pose à
+   60 px du haut, collé à la barre Annuler/zoom : on le descend un peu, et il prend la forme
+   d'un repère net (liseré bleu, icône de sous-processus, niveau en cours en gras) pour qu'on
+   sache tout de suite qu'on n'est plus au niveau du processus. Blanc dans les deux thèmes,
+   comme le canevas. */
+#canvas .djs-container > .bjs-breadcrumbs {
+  top: 68px; gap: 0; padding: 6px 12px 6px 10px;
+  border: 1px solid #E2E7EE; border-left: 4px solid #0F6FAD; border-radius: var(--radius-sm);
+  background: #FFFFFF; box-shadow: 0 1px 3px rgba(12, 17, 32, 0.12);
+  font: 500 14px/20px var(--font-sans); color: #0C1120;
+}
+#canvas .djs-container > .bjs-breadcrumbs::before {
+  content: ''; flex: none; width: 16px; height: 16px; margin-right: 8px; background: #0F6FAD;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 5v6M5 8h6"/></svg>') center / contain no-repeat;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.6"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M8 5v6M5 8h6"/></svg>') center / contain no-repeat;
+}
+#canvas .djs-container > .bjs-breadcrumbs a.bjs-crumb { color: #0F6FAD; }
+#canvas .djs-container > .bjs-breadcrumbs a.bjs-crumb:hover { text-decoration: underline; }
+#canvas .djs-container > .bjs-breadcrumbs li:last-child .bjs-crumb { font-weight: 700; color: #0C1120; }
+/* Chevron de bpmn-js redessiné en masque, pour sa couleur. */
+#canvas .djs-container > .bjs-breadcrumbs li:not(:first-child)::before {
+  content: ''; width: 16px; height: 16px; padding: 0; margin: 0 6px; background: #6B7785;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>') center / contain no-repeat; mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>') center / contain no-repeat;
+}
+
 /* En présentation, le fil reste pour remonter devant le public (Annuler et Rétablir sont masqués). */
 body.presenting #canvas > #level-trail:not([hidden]) { display: inline-flex !important; left: 20px; }
 /* En présentation, les autres pastilles sont masquées ; celles des niveaux liés et le bouton
