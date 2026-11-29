@@ -143,12 +143,12 @@ Sur un processus d'achat interne à quatre couloirs :
 <th width="50%">Rapport de processus</th>
 </tr>
 <tr>
-<td><img src="docs/heatmap.fr.gif" alt="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 jetons" width="100%"></td>
+<td><img src="docs/heatmap.fr.gif" alt="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 instances" width="100%"></td>
 <td><img src="docs/process-report.fr.gif" alt="Le rapport de processus en PDF depuis le menu Expert, puis ses quatre pages" width="100%"></td>
 </tr>
 </table>
 
-BPMN 2.0 est la norme internationale ISO/IEC 19510,
+BPMN 2.0 (Business Process Model and Notation) est la norme internationale ISO/IEC 19510,
 publiée par l'OMG. Un diagramme fait ici se lit de la même façon dans tout éditeur ou moteur conforme,
 et le fichier .bpmn s'y ouvre.
 
@@ -703,7 +703,7 @@ Chaque fonction s'allume à part dans **Expert** > **Choisir les modules…**.
 - **Tables de décision DMN** : relier les tâches de règle métier à des tables de décision éditées avec dmn-js,
   avec le DRD, l'import et l'export .dmn, l'import et l'export Excel et CSV d'une table, les modèles de décision dans Mes diagrammes, `zeebe:calledDecision` pour Camunda 8,
   les contrôles des tables (chevauchements en politique Unique, valeurs non couvertes, textes sans guillemets), un banc d'essai
-  (règles qui s'appliquent, un cas par règle), la comparaison de deux versions, des jetons calculés qui suivent les tables aux passerelles,
+  (règles qui s'appliquent, un cas par règle), la comparaison de deux versions, des instances calculées qui suivent les tables aux passerelles,
   et les outils MCP `get_decisions`, `set_decision_table`, `link_decision`, `test_decision`.
 - **Formulaires des tâches** : formulaires des tâches utilisateur et des événements de début, édités avec form-js
   (palette, aperçu avec les données envoyées), import et export .form (un .zip quand il y en a plusieurs),

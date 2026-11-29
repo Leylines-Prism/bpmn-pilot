@@ -27,7 +27,7 @@ const modules = [
   {
     id: 'heatmap', icon: 'heatmap', default: true, requires: 'simulation', help: ['carte-chaleur', 'heatmap'],
     name: () => T('Heatmap', 'Carte de chaleur'),
-    detail: () => T('Color the diagram by the number of tokens, and run up to 10,000 tokens at once.', 'Colorer le diagramme selon le nombre de jetons, et lancer jusqu\'à 10 000 jetons d\'un coup.'),
+    detail: () => T('Color the diagram by the number of tokens, and compute up to 10,000 process instances at once.', 'Colorer le diagramme selon le nombre de jetons, et calculer jusqu\'à 10 000 instances en une fois.'),
   },
   {
     id: 'report', icon: 'pdf', default: true, help: ['rapport-processus', 'process-report'],

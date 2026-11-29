@@ -127,7 +127,7 @@
           <li>Name the file in the toolbar field. Exports use this name.</li>
         </ol>
         <p>Every change is kept in the browser, and reopening the page brings your work back. <span class="uib">FR</span> or <span class="uib">EN</span> switches the language, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Theme</span> cycles through automatic, light and dark. The help follows these choices.</p>
-        <p>BPMN 2.0 is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
+        <p>BPMN 2.0 (Business Process Model and Notation) is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
         <details class="faq">
           <summary>Why BPMN rather than a flowchart?</summary>
           <p>In draw.io, Lucidchart or Visio, a shape means whatever its author meant. In BPMN, every symbol has a defined meaning: pools and lanes for who does what, events for what triggers or waits, gateways for how paths split and join. The file describes the process itself, not a picture of it: it can be checked, simulated, read by an AI agent and run by a workflow engine. It will still open in ten years, in another tool.</p>
@@ -975,6 +975,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
       <section id="simulation" class="expert-part">
         <h2>Simulation and heatmap<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> puts a play button on each start event. A click sends a token along the flows; at exclusive gateways, you pick the path, or the <a href="#autopilot">autopilot</a> does. The slider at the bottom of the canvas sets the speed, the log lists the steps. The canvas is locked, and the co-pilot commands of the Expert menu greyed out, until <span class="uib">Stop simulation</span>.</p>
+        <p>A token marks where a process instance stands, that is one real run of the process, such as one order. A parallel split gives the same instance several tokens.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Slowed down, then sped up</p><video src="/docs/token-simulation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="A token runs through the purchase process, at 0.5× then 3×"></video><figcaption>A token slowed down, then sped up with the speed slider.</figcaption></figure>
           <figure><p class="fig-title">A token on its way</p><img src="/src/help/img/en-simulation.webp" width="1060" height="440" alt="Simulation running: a token is on the first task, and the gateway button picks the path." loading="lazy" /><figcaption>A simulation running: the token moves from task to task.</figcaption></figure>
@@ -983,27 +984,27 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <p>On a flow leaving a gateway, the <span class="ui">Probability (%)</span> field of the <span class="ui">Token simulation</span> group sets its share. Flows without a value split the rest. At an inclusive gateway, each flow is drawn by its own probability.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Propose probabilities</span> asks the co-pilot for them, based on labels and documentation. Its values carry "Proposed by the AI co-pilot, to review" until you change them or check <span class="ui">Keep the co-pilot's value</span>. The value is written to the <code>bpmnpilot:probability</code> attribute.</p>
         <h3 id="autopilot">Gateway autopilot</h3>
-        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N tokens</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several tokens in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in this browser.</p>
+        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N instances</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several instances in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in this browser.</p>
         <figure><img src="/src/help/img/en-pilote-auto.webp" width="1060" height="490" alt="Simulation with the Autopilot button on in the speed frame: the gateway picked its branch, colored, the other one greyed out." loading="lazy" /><figcaption>The autopilot picks the branch for each token.</figcaption></figure>
         <h3 id="process-goals">Process goals</h3>
-        <p>In the same group, a goal sits on what it measures: the share of instances ending at an <strong>end event</strong> (at least 80% approved), or the number of passes per 100 instances on an <strong>activity</strong> (at most 15 document requests). After a token run, the <a href="#process-report">report</a> says whether it is met.</p>
+        <p>In the same group, a goal sits on what it measures: the share of instances ending at an <strong>end event</strong> (at least 80% approved), or the number of passes per 100 instances on an <strong>activity</strong> (at most 15 document requests). After a simulation run, the <a href="#process-report">report</a> says whether it is met.</p>
         <figure><img src="/src/help/img/en-objectif.webp" width="300" height="426" alt="Token simulation group of the Process panel for the end event Service live: Goal, share of instances (%) set to 80, and Goal is a minimum (at least)." loading="lazy" /><figcaption>A goal on an end event.</figcaption></figure>
         <h3 id="heatmap">Heatmap</h3>
         <p>The heatmap colors each element and flow by the number of tokens that went through, from pale blue to red. It shows paths never taken, steps nearly everything goes through, and rework loops.</p>
         <ol>
           <li>Start the simulation and turn on <span class="uib">Heatmap</span>, in the speed frame.</li>
           <li><strong>Coverage:</strong> send a few tokens down different paths. What stays dashed grey is never reached.</li>
-          <li><strong>Distribution:</strong> set the probabilities, enter a number of tokens (up to 10,000) and click <span class="uib">Run</span>. The result is instant.</li>
+          <li><strong>Distribution:</strong> set the probabilities, enter a number of instances (up to 10,000) and click <span class="uib">Run</span>. The result is instant.</li>
           <li>Read the badges: "31 · 31%" gives passes and share of instances, "131 · 1.3×" flags a loop.</li>
           <li><strong>Deadlocks:</strong> a red "47 blocked" badge on a merge counts the instances that could never complete. A token waits there for a branch that was not taken, for example a parallel merge placed after an exclusive split. The legend gives the total, and the <a href="#process-report">report</a> turns it into an error finding with its improvement area.</li>
         </ol>
-        <p>After a business rule task linked to a <a href="#dmn-decisions">decision table</a>, a gateway without probabilities splits tokens by the table's rules. The heatmap counts passes, not durations or costs. The PDF report includes it as long as the diagram does not change.</p>
+        <p>After a business rule task linked to a <a href="#dmn-decisions">decision table</a>, a gateway without probabilities splits instances by the table's rules. The heatmap counts passes, not durations or costs. The PDF report includes it as long as the diagram does not change.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Computing the map</p><video src="/docs/heatmap.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The branch probability in the Process panel, then the heatmap after 200 tokens"></video><figcaption>A probability set on a branch, then 200 tokens computed at once.</figcaption></figure>
-          <figure><p class="fig-title">Reading the map</p><img src="/src/help/img/en-heatmap.webp" width="1424" height="635" alt="Heatmap after 100 tokens on the internal purchase: budget check in red, run more than once per instance, less used branches in yellow, with each activity's badge and the legend." loading="lazy" /><figcaption>The map after 100 tokens: the budget check, in red, is the busiest activity.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Computing the map</p><video src="/docs/heatmap.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The branch probability in the Process panel, then the heatmap after 200 instances"></video><figcaption>A probability set on a branch, then 200 instances computed at once.</figcaption></figure>
+          <figure><p class="fig-title">Reading the map</p><img src="/src/help/img/en-heatmap.webp" width="1424" height="635" alt="Heatmap after 100 instances on the internal purchase: budget check in red, run more than once per instance, less used branches in yellow, with each activity's badge and the legend." loading="lazy" /><figcaption>The map after 100 instances: the budget check, in red, is the busiest activity.</figcaption></figure>
         </div>
-        <figure><img src="/src/help/img/en-instances-bloquees.webp" width="1424" height="635" alt="Heatmap after 100 tokens on a process where an exclusive split leads to a parallel merge: red badge 100 blocked on the merge, and Ship in dashed grey, never reached." loading="lazy" /><figcaption>A parallel merge after an exclusive split: no instance completes.</figcaption></figure>
-        <figure><img src="/src/help/img/en-exemple-simulation.webp" width="1684" height="1185" alt="The heatmap after 1000 tokens: Run the site survey in red, reached again through the findings loop." loading="lazy" /><figcaption>The heatmap after 1000 tokens.</figcaption></figure>
+        <figure><img src="/src/help/img/en-instances-bloquees.webp" width="1424" height="635" alt="Heatmap after 100 instances on a process where an exclusive split leads to a parallel merge: red badge 100 blocked on the merge, and Ship in dashed grey, never reached." loading="lazy" /><figcaption>A parallel merge after an exclusive split: no instance completes.</figcaption></figure>
+        <figure><img src="/src/help/img/en-exemple-simulation.webp" width="1684" height="1185" alt="The heatmap after 1,000 instances: Run the site survey in red, reached again through the findings loop." loading="lazy" /><figcaption>The heatmap after 1000 tokens.</figcaption></figure>
       </section>
 
       <section id="process-report" class="expert-part">
@@ -1017,7 +1018,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>the seven <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
         </ul>
         <p>It flags what is missing: gateways without a question, flows without an answer, activities without documentation. It grows with what you fill in, such as the <a href="#process-identity">process identity</a>, RACI, AI potential and risks. The Word document can be restyled in your organization's colors.</p>
-        <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 tokens, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
+        <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 instances, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Exporting the report</p><video src="/docs/process-report.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The process report in PDF from the Expert menu, then its four pages"></video><figcaption>From the Expert menu, then the four pages of the PDF.</figcaption></figure>
           <figure><p class="fig-title">First page</p><img src="/src/help/img/en-process-report.webp" width="1060" height="750" alt="First page of the process report: key figures, diagram with elements outlined in color, and table of findings in orange and yellow." loading="lazy" /><figcaption>First page of the report: key figures, annotated diagram and findings.</figcaption></figure>
@@ -1026,7 +1027,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="process-mining" class="expert-part">
         <h2>Analyze an event log (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
+        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case (one process instance), which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
         <ol>
           <li>Pick a CSV (one row per step done) or an XES file, compressed or not. <span class="uib">Try with the example</span> loads 412 fictitious orders.</li>
           <li>Check the guessed columns: case, step and date are required, end and resource optional.</li>
@@ -1205,7 +1206,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <h2>MCP agents in Expert mode</h2>
         <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, an MCP agent also has these tools, whether Expert mode is on in the tab or not:</p>
         <ul>
-          <li><code>get_process_report</code>: the report in Markdown, with or without 100 simulated tokens;</li>
+          <li><code>get_process_report</code>: the report in Markdown, with or without 100 simulated instances;</li>
           <li><code>update_elements</code>: documentation, assignee, systems, RACI, AI potential, risks, controls and requirements, user stories and acceptance criteria, probabilities, readable ids (<code>newId</code>), and the process identity on the diagram root;</li>
           <li><code>export_diagram</code>: besides the diagram, the report, the procedure sheets, the documentation page, the RACI matrix, the user stories, the decisions, the forms and the files for Camunda;</li>
           <li><code>set_report_commentary</code>: the process analysis;</li>
