@@ -48,7 +48,7 @@ export function setupTouchNavigation(modeler) {
   }
 
   container.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch' || inMinimap(e.target)) return
+    if (e.pointerType !== 'touch' || inMinimap(e.target) || inScrollingPalette(e.target)) return
     touches.set(e.pointerId, local(e))
     start()
   }, true)
@@ -86,6 +86,8 @@ export function setupTouchNavigation(modeler) {
 }
 
 const inMinimap = (el) => !!el?.closest?.('.djs-minimap')
+// Palette limitée en hauteur (src/palette-fit.js) : le doigt la fait défiler, pas le canevas.
+const inScrollingPalette = (el) => !!el?.closest?.('.djs-palette.bpmn-pilot-palette-scroll')
 
 // La minicarte écoute mousedown, puis mousemove et mouseup sur le document. Un doigt
 // n'envoie ces événements qu'après un appui bref, jamais pendant un glissé : on les

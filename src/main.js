@@ -57,6 +57,7 @@ import { setupPresentation } from './presentation.js'
 import { setupSimulationSpeed } from './simulation-speed.js'
 import { setupSimulationAutopilot } from './simulation-autopilot.js'
 import PaletteProfilesModule from './palette-profiles.js'
+import { PaletteFitModule } from './palette-fit.js'
 import { setupMining } from './mining/mining-ui.js'
 import { setupHeatmap } from './heatmap.js'
 import { setupExpertMode, setExpert, isExpert, EXPERT_EVENT } from './expert-mode.js'
@@ -189,6 +190,7 @@ const modeler = new BpmnModeler({
     TokenSimulationModule,
     CreateAppendAnythingModule,
     PaletteProfilesModule,
+    PaletteFitModule,
     BpmnColorPickerModule,
     CustomColorModule,
     LabelStyleModule,
