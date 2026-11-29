@@ -4,10 +4,10 @@
 // Un premier jet à relire : le parallélisme n'est pas reconnu par ce calcul, le Co-pilote IA
 // sait le faire à partir du même graphe.
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+import { escapeHtml as esc } from '../html-escape.js'
 
 // traces : [[activité, …], …] (une par cas).
-export function directlyFollows(traces) {
+function directlyFollows(traces) {
   const activities = new Map()
   const edges = new Map()
   const starts = new Map()

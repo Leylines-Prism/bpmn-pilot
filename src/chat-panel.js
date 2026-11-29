@@ -220,9 +220,9 @@ export const COPILOT_ASK_EVENT = 'bpmn-pilot-copilot-ask'
 //   REVEAL_EVENT : le diagramme doit rester visible (taille du canevas changée, réponse finie) ;
 //   SELECT_EVENT { detail: { id } } : montrer un élément cité dans le rapport de contrôle ;
 //   OPEN_DECISION_EVENT { detail: { decisionId } } : ouvrir la table de décision écrite par l'IA.
-export const REVEAL_EVENT = 'bpmn-pilot-copilot-reveal'
-export const SELECT_EVENT = 'bpmn-pilot-copilot-select'
-export const OPEN_DECISION_EVENT = 'bpmn-pilot-open-decision'
+const REVEAL_EVENT = 'bpmn-pilot-copilot-reveal'
+const SELECT_EVENT = 'bpmn-pilot-copilot-select'
+const OPEN_DECISION_EVENT = 'bpmn-pilot-open-decision'
 
 export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   const style = document.createElement('style')

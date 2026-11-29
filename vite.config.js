@@ -194,7 +194,7 @@ const MANIFEST = {
     { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
 }
-const NOT_PRECACHED = /\.(gif|map)$|^sw\.js$|^social-preview\.png$/
+const NOT_PRECACHED = /\.(gif|mp4|map)$|^sw\.js$|^social-preview\.png$/
 
 function listFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

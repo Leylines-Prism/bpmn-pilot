@@ -21,6 +21,7 @@ import { analyzeLog, aggregateOnly } from './analyze.js'
 import { filterGraph, graphToBpmn } from './discover.js'
 import { readSaved, savedUpdates, miningFingerprint } from './saved.js'
 import { formatDuration, formatDate, formatShare as pct, deviationText as describe } from './texts.js'
+import { escapeHtml as esc } from '../html-escape.js'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const MAX_BYTES = 200 * 1024 * 1024
@@ -28,7 +29,6 @@ const PREVIEW_ROWS = 5
 const OUTSIDE = ''
 const EXAMPLE = () => T('order-example', 'exemple-commandes')
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 // Lecture d'un fichier : CSV, XES ou XES compressé (.xes.gz).
 async function readFile(file) {
@@ -43,7 +43,7 @@ async function readFile(file) {
 const looksXes = (name, text) => /\.xes(\.gz)?$/i.test(name) || /^\s*(<\?xml[^>]*>\s*)?<log[\s>]/i.test(text.slice(0, 500))
 
 // Journal tiré d'un texte. columns (CSV) : index, ou noms d'en-têtes, ou rien pour deviner.
-export function logFromText(text, { name = '', format = '', columns = null } = {}) {
+function logFromText(text, { name = '', format = '', columns = null } = {}) {
   if (format === 'xes' || (!format && looksXes(name, text))) {
     const { records, skipped } = parseXes(text, new DOMParser())
     return { log: fromRecords(records, { name, skipped }), table: null, columns: null, format: 'xes' }
@@ -747,7 +747,7 @@ export function setupMining(modeler, { menuButton, isSimulating = () => false } 
 }
 
 // Demande au Co-pilote : le graphe des successions filtré, en totaux seulement.
-export function copilotRequest(g, log) {
+function copilotRequest(g, log) {
   const lines = [
     T(`Draw this process in the editor, in BPMN, from the directly-follows graph of an event log (${num(log.cases.length)} cases, ${formatDate(log.from)} to ${formatDate(log.to)}). Figures are numbers of passes.`,
       `Dessine ce processus dans l'éditeur, en BPMN, à partir du graphe des successions d'un journal d'événements (${num(log.cases.length)} dossiers, du ${formatDate(log.from)} au ${formatDate(log.to)}). Les chiffres sont des nombres de passages.`),

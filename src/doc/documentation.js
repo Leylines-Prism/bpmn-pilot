@@ -12,10 +12,6 @@ export function docText(bo) {
   return findDoc(bo)?.text || ''
 }
 
-export function hasDoc(bo) {
-  return !!docText(bo).trim()
-}
-
 export function setDocText({ element, bo, text, bpmnFactory, commandStack }) {
   const value = String(text ?? '')
   const docs = bo.get('documentation')

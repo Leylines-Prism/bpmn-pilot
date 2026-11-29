@@ -8,6 +8,7 @@ import { forgetKeys, providerLabel, saveSettings, userModels } from './ai-settin
 import { T } from './i18n/lang.js'
 import { trackOnce } from './analytics.js'
 import { addDialogClose } from './dialog-close.js'
+import { escapeHtml as esc } from './html-escape.js'
 
 const HINTS = {
   online: {
@@ -41,7 +42,6 @@ const PRIVACY = {
     T('Your API keys and settings stay in your browser. With each message, the key goes to your server, which passes it on to the provider without storing it. The provider receives your messages and your diagram, and bills you at its own rates.', "Vos clés API et vos réglages restent dans votre navigateur. À chaque message, la clé part vers votre serveur, qui la transmet au fournisseur sans l'enregistrer. Le fournisseur reçoit vos messages et votre diagramme, et vous facture selon son tarif."),
 }
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 // mode : « online » ou « server ». serverModels : modèles réglés sur le serveur.
 // test(connection) : renvoie la liste des modèles, ou lève une erreur au message lisible.

@@ -13,8 +13,8 @@
 
 import { CRITIQUE_POINTS, CRITIQUE_SEVERITIES, REVIEW_POINTS } from './prompts.js'
 
-export const CRITIQUE_MIN_CHARS = 280 // en dessous, sans pièce jointe : une consigne, pas une description
-export const MAX_CORRECTIONS = 2
+const CRITIQUE_MIN_CHARS = 280 // en dessous, sans pièce jointe : une consigne, pas une description
+const MAX_CORRECTIONS = 2
 const MAX_ISSUES = 6
 const SEVERITIES = ['blocking', 'major', 'minor']
 export const WRITE_TOOLS = ['add_shapes', 'connect_shapes', 'update_elements', 'style_elements', 'remove_elements', 'set_diagram_xml', 'import_mermaid', 'layout_diagram', 'move_elements', 'duplicate_elements', 'undo', 'redo']
@@ -38,8 +38,8 @@ If the request is clear enough to model, or is not about a process, answer {"iss
 
 // Relecture après le dessin. Les mots de l'utilisateur seuls, sans la conversation ni le
 // raisonnement du modèle qui a dessiné : un résumé porterait la même erreur que le dessin.
-export const REVIEW_KINDS = ['missing', 'invented', 'decision', 'lane']
-export const REVIEW_SYSTEM = `You check a BPMN diagram against the request it was drawn from. You did not draw it.
+const REVIEW_KINDS = ['missing', 'invented', 'decision', 'lane']
+const REVIEW_SYSTEM = `You check a BPMN diagram against the request it was drawn from. You did not draw it.
 You receive the request, word for word, and the outline of the diagram (shapes with their type, name and lane, then the flows).
 List only real differences between what the request says and what is drawn:
 ${REVIEW_POINTS}
@@ -127,7 +127,7 @@ export function parseCritique(reply) {
 
 // Ajouté au message de l'utilisateur : le modèle dessine quand même, avec les hypothèses de la
 // critique. Le panneau montre déjà chaque point et son hypothèse : la réponse ne les répète pas.
-export function critiqueNote(issues) {
+function critiqueNote(issues) {
   const lines = issues.map((i) => `- [${i.severity}] ${i.quote ? `"${i.quote}": ` : ''}${i.question}${i.assumption ? ` Assumption: ${i.assumption}` : ''}`)
   return `[A review of this request, shown to the user above your reply with the assumption of each point, found these open points:
 ${lines.join('\n')}
@@ -174,9 +174,9 @@ const CHECK_NAMES = {
 }
 
 // Problèmes d'un rapport de validate_diagram : ceux des contrôles échoués.
-export const reportProblems = (report) => (report?.checks || []).filter((c) => !c.ok).reduce((n, c) => n + (c.problems?.length || 0) + (c.more || 0), 0)
+const reportProblems = (report) => (report?.checks || []).filter((c) => !c.ok).reduce((n, c) => n + (c.problems?.length || 0) + (c.more || 0), 0)
 
-export function correctionMessage(report) {
+function correctionMessage(report) {
   const lines = []
   for (const c of report.checks.filter((c) => !c.ok)) {
     for (const p of c.problems || []) lines.push(`- ${CHECK_NAMES[c.check] || c.check}: ${p.id ? `${p.id}: ` : ''}${p.message}`)
@@ -188,7 +188,7 @@ Fix them with the tools, without changing what the process does. Read the diagra
 Then reply in one short sentence saying what you fixed.]`
 }
 
-export const REVERTED_NOTE =
+const REVERTED_NOTE =
   '[Note from the editor: your last automatic correction did not reduce the problems, so it was undone. Read the diagram with get_shapes before changing it.]'
 
 // Suivi d'un tour : ce qui a été écrit, les tours de correction, et le rapport final.

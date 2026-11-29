@@ -16,6 +16,7 @@ import { T } from './i18n/lang.js'
 import { SUPPORT_URL, CUP_ICON, trackSupportClicks } from './support.js'
 import { track } from './analytics.js'
 import { addDialogClose } from './dialog-close.js'
+import { escapeHtml as esc } from './html-escape.js'
 
 const DEFAULT_FEEDBACK_URL = 'https://github.com/Leylines-Prism/bpmn-pilot/issues'
 /* global __FEEDBACK_EMAIL__, __CONTACT_LINK__ */
@@ -39,10 +40,9 @@ const ICONS = {
 const BUBBLE = svg('<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>', false)
 const CHEVRON = svg('<path d="m9 6 6 6-6 6"/>', false)
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 // Seules les adresses https: sont acceptées ; « www.… » reçoit https://.
-export function cleanUrl(value) {
+function cleanUrl(value) {
   let url = String(value || '').trim()
   if (!url || url.toLowerCase() === 'none') return null
   if (/^www\./i.test(url)) url = `https://${url}`
@@ -56,7 +56,7 @@ export function cleanUrl(value) {
 
 // Donnée chiffrée au build : du JSON en base64, avec le défi et le texte chiffré.
 // On vérifie sa forme sans la déchiffrer, pour savoir s'il faut proposer le choix.
-export function isSealed(sealed) {
+function isSealed(sealed) {
   if (!sealed) return false
   try {
     const data = JSON.parse(atob(sealed))

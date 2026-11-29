@@ -6,7 +6,7 @@
 import { T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
 
-export const LOCAL_MCP_KEY = 'bpmn-editor-local-mcp'
+const LOCAL_MCP_KEY = 'bpmn-editor-local-mcp'
 const AGENT_KEY = 'bpmn-editor-mcp-agent'
 const MCPB_URL = 'https://github.com/Leylines-Prism/bpmn-pilot/releases/latest/download/bpmn-pilot.mcpb'
 const NPX = ['-y', 'bpmn-pilot-mcp']

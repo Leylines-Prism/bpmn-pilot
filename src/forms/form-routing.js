@@ -20,7 +20,7 @@ const YES = /^(oui|yes|vrai|true|ok)$/i
 const NO = /^(non|no|faux|false)$/i
 
 // Expression FEEL (sans le « = » de tête) de la condition d'un flux, ou null.
-export function flowExpression(gateway, flow) {
+function flowExpression(gateway, flow) {
   const body = (flow.conditionExpression?.body || '').trim()
   if (/^\s*=/.test(body)) return body.replace(/^\s*=/, '')
   if (/[$#]\{/.test(body)) return null // JUEL (Camunda 7) : pas lu ici

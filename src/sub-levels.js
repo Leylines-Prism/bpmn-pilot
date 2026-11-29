@@ -30,8 +30,8 @@ export { firstProcessId, linkOf, resolveLink, subLevelXml }
 
 const html = htm.bind(h)
 const TYPE = 'level-badge'
-export const LEVEL_GROUP = 'bpmn-pilot-sub-level'
-export const LEVELS_CHANGED = 'bpmn-pilot.levels.changed'
+const LEVEL_GROUP = 'bpmn-pilot-sub-level'
+const LEVELS_CHANGED = 'bpmn-pilot.levels.changed'
 const TRAIL_KEY = 'bpmn-editor-level-trail'
 const DOWN_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 5.5v5M3.8 8.6 6 10.8l2.2-2.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 

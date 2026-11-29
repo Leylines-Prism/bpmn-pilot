@@ -26,7 +26,7 @@ export function readDecisionXml(definitions) {
 
 // Conteneur qui reçoit le modèle : celui qui le porte déjà, sinon le processus ou la collaboration
 // affichés, sinon le premier processus.
-export function decisionHolder(definitions, shown) {
+function decisionHolder(definitions, shown) {
   const all = holders(definitions)
   return all.find((h) => modelOf(h)) || (all.includes(shown) ? shown : all[0]) || null
 }

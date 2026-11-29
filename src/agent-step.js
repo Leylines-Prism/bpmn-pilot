@@ -25,7 +25,7 @@ const OVERLAY = 'agent-step'
 const SHIFT = 160
 
 // Éléments qu'on peut faire devenir une étape d'agent IA.
-export function canBeAgentStep(element) {
+function canBeAgentStep(element) {
   const bo = element && getBusinessObject(element)
   if (!bo || element.type === 'label') return false
   if (is(bo, 'bpmn:AdHocSubProcess')) return true

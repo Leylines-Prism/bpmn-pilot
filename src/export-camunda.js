@@ -27,7 +27,7 @@
 // et les minuteries restent à régler dans Camunda Modeler, qui les signale.
 
 import { timerOf } from './timer-definition.js'
-export const CAMUNDA_TARGETS = {
+const CAMUNDA_TARGETS = {
   8: { platform: 'Camunda Cloud', version: '8.10.0' },
   7: { platform: 'Camunda Platform', version: '7.24.0' },
 }

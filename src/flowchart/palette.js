@@ -42,7 +42,7 @@ export function shapeIcon(shape, size = 22) {
 }
 
 // Élément prêt à poser : type BPMN, taille de la forme, attribut bpmnpilot:shape.
-export function createFlowchartShape(elementFactory, shape, type = SHAPES[shape].type) {
+function createFlowchartShape(elementFactory, shape, type = SHAPES[shape].type) {
   const { width, height } = SHAPES[shape]
   const element = elementFactory.createShape({ type, width, height })
   getBusinessObject(element).set('bpmnpilot:shape', shape)

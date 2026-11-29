@@ -14,10 +14,7 @@
 //
 // Ce module ne dépend de rien : il tourne dans la page et dans les tests.
 
-export const POINT_KINDS = ['bottleneck', 'rare_path', 'risk', 'improvement']
-export const MAX_POINTS = 12
-export const MAX_SUMMARY = 2000
-export const MAX_POINT_TEXT = 600
+const POINT_KINDS = ['bottleneck', 'rare_path', 'risk', 'improvement']
 export const AI_SOURCE = 'copilot'
 
 const isA = (bo, type) => !!bo?.$instanceOf?.(type)

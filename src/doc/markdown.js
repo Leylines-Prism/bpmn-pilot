@@ -1,3 +1,4 @@
+import { escapeHtml } from '../html-escape.js'
 // Markdown du champ Documentation : un sous-ensemble lu sans bibliothèque, pour l'aperçu
 // de la fenêtre de documentation, les fiches du mode Présentation, le rapport de processus
 // et les fiches de procédure.
@@ -125,10 +126,8 @@ const unescape = (s) => s.replace(/\\([\\`*_[\]()#+\-.!>])/g, '$1')
 
 // ── HTML ────────────────────────────────────────────────────────────────────
 
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c])
 
-export function inlineToHtml(text) {
+function inlineToHtml(text) {
   return parseInline(text).map((p) => {
     let html = escapeHtml(p.text)
     if (p.code) return `<code>${html}</code>`
@@ -174,7 +173,7 @@ function listToHtml(list) {
 
 // ── Texte brut ──────────────────────────────────────────────────────────────
 
-export const inlineToPlain = (text) => parseInline(text).map((p) => (p.href && p.href !== p.text ? `${p.text} (${p.href})` : p.text)).join('')
+const inlineToPlain = (text) => parseInline(text).map((p) => (p.href && p.href !== p.text ? `${p.text} (${p.href})` : p.text)).join('')
 const inlineToShort = (text) => parseInline(text).map((p) => p.text).join('')
 
 // Sur une ligne, pour une cellule de tableau ou une infobulle : « Objectif : … · Acteurs :

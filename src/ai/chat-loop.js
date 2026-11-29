@@ -62,7 +62,7 @@ export function lightenHistory(messages, toolImages = new Set()) {
 export const MAX_STEPS = 30 // appels successifs au modèle pour un seul message
 const MAX_JSON_RETRIES = 2
 
-export const CHAT_SYSTEM = `${INSTRUCTIONS}
+const CHAT_SYSTEM = `${INSTRUCTIONS}
 
 You are the AI co-pilot built into this BPMN editor. The user sees the canvas next to the chat:
 each tool you call changes their diagram before their eyes.

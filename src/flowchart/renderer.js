@@ -194,5 +194,3 @@ export const FlowchartRenderModule = {
   flowchartRenderer: ['type', FlowchartRenderer],
   flowchartEditing: ['type', FlowchartEditing],
 }
-
-export const HIDDEN_LABEL_CLASS = HIDDEN

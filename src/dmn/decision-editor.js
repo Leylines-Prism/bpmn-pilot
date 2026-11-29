@@ -496,5 +496,3 @@ export async function close() {
   if (changed && mode === 'diagram' && onSave) await onSave(xml)
   onClose?.()
 }
-
-export const isDecisionEditorOpen = () => !!current

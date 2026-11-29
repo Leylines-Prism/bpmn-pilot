@@ -8,7 +8,7 @@ import { addDialogClose } from './dialog-close.js'
 const KEY = 'bpmn-editor-pack-options'
 
 // Documents proposés pour chaque niveau. Le .bpmn est toujours là.
-export const PACK_OPTIONS = [
+const PACK_OPTIONS = [
   { id: 'models', on: true, en: 'Decisions (.dmn) and task forms (.form)', fr: 'Décisions (.dmn) et formulaires (.form)' },
   { id: 'svg', on: true, en: 'Image of the diagram (SVG)', fr: 'Image du diagramme (SVG)' },
   { id: 'pdf', on: false, en: 'Diagram as PDF', fr: 'Diagramme en PDF' },

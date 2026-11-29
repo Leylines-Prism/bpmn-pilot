@@ -510,7 +510,7 @@
       <section id="presenter">
         <h2>Présenter<span class="ico" data-icon="present" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="present" aria-hidden="true"></span>Présentation</span>, en haut à droite du canevas à côté de la minicarte, affiche le schéma seul, en plein écran et en lecture seule. Glisser pour se déplacer, <kbd>Ctrl</kbd>+molette ou <kbd>+</kbd> et <kbd>−</kbd> pour zoomer, <kbd>0</kbd> pour ajuster à l'écran. Un clic sur un élément montre sa <a href="#documenter">fiche</a>, <kbd>D</kbd> coupe les fiches. En mode Expert, la simulation de jetons s'y lance aussi. <kbd>Échap</kbd> revient à l'éditeur.</p>
-        <figure class="fig-anim"><p class="fig-title">Le mode Présentation</p><img src="/docs/presentation.fr.gif" width="1280" height="720" alt="Le processus d'achat en mode Présentation : zoom, déplacement, ajustement, puis un jeton qui circule à 2×" loading="lazy" /><figcaption>Zoom, déplacement, ajustement à la fenêtre, puis une simulation à 2×.</figcaption></figure>
+        <figure class="fig-anim"><p class="fig-title">Le mode Présentation</p><video src="/docs/presentation.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Le processus d'achat en mode Présentation : zoom, déplacement, ajustement, puis un jeton qui circule à 2×"></video><figcaption>Zoom, déplacement, ajustement à la fenêtre, puis une simulation à 2×.</figcaption></figure>
         <p><span class="uib"><span class="ico" data-icon="pointer" aria-hidden="true"></span>Pointeur</span> cumule quatre effets, chacun sur sa touche :</p>
         <div class="table-wrap">
           <table>
@@ -525,7 +525,7 @@
         </div>
         <p>Les choix sont retenus dans ce navigateur. Sur écran tactile, le laser et l'onde suivent le doigt.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Laser, onde et surbrillance</p><img src="/docs/presentation-pointer.fr.gif" width="1280" height="720" alt="Le processus d'achat en présentation : le pointeur laser suit le flux, une onde à chaque clic, puis la surbrillance allume tour à tour une tâche, une passerelle et leurs flux. Le menu Pointeur s'ouvre, puis le curseur et la barre s'effacent à l'arrêt." loading="lazy" /><figcaption>Le laser et l'onde au clic, la touche 2 pour la surbrillance, puis la barre qui s'efface à l'arrêt.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Laser, onde et surbrillance</p><video src="/docs/presentation-pointer.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Le processus d'achat en présentation : le pointeur laser suit le flux, une onde à chaque clic, puis la surbrillance allume tour à tour une tâche, une passerelle et leurs flux. Le menu Pointeur s'ouvre, puis le curseur et la barre s'effacent à l'arrêt."></video><figcaption>Le laser et l'onde au clic, la touche 2 pour la surbrillance, puis la barre qui s'efface à l'arrêt.</figcaption></figure>
           <figure><p class="fig-title">Le menu Pointeur</p><img src="/src/help/img/fr-presentation-pointeur.webp" width="800" height="440" alt="Le menu Pointeur ouvert en présentation, quatre interrupteurs actifs. La tâche Valider en comité et ses flux en rouge orangé, le reste pâli, avec la traînée du pointeur laser." loading="lazy" /><figcaption>Le menu Pointeur, avec le laser et la surbrillance sur une tâche.</figcaption></figure>
         </div>
       </section>
@@ -618,7 +618,7 @@
       <section id="assistant">
         <h2>Co-pilote IA<span class="ico" data-icon="assistant" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilote IA</span> ouvre une discussion. Décrivez le processus, le co-pilote le dessine dans l'éditeur. Il modifie aussi le schéma ouvert, le colore, le range et le vérifie. Tout se retouche ensuite à la main.</p>
-        <figure class="fig-anim"><p class="fig-title">Le co-pilote dessine un processus</p><img src="/docs/demo.fr.gif" width="1200" height="675" alt="Le co-pilote IA dessine un processus de commande en ligne avec deux bassins et quatre couloirs" loading="lazy" /><figcaption>Une demande en langage courant, et le schéma se construit dans l'éditeur.</figcaption></figure>
+        <figure class="fig-anim"><p class="fig-title">Le co-pilote dessine un processus</p><video src="/docs/demo.fr.mp4" width="1200" height="675" loop muted playsinline preload="metadata" aria-label="Le co-pilote IA dessine un processus de commande en ligne avec deux bassins et quatre couloirs"></video><figcaption>Une demande en langage courant, et le schéma se construit dans l'éditeur.</figcaption></figure>
 
         <!-- online -->
         <p>Il travaille avec votre clé API, saisie dans <span class="uib">Options</span>, ou avec votre propre agent IA par MCP (voir ci-dessous).</p>
@@ -903,7 +903,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <h2>Simulation et carte de chaleur<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> place un bouton de lecture sur chaque événement de début. Un clic lance un jeton le long des flux ; aux passerelles exclusives, vous choisissez le chemin, ou le <a href="#pilote-auto">pilote automatique</a>. La glissière en bas du canevas règle la vitesse, le journal liste les étapes. Le canevas est verrouillé, et les commandes du co-pilote du menu Expert grisées, jusqu'à <span class="uib">Arrêter la simulation</span>.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Ralenti puis accéléré</p><img src="/docs/token-simulation.fr.gif" width="1280" height="720" alt="Un jeton parcourt le processus d'achat, à 0,5× puis à 3×" loading="lazy" /><figcaption>Un jeton ralenti puis accéléré avec la glissière de vitesse.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Ralenti puis accéléré</p><video src="/docs/token-simulation.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Un jeton parcourt le processus d'achat, à 0,5× puis à 3×"></video><figcaption>Un jeton ralenti puis accéléré avec la glissière de vitesse.</figcaption></figure>
           <figure><p class="fig-title">Un jeton en route</p><img src="/src/help/img/fr-simulation.webp" width="1060" height="440" alt="Simulation en cours : un jeton est sur la première tâche, et le bouton de la passerelle choisit le chemin." loading="lazy" /><figcaption>Une simulation en cours : le jeton avance de tâche en tâche.</figcaption></figure>
         </div>
         <h3 id="probabilites">Probabilités des branches</h3>
@@ -926,7 +926,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         </ol>
         <p>Après une tâche de règle métier liée à une <a href="#decisions-dmn">table de décision</a>, une passerelle sans probabilité répartit les jetons selon les règles de la table. La carte compte des passages, pas des durées ni des coûts. Le rapport en PDF la reprend tant que le diagramme ne change pas.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Calcul de la carte</p><img src="/docs/heatmap.fr.gif" width="1280" height="720" alt="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 jetons" loading="lazy" /><figcaption>Une probabilité posée sur une branche, puis 200 jetons calculés en une fois.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Calcul de la carte</p><video src="/docs/heatmap.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 jetons"></video><figcaption>Une probabilité posée sur une branche, puis 200 jetons calculés en une fois.</figcaption></figure>
           <figure><p class="fig-title">Lecture de la carte</p><img src="/src/help/img/fr-carte-chaleur.webp" width="1424" height="635" alt="Carte de chaleur après 100 jetons sur l'achat interne : la vérification du budget en rouge, passée plus d'une fois par instance, les branches moins empruntées en jaune, avec la pastille de chaque activité et la légende." loading="lazy" /><figcaption>La carte après 100 jetons : la vérification du budget, en rouge, est l'activité la plus sollicitée.</figcaption></figure>
         </div>
         <figure><img src="/src/help/img/fr-instances-bloquees.webp" width="1424" height="635" alt="Carte de chaleur après 100 jetons sur un processus où une divergence exclusive mène à une convergence parallèle : pastille rouge 100 bloquées sur la convergence, et Expédier en gris pointillé, jamais atteint." loading="lazy" /><figcaption>Une convergence parallèle derrière une divergence exclusive : aucune instance ne finit.</figcaption></figure>
@@ -946,7 +946,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <p>Il signale ce qui manque : passerelles sans question, flux sans réponse, activités sans documentation. Il s'enrichit de ce que vous renseignez, comme la <a href="#fiche-identite">fiche d'identité</a>, le RACI, le potentiel d'IA et les risques. Le document Word se reprend aux couleurs de votre organisation.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Analyse du Co-pilote</span> lui demande une lecture du processus : il lance 100 jetons, lit le rapport et enregistre une synthèse (goulots, chemins rares, risques, pistes), reliée aux éléments. L'analyse est gardée dans le fichier .bpmn, et le rapport la présente signée du modèle et datée, à valider. Il prévient si le diagramme a changé depuis.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Export du rapport</p><img src="/docs/process-report.fr.gif" width="1280" height="720" alt="Le rapport de processus en PDF depuis le menu Expert, puis ses quatre pages" loading="lazy" /><figcaption>Depuis le menu Expert, puis les quatre pages du PDF.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Export du rapport</p><video src="/docs/process-report.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Le rapport de processus en PDF depuis le menu Expert, puis ses quatre pages"></video><figcaption>Depuis le menu Expert, puis les quatre pages du PDF.</figcaption></figure>
           <figure><p class="fig-title">Première page</p><img src="/src/help/img/fr-rapport-processus.webp" width="1060" height="750" alt="Première page du rapport de processus : chiffres clés, diagramme aux éléments entourés de couleur, et tableau des constats en orange et jaune." loading="lazy" /><figcaption>Première page du rapport : chiffres clés, diagramme annoté et constats.</figcaption></figure>
         </div>
       </section>
@@ -1328,6 +1328,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
   <script type="module" src="/src/help/theme-button.js"></script>
   <script type="module" src="/src/help/sections.js"></script>
   <script type="module" src="/src/help/toc-spy.js"></script>
+  <script type="module" src="/src/help/anim-video.js"></script>
   <script type="module" src="/src/help/support-link.js"></script>
   <script type="module" src="/src/help/channel-link.js"></script>
   <script type="module" src="/src/help/copy-prompts.js"></script>

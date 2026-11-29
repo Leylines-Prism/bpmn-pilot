@@ -87,6 +87,8 @@ self.addEventListener('fetch', (event) => {
   if (target.origin !== self.location.origin || !target.pathname.startsWith(BASE)) return
   if (target.pathname === `${BASE}sw.js`) return
   if (request.mode === 'navigate') event.respondWith(page(request))
+  // Les vidéos passent par le réseau : le navigateur les demande par tranches (Range), ce qu'une copie du cache ne sait pas servir.
+  else if (target.pathname.endsWith('.mp4')) return
   else if (target.pathname.endsWith('.gif')) event.respondWith(media(request))
   else event.respondWith(asset(request))
 })

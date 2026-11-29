@@ -16,7 +16,7 @@
 // demande dans la page (npm run lint:pack produit src/packed-camunda8-lint.js et
 // src/packed-camunda7-lint.js).
 
-export const CAMUNDA_VERSIONS = { 8: '8.10', 7: '7.24' }
+const CAMUNDA_VERSIONS = { 8: '8.10', 7: '7.24' }
 
 // Types d'erreur de camunda-compat (rules/utils/error-types.js) qui demandent un réglage absent.
 const REQUIRED = /Required$/

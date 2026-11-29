@@ -9,8 +9,8 @@
 
 import { emailToText } from './email-text.js'
 
-export const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'bpmn', 'html', 'htm', 'yaml', 'yml', 'log', 'eml']
-export const OFFICE_EXTENSIONS = ['docx', 'odt', 'pptx', 'odp', 'xlsx', 'ods']
+const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'bpmn', 'html', 'htm', 'yaml', 'yml', 'log', 'eml']
+const OFFICE_EXTENSIONS = ['docx', 'odt', 'pptx', 'odp', 'xlsx', 'ods']
 const TEXT_TYPES = ['application/json', 'application/xml', 'application/yaml', 'message/rfc822']
 
 // Pour l'attribut accept des champs fichier.

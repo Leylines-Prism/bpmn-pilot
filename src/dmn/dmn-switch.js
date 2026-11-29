@@ -10,7 +10,7 @@
 import { isExpert, EXPERT_EVENT } from '../expert-mode.js'
 import { isModuleOn, setModule, MODULES_EVENT } from '../expert-modules.js'
 
-export const DMN_EVENT = 'bpmn-pilot-dmn'
+const DMN_EVENT = 'bpmn-pilot-dmn'
 
 const applyClass = () => document.documentElement.classList.toggle('dmn', isModuleOn('dmn'))
 applyClass()

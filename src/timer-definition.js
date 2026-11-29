@@ -3,7 +3,7 @@
 const DURATION = /^P(?!$)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+(\.\d+)?S)?)?$/
 const CYCLE = /^R\d*\/.+/
 
-export const TIMER_KINDS = { timeDuration: 'duration', timeCycle: 'cycle', timeDate: 'date' }
+const TIMER_KINDS = { timeDuration: 'duration', timeCycle: 'cycle', timeDate: 'date' }
 
 // Type de réglage d'une valeur, ou null si elle n'est pas de l'ISO 8601 accepté.
 export function timerKind(value) {

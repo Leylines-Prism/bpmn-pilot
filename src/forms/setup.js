@@ -12,7 +12,7 @@ import { openFormEditor } from './form-editor.js'
 import { setupFormSimulation } from './form-simulation.js'
 import { formOf } from './form-store.js'
 
-export const isFormsShown = () => isModuleOn('forms') && isExpert()
+const isFormsShown = () => isModuleOn('forms') && isExpert()
 
 export function setupForms({ modeler, download, baseName, setStatus, askCopilot }) {
   const service = formServiceOf(modeler)

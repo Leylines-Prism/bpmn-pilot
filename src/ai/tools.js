@@ -74,7 +74,7 @@ Modeling rules (validate_diagram checks most of them):
 - Keep default sizes. Use color only to convey meaning, and say what it means.`
 
 // Polices proposées par l'éditeur (src/label-style.js, FONTS), recopiées ici : ce module n'importe rien.
-export const FONT_NAMES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Palatino Linotype', 'Comic Sans MS']
+const FONT_NAMES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Palatino Linotype', 'Comic Sans MS']
 
 // Formats de l'outil export_diagram : ceux du diagramme (src/export-files.js, EXPORT_FORMATS) puis
 // ses documents (DOCUMENT_FORMATS), recopiés ici. Un test vérifie qu'ils restent les mêmes.

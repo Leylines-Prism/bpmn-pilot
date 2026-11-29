@@ -57,7 +57,7 @@ function startsOf(container) {
 }
 
 // Processus à simuler : celui du diagramme, ou ceux des bassins qui ont un événement de début.
-export function simulatedProcesses(definitions) {
+function simulatedProcesses(definitions) {
   const processes = []
   for (const root of definitions.rootElements || []) {
     if (isA(root, 'bpmn:Process') && startsOf(root).length) processes.push(root)
