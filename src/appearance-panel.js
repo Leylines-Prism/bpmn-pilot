@@ -11,8 +11,8 @@
 // écrits avec htm, branché sur le Preact du panneau.
 
 import htm from 'htm'
-import { h } from '@bpmn-io/properties-panel/preact'
-import { useEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks'
+import { h, render, createContext } from '@bpmn-io/properties-panel/preact'
+import { useContext, useEffect, useRef, useState } from '@bpmn-io/properties-panel/preact/hooks'
 import { useService } from 'bpmn-js-properties-panel'
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { isConnection } from 'diagram-js/lib/util/ModelUtil'
@@ -34,6 +34,23 @@ const SHAPE_PART = 'shape'
 const TEXT_PART = 'text'
 
 const targetOf = (element) => (element.type === 'label' ? element.labelTarget : element)
+
+// Sélection multiple : le panneau de bpmn-js n'affiche qu'un texte d'attente. Le groupe Style
+// y est rendu à part (setupMultiStyle plus bas), hors du contexte du panneau : les services
+// passent alors par ce contexte-ci. Les deux hooks sont appelés à chaque rendu, dans le même ordre.
+const MultiServices = createContext(null)
+function useSvc(name) {
+  const injector = useContext(MultiServices)
+  const fromPanel = useService(name)
+  return injector ? injector.get(name, false) : fromPanel
+}
+// Éléments visés par une partie du groupe : la sélection multiple, ou l'élément du panneau.
+const targetsOf = (element, elements) => (elements ? [...new Set(elements.map(targetOf))].filter(hasAppearance) : [targetOf(element)])
+// Valeur commune à toutes les cibles, sinon '' (valeurs mêlées : aucune pastille active).
+function common(targets, read) {
+  const values = targets.map(read)
+  return values.every((v) => v === values[0]) ? values[0] : ''
+}
 // Couleur lue dans le diagramme, en majuscules. Elle finit dans le HTML des menus : une
 // valeur qui n'a pas l'allure d'une couleur CSS (guillemets, chevrons…) est ignorée.
 const upper = (c) => {
@@ -351,12 +368,13 @@ function describeStyle(style) {
   return parts.filter(Boolean).join(', ')
 }
 
-function UsedStyles({ element }) {
-  const commandStack = useService('commandStack')
-  const elementRegistry = useService('elementRegistry')
+function UsedStyles({ element, elements }) {
+  const commandStack = useSvc('commandStack')
+  const elementRegistry = useSvc('elementRegistry')
   const styles = usedStyles(elementRegistry)
   if (!styles.length) return null
-  const current = styleKey(styleOf(element))
+  const targets = elements || [element]
+  const current = common(targets, (el) => styleKey(styleOf(el)))
   const label = USED_LABEL()
   return html`<div class="appearance-used">
     <div class="appearance-sublabel">${label}</div>
@@ -364,7 +382,7 @@ function UsedStyles({ element }) {
       ${styles.map(({ key, style }) => html`<button type="button" key=${key}
         class=${'appearance-swatch' + (key === current ? ' is-active' : '')}
         title=${describeStyle(style)} aria-label=${describeStyle(style)} aria-pressed=${key === current ? 'true' : 'false'}
-        onClick=${() => pasteStyle(commandStack, [element], style)}><${StylePreview} style=${style} /></button>`)}
+        onClick=${() => pasteStyle(commandStack, targets, style)}><${StylePreview} style=${style} /></button>`)}
     </div>
   </div>`
 }
@@ -417,9 +435,10 @@ function partTitle(part, label) {
   return partTitles[part]
 }
 
-function CopyPasteEntry({ element, id }) {
-  const commandStack = useService('commandStack')
-  const eventBus = useService('eventBus')
+function CopyPasteEntry({ element, elements, id }) {
+  const commandStack = useSvc('commandStack')
+  const eventBus = useSvc('eventBus')
+  const targets = elements || [element]
   const [, setVersion] = useState(0)
   useEffect(() => {
     const refresh = () => setVersion((v) => v + 1)
@@ -428,16 +447,16 @@ function CopyPasteEntry({ element, id }) {
   }, [eventBus])
   return html`<div class="bio-properties-panel-entry appearance-entry" data-entry-id=${id}>
     <div class="appearance-row">
-      <button type="button" class="appearance-button" id=${id + '-copy'}
+      ${elements ? null : html`<button type="button" class="appearance-button" id=${id + '-copy'}
         title=${T("Remember this element's colors and text formatting", 'Retenir les couleurs et la mise en forme du texte de cet élément')}
-        onClick=${() => copyStyle(eventBus, element)}><${PipettePreview} style=${styleOf(element)} />${T('Copy style', 'Copier le style')}</button>
+        onClick=${() => copyStyle(eventBus, element)}><${PipettePreview} style=${styleOf(element)} />${T('Copy style', 'Copier le style')}</button>`}
       <button type="button" class="appearance-button" id=${id + '-paste'} disabled=${!copied}
-        title=${copied ? T('Apply the copied style to this element', 'Appliquer le style copié à cet élément') : T('Copy a style first', "Copiez d'abord un style")}
-        onClick=${() => pasteStyle(commandStack, [element])}>
+        title=${!copied ? T('Copy a style first', "Copiez d'abord un style") : elements ? T('Apply the copied style to the selected elements', 'Appliquer le style copié aux éléments sélectionnés') : T('Apply the copied style to this element', 'Appliquer le style copié à cet élément')}
+        onClick=${() => pasteStyle(commandStack, targets)}>
         <${RollerPreview} style=${copied} />${T('Paste style', 'Coller le style')}
       </button>
     </div>
-    <${UsedStyles} element=${element} />
+    <${UsedStyles} element=${element} elements=${elements} />
   </div>`
 }
 
@@ -446,28 +465,35 @@ const ROLLER_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="
 
 // ── Couleurs de la forme ────────────────────────────────────────────────────
 
-function ShapeColorEntry({ element, id }) {
-  const modeling = useService('modeling')
-  const commandStack = useService('commandStack')
-  const config = useService('config')
-  const target = targetOf(element)
-  const edge = isConnection(target)
+function ShapeColorEntry({ element, elements, id }) {
+  const modeling = useSvc('modeling')
+  const commandStack = useSvc('commandStack')
+  const config = useSvc('config')
+  const targets = targetsOf(element, elements)
+  const target = targets[0]
+  const edge = targets.every((t) => isConnection(t))
   const defaults = defaultColors(target, config?.bpmnRenderer)
-  const fill = fillOf(target)
-  const stroke = strokeOf(target)
-  const set = (colors) => modeling.setColor([target], colors)
+  const fill = common(targets, fillOf)
+  const stroke = common(targets, strokeOf)
+  const set = (colors) => modeling.setColor(targets, colors)
   const swatches = SHAPE_ROW.map((c, i) => html`<${Swatch} key=${i} title=${c.label} fill=${c.fill} stroke=${c.stroke}
     active=${c.fill ? upper(c.fill) === fill && upper(c.stroke) === stroke : !fill && !stroke}
     onClick=${() => setPale(c)} />`)
   // Un fond vif met le texte en blanc. Revenir à un fond pâle retire ce blanc,
   // illisible sur fond clair. Un flux n'a pas de fond : son libellé reste tel quel.
-  const whiteText = upper(textColorOf(target)) === VIVID_TEXT
+  const whiteText = targets.some((t) => upper(textColorOf(t)) === VIVID_TEXT)
+  const shapes = targets.filter((t) => !isConnection(t))
   const setPale = (c) => commandStack.execute('appearance.setShapeColor', {
-    elements: [target], colors: { fill: c.fill, stroke: c.stroke }, textColor: whiteText && !edge ? null : undefined,
+    elements: targets, colors: { fill: c.fill, stroke: c.stroke }, textColor: whiteText && !edge ? null : undefined,
   })
-  const setVivid = (c) => commandStack.execute('appearance.setShapeColor', {
-    elements: [target], colors: { fill: c.fill, stroke: c.stroke }, textColor: edge ? undefined : VIVID_TEXT,
-  })
+  // Fond vif : texte blanc sur les formes seulement, un flux garde son libellé.
+  const setVivid = (c) => {
+    commandStack.execute('appearance.setShapeColor', {
+      elements: shapes.length ? shapes : targets, colors: { fill: c.fill, stroke: c.stroke }, textColor: edge ? undefined : VIVID_TEXT,
+    })
+    const flows = targets.filter((t) => isConnection(t))
+    if (shapes.length && flows.length) modeling.setColor(flows, { stroke: c.stroke })
+  }
   const vivid = VIVID_ROW.map((c, i) => html`<${Swatch} key=${i} title=${c.label} fill=${c.fill} stroke=${c.stroke}
     active=${c.fill === fill && c.stroke === stroke} onClick=${() => setVivid(c)} />`)
   return html`<div class="bio-properties-panel-entry appearance-entry" data-entry-id=${id}>
@@ -483,16 +509,18 @@ function ShapeColorEntry({ element, id }) {
 
 // ── Texte ───────────────────────────────────────────────────────────────────
 
-function TextStyleEntry({ element, id }) {
-  const commandStack = useService('commandStack')
-  const config = useService('config')
-  const textRenderer = useService('textRenderer')
-  const target = targetOf(element)
+function TextStyleEntry({ element, elements: selection, id }) {
+  const commandStack = useSvc('commandStack')
+  const config = useSvc('config')
+  const textRenderer = useSvc('textRenderer')
+  const elements = targetsOf(element, selection).filter((t) => !selection || hasText(t))
+  const target = elements[0]
   const base = defaultFont(target, textRenderer)
   const baseColor = defaultColors(target, config?.bpmnRenderer).text
-  const elements = [target]
-  const font = fontOf(target) || {}
-  const color = upper(textColorOf(target))
+  // Plusieurs éléments : un réglage n'est montré actif que s'il est le même partout.
+  const fonts = elements.map((t) => fontOf(t) || {})
+  const font = Object.fromEntries(['isBold', 'isItalic', 'isUnderline', 'size', 'name'].map((k) => [k, fonts.every((f) => f[k] === fonts[0][k]) ? fonts[0][k] : undefined]))
+  const color = common(elements, (t) => upper(textColorOf(t)))
   const toggle = (key, letter, title, cls) => html`<button type="button"
     class=${'appearance-toggle ' + cls + (font[key] ? ' is-active' : '')}
     title=${title} aria-label=${title} aria-pressed=${font[key] ? 'true' : 'false'}
@@ -740,8 +768,62 @@ AppearanceContextPad.prototype.getContextPadEntries = function (element) {
   }
 }
 
+// ── Sélection multiple ──────────────────────────────────────────────────────
+// Le panneau de bpmn-js ne montre qu'un texte d'attente pour plusieurs éléments. À la place,
+// le groupe Style s'affiche pour toute la sélection : Coller le style (l'usage de Copier le
+// style), couleurs de la forme, texte et styles du diagramme, posés sur tous les éléments en
+// une seule étape d'annulation par geste. Copier le style n'y figure pas : il faut un modèle.
+
+function MultiStyle({ elements }) {
+  const withText = elements.some(hasText)
+  const n = elements.length
+  return html`<div class="bio-properties-panel bio-theme-parent multi-style">
+    <div class="bio-properties-panel-header">
+      <div class="bio-properties-panel-header-labels">
+        <div class="bio-properties-panel-header-type">${T('Selection', 'Sélection')}</div>
+        <div class="bio-properties-panel-header-label">${T(`${n} elements`, `${n} éléments`)}</div>
+      </div>
+    </div>
+    <div class="bio-properties-panel-scroll-container">
+      <div class="bio-properties-panel-group" data-group-id=${'group-' + APPEARANCE_GROUP}>
+        <div class="bio-properties-panel-group-header open"><div class="bio-properties-panel-group-header-title">Style</div></div>
+        <div class="bio-properties-panel-group-entries open">
+          <${partTitle('style', () => T('Copy and paste', 'Copier et coller'))} id="multi-title-style" />
+          <${CopyPasteEntry} elements=${elements} id="multi-copy-paste" />
+          <${partTitle(SHAPE_PART, () => T('Shape', 'Forme'))} id="multi-title-shape" />
+          <${ShapeColorEntry} elements=${elements} id="multi-shape-color" />
+          ${withText ? html`<${partTitle(TEXT_PART, () => T('Text', 'Texte'))} id="multi-title-text" />
+          <${TextStyleEntry} elements=${elements} id="multi-text" />` : null}
+        </div>
+      </div>
+    </div>
+  </div>`
+}
+
+function MultiStylePanel(eventBus, selection, injector, config) {
+  const parent = typeof config?.parent === 'string' ? document.querySelector(config.parent) : config?.parent
+  if (!parent) return
+  const box = document.createElement('div')
+  box.className = 'multi-style-box'
+  box.hidden = true
+  parent.append(box)
+  let shown = []
+  const update = () => {
+    const targets = pasteTargets(selection.get())
+    shown = selection.get().length > 1 && targets.length ? targets : []
+    parent.classList.toggle('multi-style-on', shown.length > 0)
+    box.hidden = !shown.length
+    render(shown.length ? html`<${MultiServices.Provider} value=${injector}><${MultiStyle} elements=${shown} /></${MultiServices.Provider}>` : null, box)
+  }
+  eventBus.on('selection.changed', update)
+  eventBus.on(['elements.changed', 'appearance.styleCopied'], () => { if (shown.length) update() })
+  eventBus.on('diagram.destroy', () => { render(null, box); box.remove() })
+}
+MultiStylePanel.$inject = ['eventBus', 'selection', 'injector', 'config.propertiesPanel']
+
 export const AppearancePanelModule = {
-  __init__: ['appearancePropertiesProvider', 'appearanceContextPad', registerPasteStyle, registerShapeColor, trackRecentStyles],
+  __init__: ['appearancePropertiesProvider', 'appearanceContextPad', 'appearanceMultiStyle', registerPasteStyle, registerShapeColor, trackRecentStyles],
+  appearanceMultiStyle: ['type', MultiStylePanel],
   appearancePropertiesProvider: ['type', AppearancePropertiesProvider],
   appearanceContextPad: ['type', AppearanceContextPad],
 }

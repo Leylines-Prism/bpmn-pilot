@@ -970,6 +970,9 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #chat-editor .chat-editor-count.too-long { color: var(--magenta); }
 #chat-editor #chat-editor-send { background: var(--accent); color: var(--on-accent); }
 
+/* Sélection multiple : le groupe Style de la sélection remplace le texte d'attente du panneau. */
+#properties-panel.multi-style-on > .bio-properties-panel-container { display: none; }
+#properties-panel .multi-style-box[hidden] { display: none; }
 /* ── Groupes « Forme » et « Texte » du panneau (src/appearance-panel.js) ─ */
 /* Les pastilles gardent leurs vraies couleurs ; le reste suit le thème du panneau. */
 #properties-panel .appearance-entry { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1881,6 +1884,11 @@ body.presenting #canvas .djs-element.hover .djs-outline { display: none !importa
 #presentation-bar .pres-zoom-level { min-width: 58px; justify-content: center; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #presentation-bar .pres-zoom-level[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 #presentation-bar .pres-zoom-slider { top: calc(100% + 8px); right: 0; z-index: 22; --white: var(--surface-raised); --mist: var(--line); --night-800: var(--ink); }
+/* Écran étroit (téléphone) : la barre passe à la ligne plutôt que de sortir de l'écran par la
+   gauche, ce qui cachait Simulation et Pointeur. */
+@media (max-width: 720px) {
+  #presentation-bar { left: var(--space-2); right: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+}
 /* Le canevas reste blanc en présentation : la barre, son menu et la bulle d'aide restent
    claires dans tous les thèmes. */
 #presentation-bar, #presentation-hint {
@@ -1952,6 +1960,8 @@ body.presenting.pres-idle #presentation-bar { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #presentation-hint { transition: none; } }
 @media (max-width: 560px) { #presentation-hint { white-space: normal; width: calc(100vw - 32px); text-align: center; } }
+/* La barre de présentation passe sur deux lignes sur un écran étroit : l'aide descend en bas. */
+@media (max-width: 720px) { #presentation-hint { top: auto; bottom: var(--space-6); } }
 
 /* Pendant la simulation, la commande de vitesse (en bas au centre) prend la place de la
    pastille « Aucun problème » de la vérification, qui la couvrait : le diagramme n'est pas modifiable à ce moment. */

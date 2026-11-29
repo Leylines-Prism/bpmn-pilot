@@ -139,7 +139,7 @@ export function setupXmlExport({ openButton, getXml, download }) {
     <form method="dialog">
       <h2>${T('Export BPMN XML', 'Exporter le XML BPMN')}</h2>
       <p class="hint">${T('The diagram as BPMN 2.0 XML, to copy into another tool or save as an .xml file.', 'Le XML BPMN 2.0 du diagramme, à copier dans un autre outil ou à enregistrer en fichier .xml.')}</p>
-      <textarea id="xml-export-text" spellcheck="false" readonly></textarea>
+      <textarea id="xml-export-text" spellcheck="false" readonly aria-label="${T('BPMN XML of the diagram', 'XML BPMN du diagramme')}"></textarea>
       <p class="status" id="xml-export-status" role="status"></p>
       <div class="actions">
         <button type="button" class="btn" data-icon="save" id="xml-export-download">${T('Download .xml', 'Télécharger .xml')}</button>

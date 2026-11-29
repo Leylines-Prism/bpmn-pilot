@@ -253,6 +253,12 @@ export function createTools(modeler, { exportDiagram, processReport, decisions, 
   return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
 }
 
+// Processus principal d'une racine : le processus lui-même, ou celui du premier pool qui en a un.
+function processOfRoot(bo) {
+  if (bo?.$instanceOf?.('bpmn:Process')) return bo
+  return (bo?.participants || []).find((p) => p.processRef)?.processRef || null
+}
+
 function versionTools(versions) {
   const need = () => {
     if (!versions) throw new Error('Named versions are not available in this editor.')
@@ -869,15 +875,24 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
           const root = canvas.getRootElement()
           if (spec.id === root.id) {
             const fields = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
-            const other = Object.keys(spec).filter((k) => k !== 'id' && k !== 'newId' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
-            if (other.length || (!fields.length && spec.newId === undefined)) throw new Error(`The diagram root ${spec.id} takes only the process identity (${IDENTITY_FIELDS.join(', ')}) and newId`)
+            const other = Object.keys(spec).filter((k) => k !== 'id' && k !== 'name' && k !== 'newId' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
+            if (other.length || (!fields.length && spec.name === undefined && spec.newId === undefined)) {
+              throw new Error(`The diagram root ${spec.id} takes only the process name, identity and id: name, ${IDENTITY_FIELDS.join(', ')}, newId`)
+            }
+            // Nom du processus principal (champ Nom du panneau) : le processus lui-même, ou celui
+            // du premier couloir quand le diagramme a des pools.
+            if (spec.name !== undefined) {
+              const process = processOfRoot(getBusinessObject(root))
+              if (!process) throw new Error(`No process to name in ${spec.id}: name the pool with its own id`)
+              modeling.updateModdleProperties(root, process, { name: (spec.name || '').trim() || undefined })
+            }
             if (fields.length) {
               const props = {}
               for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
               modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
             }
             if (spec.newId !== undefined) renameId(root, spec.newId)
-            updated.push({ previousId: spec.id, id: root.id, type: root.type, ...(fields.length ? { identity: fields } : {}) })
+            updated.push({ previousId: spec.id, id: root.id, type: root.type, ...(spec.name !== undefined ? { name: (spec.name || '').trim() } : {}), identity: fields })
             continue
           }
           const misplaced = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
@@ -1010,8 +1025,28 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
             : { x: Math.round(spec.dx || 0), y: Math.round(spec.dy || 0) }
           return { element, delta }
         })
+        // Les formes qui partent du même décalage bougent ensemble : les flux entre elles suivent
+        // intacts. Les autres flux touchés sont retracés une fois toutes les formes en place, sinon
+        // un flux entre deux formes déplacées l'une après l'autre garde un détour.
+        const groups = new Map()
         for (const { element, delta } of plan) {
-          if (delta.x || delta.y) modeling.moveElements([element], delta)
+          if (!delta.x && !delta.y) continue
+          const key = `${delta.x},${delta.y}`
+          if (!groups.has(key)) groups.set(key, { delta, elements: [] })
+          groups.get(key).elements.push(element)
+        }
+        const groupOf = new Map()
+        for (const [key, { delta, elements: group }] of groups) {
+          for (const e of group) groupOf.set(e, key)
+          modeling.moveElements(group, delta)
+        }
+        if (groups.size) {
+          const touched = new Set()
+          for (const e of groupOf.keys()) for (const c of [...(e.incoming || []), ...(e.outgoing || [])]) touched.add(c)
+          for (const c of touched) {
+            const sameGroup = groupOf.has(c.source) && groupOf.get(c.source) === groupOf.get(c.target)
+            if (!sameGroup && c.parent) modeling.layoutConnection(c)
+          }
         }
         return {
           moved: plan.map(({ element }) => ({ id: element.id, x: Math.round(element.x + element.width / 2), y: Math.round(element.y + element.height / 2) })),
