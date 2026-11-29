@@ -630,6 +630,7 @@
         <p>Write as you would to a colleague: who does what, in what order, with which decisions.</p>
         <div class="note">"Draw the handling of an expense claim. The employee enters it, their manager approves or rejects it. Above €500, accounting approves it too. Once approved, it is refunded within 5 days. One lane per actor."</div>
         <p>Then ask for changes ("add a reminder if the manager does not answer within 3 days"), or make them yourself. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends, <span class="uib">Stop</span> interrupts, <span class="uib">New chat</span> starts over without touching the diagram.</p>
+        <p>To read more comfortably, <span class="uib"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5H3.5v9H6M10 3.5h2.5v9H10M1.5 8h4M4 6 6 8 4 10"/></svg>Widen</span>, at the top of the panel, stretches it to two thirds of the screen; another click brings back its width. <span class="uib"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3.5A1 1 0 0 0 2.5 4v8.5a1 1 0 0 0 1 1H12a1 1 0 0 0 1-1V9M9.5 2.5h4v4M13.5 2.5 8 8"/></svg>Detach</span> opens it in a window of its own, to put on a second screen: it stays linked to the diagram, and closing it brings the panel back. Detach exists only in Chrome and Edge (Document Picture-in-Picture); elsewhere, the button does not appear.</p>
         <p><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dictate</span> transcribes your voice into the input box, on your device: nothing leaves before <span class="uib">Send</span>. Chrome or Edge 139, or Firefox 160, on a computer; elsewhere, the button does not appear. While it listens, the button turns red, and a level meter shows the level and the name of the microphone, computed in the page.</p>
 
         <h3>3. Start from a file</h3>
@@ -646,7 +647,7 @@
         <p>The co-pilot uses the same settings as the Style group, and each request undoes in one step.</p>
 
         <h3>See what the co-pilot changed</h3>
-        <p>Shapes the co-pilot added get a magenta outline, shapes it changed a dashed one. A pill at the top of the canvas keeps count ("AI: 2 added, 1 changed"). On that pill:</p>
+        <p>Shapes the co-pilot added get a magenta outline, shapes it changed a dashed one. A pill at the top of the canvas keeps count ("AI: 2 added, 1 changed", or "diagram redrawn entirely" when the AI replaced the whole diagram). An answer undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd> is greyed out in the chat, marked "Undone". On that pill:</p>
         <ul>
           <li><span class="uib">Before / after</span> compares with the state before the answer (see <a href="#compare">Compare two versions</a>);</li>
           <li><span class="uib">Undo</span> reverts the whole answer at once, after confirmation if you edited in between;</li>
@@ -659,24 +660,26 @@
       <section id="ai-checks">
         <h2>Review, checks and traceability</h2>
         <p>Around each answer, the co-pilot shows what it understood, what the editor checked and where the result comes from.</p>
-        <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1235" alt="AI co-pilot panel after a purchase request: three points to clarify marked Blocking, Important and Minor, the answer with its assumptions, the report 6/6 checks passed with 1 correction requested and 1 kept, the provider, model, duration and date line, the Retry from the same source button and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
+        <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1115" alt="AI co-pilot panel after a purchase request: three points to clarify marked To decide, Important and Minor, each with the assumption used, the answer, the steps line overall drawing and layout, the report 6/6 checks passed, the provider, model, duration and date line, the Retry with button and its model choice, and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
         <ul>
-          <li><strong>Request review.</strong> Before drawing a long description or a file, the model lists what is unclear or missing (actors, trigger, exceptions, delays), with a severity and the question to settle. It draws right away, listing its assumptions. Answer in your next message to refine.</li>
-          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through six checks (table below).</li>
+          <li><strong>Request review.</strong> Before drawing a long description or a file, the model lists what is unclear or missing (actors, trigger, exceptions, delays). It knows the open diagram and the end of the chat: a request to change the diagram is not judged incomplete. Folded, the review fits on one line ("3 points to clarify, of which 1 to decide"); <span class="uib">Show</span> gives each point, with its severity (<em>To decide</em>, <em>Important</em>, <em>Minor</em>), the question and the assumption used. The diagram is drawn with these assumptions: answer in your next message to change one.</li>
+          <li><strong>Steps.</strong> Under the answer, one line sums up what the co-pilot did ("overall drawing · layout"). A click gives the detail, and the technical error of a step the editor refused. While it works, the status line names the current step and the time spent.</li>
+          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through six checks (table below). bpmnlint warnings show in orange ("6/6 checks passed · 1 warning"); a click on a named element shows it on the canvas.</li>
+          <li><strong>Follow-ups.</strong> A decision table written by the co-pilot opens with <span class="uib">Open the table</span>, an exported file downloads with <span class="uib">Download</span>, under the answer.</li>
           <li><strong>Self-correction.</strong> If a check fails, the model fixes it, two rounds at most. A fix that improves nothing is dropped.</li>
-          <li><strong>Traceability.</strong> Provider, model, duration, time and attached files are noted under each answer. <span class="uib">Retry from the same source</span> replays the request, for instance with another model.</li>
+          <li><strong>Traceability.</strong> Provider, model, duration, time and attached files are noted under each answer. <span class="uib">Retry with</span> replays the request with the model chosen next to it; the new answer is marked "Retry".</li>
           <li><strong>Destination.</strong> A line above the input says where the message goes.</li>
         </ul>
         <p>Review and self-correction cost extra requests. <span class="ui">Review the request and correct automatically</span>, in <span class="uib">Options</span>, turns them off.</p>
         <div class="table-wrap"><table class="checks-table">
           <thead><tr><th>Check</th><th>Reports for example</th></tr></thead>
           <tbody>
-            <tr><td>Well-formed XML</td><td>unclosed tag, forbidden character, empty document</td></tr>
-            <tr><td>BPMN 2.0 metamodel</td><td>unknown element or attribute in the BPMN namespace, unreadable value (extensions from other tools are accepted)</td></tr>
-            <tr><td>References and scopes</td><td>duplicate or missing id, sequence flow leaving its process or subprocess, message flow inside a single pool, boundary event attached outside its container, default flow that does not start from its gateway, lane listing an element of another process</td></tr>
-            <tr><td>Diagram (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
-            <tr><td>bpmn-js reimport</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
-            <tr><td>bpmnlint</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
+            <tr><td>Readable file (well-formed XML)</td><td>unclosed tag, forbidden character, empty document</td></tr>
+            <tr><td>Valid BPMN elements (BPMN 2.0 metamodel)</td><td>unknown element or attribute in the BPMN namespace, unreadable value (extensions from other tools are accepted)</td></tr>
+            <tr><td>Links between elements (references and scopes)</td><td>duplicate or missing id, sequence flow leaving its process or subprocess, message flow inside a single pool, boundary event attached outside its container, default flow that does not start from its gateway, lane listing an element of another process</td></tr>
+            <tr><td>Every element drawn (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
+            <tr><td>Opens again in the editor (bpmn-js reimport)</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
+            <tr><td>Modeling rules (bpmnlint)</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
           </tbody>
         </table></div>
         <h3 id="checks-mcp">With an MCP agent</h3>

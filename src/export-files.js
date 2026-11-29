@@ -52,14 +52,14 @@ async function renderPng(modeler) {
 }
 
 // Renvoie { content (texte ou Blob), ext, type }. format : bpmn, xml, svg, png ou pdf.
-export async function renderExport(modeler, format) {
+export async function renderExport(modeler, format, { title } = {}) {
   const type = TYPES[format]
   if (!type) throw new Error(`Unknown export format: ${format}`)
   let content
   if (format === 'bpmn' || format === 'xml') content = (await modeler.saveXML({ format: true })).xml
   else if (format === 'svg') content = (await modeler.saveSVG()).svg
   else if (format === 'png') content = await renderPng(modeler)
-  else content = await exportPdf(modeler)
+  else content = await exportPdf(modeler, { title })
   return { content, ext: format, type }
 }
 

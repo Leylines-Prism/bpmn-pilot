@@ -18,7 +18,9 @@ import { IMAGE_TYPES, MAX_ATTACHMENTS, MAX_IMAGE_BYTES, MAX_PDF_BYTES, MAX_TOTAL
 import { fileToText, textFileKind, TEXT_FILE_ACCEPT, withTextFiles } from './ai/text-files.js'
 import { makeResizable } from './panel-resize.js'
 import { onPageHide, range, track, trackOnce } from './analytics.js'
-import { newAiRound, undoAiRound } from './ai-changes.js'
+import { AI_ROUND_EVENT, newAiRound, undoAiRound } from './ai-changes.js'
+import { EXPORT_READY_EVENT } from './export-offer.js'
+import fr from './i18n/fr.js'
 import { isLocalAddress } from './ai/local-address.js'
 import { addDialogClose } from './dialog-close.js'
 import { setChatModel } from './copilot-analysis.js'
@@ -32,8 +34,8 @@ const TOOL_LABELS = {
   get_diagram_image: T('looking at the diagram', 'coup d\'œil au diagramme'),
   get_process_report: T('process report', 'rapport de processus'),
   set_report_commentary: T('analysis for the report', 'analyse pour le rapport'),
-  set_diagram_xml: T('replacing the diagram', 'remplacement du diagramme'),
-  import_mermaid: T('importing Mermaid', 'import Mermaid'),
+  set_diagram_xml: T('drawing the diagram', 'dessin du diagramme'),
+  import_mermaid: T('overall drawing', "dessin d'ensemble"),
   get_diagram_mermaid: T('reading as Mermaid', 'lecture en Mermaid'),
   export_diagram: 'export',
   add_shapes: T('adding shapes', 'ajout de formes'),
@@ -59,6 +61,69 @@ const TOOL_LABELS = {
   apply_log_frequencies: T('real frequencies', 'fréquences réelles'),
   check_conformance: T('conformance check', 'contrôle de conformité'),
 }
+
+// Ligne d'état pendant la préparation d'un outil : ce que fait le Co-pilote, en mots.
+const PROGRESS_LABELS = {
+  get_shapes: T('reads the diagram', 'lit le diagramme'),
+  get_diagram_xml: T('reads the diagram', 'lit le diagramme'),
+  get_diagram_image: T('looks at the diagram', 'regarde le diagramme'),
+  set_diagram_xml: T('draws the diagram', 'dessine le diagramme'),
+  import_mermaid: T('draws the diagram', 'dessine le diagramme'),
+  add_shapes: T('adds shapes', 'ajoute des formes'),
+  connect_shapes: T('connects the shapes', 'relie les formes'),
+  update_elements: T('changes elements', 'modifie des éléments'),
+  style_elements: T('sets colors and text', 'règle couleurs et texte'),
+  remove_elements: T('removes elements', 'supprime des éléments'),
+  layout_diagram: T('tidies up the diagram', 'range le diagramme'),
+  move_elements: T('moves shapes', 'déplace des formes'),
+  duplicate_elements: T('copies shapes', 'copie des formes'),
+  validate_diagram: T('checks the diagram', 'vérifie le diagramme'),
+  set_decision_table: T('writes the decision table', 'écrit la table de décision'),
+  test_decision: T('tests the decision table', 'essaie la table de décision'),
+  set_task_form: T('writes the form', 'écrit le formulaire'),
+  set_report_commentary: T('writes the analysis', "écrit l'analyse"),
+  get_process_report: T('reads the process report', 'lit le rapport de processus'),
+  export_diagram: T('prepares the file', 'prépare le fichier'),
+}
+
+// Outils qui changent le diagramme : la réponse se recadre et peut être annulée.
+const WRITES = new Set(['add_shapes', 'connect_shapes', 'update_elements', 'style_elements', 'remove_elements', 'set_diagram_xml', 'import_mermaid', 'layout_diagram', 'move_elements', 'duplicate_elements', 'set_decision_table', 'link_decision', 'set_task_form', 'apply_log_frequencies'])
+
+// Texte écrit par le modèle avant un appel d'outil : au-delà, c'est du contenu (une analyse
+// rédigée avant de l'enregistrer), gardé dans la réponse ; en deçà, une ligne d'état passagère.
+const WORK_NOTE_MAX = 280
+
+// Gravités écrites en tête de ligne par le modèle ([Important]…) : mêmes pastilles que la critique.
+const SEVERITY_TAGS = /\[(À trancher|To decide|Bloquant|Blocking|Important|Mineur|Minor)\]/g
+const SEVERITY_OF_TAG = { 'À trancher': 'blocking', 'To decide': 'blocking', Bloquant: 'blocking', Blocking: 'blocking', Important: 'major', Mineur: 'minor', Minor: 'minor' }
+
+function decorateSeverities(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes = []
+  const hasTag = new RegExp(SEVERITY_TAGS.source)
+  while (walker.nextNode()) if (hasTag.test(walker.currentNode.data)) nodes.push(walker.currentNode)
+  for (const node of nodes) {
+    const parts = node.data.split(SEVERITY_TAGS)
+    const frag = document.createDocumentFragment()
+    parts.forEach((part, i) => {
+      if (i % 2 === 0) {
+        if (part) frag.append(part)
+        return
+      }
+      const badge = document.createElement('span')
+      badge.className = `chat-sev ${SEVERITY_OF_TAG[part]}`
+      badge.textContent = part === 'Bloquant' ? 'À trancher' : part === 'Blocking' ? 'To decide' : part
+      frag.append(badge)
+    })
+    node.replaceWith(frag)
+  }
+}
+
+// Message de bpmnlint dans la langue de l'interface (mêmes traductions que le canevas).
+const lintText = (message) => (lang === 'fr' ? fr[message] || message : message)
+
+// Erreur d'un outil refusé, dite simplement ; le détail technique reste à côté.
+const toolFailure = (name) => T(`The editor refused this step (${TOOL_LABELS[name] || name}).`, `L'éditeur a refusé cette étape (${TOOL_LABELS[name] || name}).`)
 
 const CSS = `
 #chat-panel { width: 340px; flex-shrink: 0; display: none; flex-direction: column; background: #16213e; border-left: 1px solid #0f3460; }
@@ -89,6 +154,9 @@ const MAX_MESSAGE = 100000
 
 const EXPAND_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>`
 
+const WIDEN_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5H3.5v9H6M10 3.5h2.5v9H10M1.5 8h4M4 6 6 8 4 10"/></svg>`
+const NARROW_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5H3.5v9H6M10 3.5h2.5v9H10M6 8H1.5M3.5 6 1.5 8l2 2"/></svg>`
+const DETACH_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3.5A1 1 0 0 0 2.5 4v8.5a1 1 0 0 0 1 1H12a1 1 0 0 0 1-1V9M9.5 2.5h4v4M13.5 2.5 8 8"/></svg>`
 const ATTACH_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6L15.5 6.6"/></svg>`
 const PDF_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 16.5v-4h1.2a1.2 1.2 0 0 1 0 2.4H8.5M13 12.5v4h.8a2 2 0 0 0 0-4zM17.5 12.5h-1.6v4M15.9 14.5h1.3"/></svg>`
 const MAX_IMAGE_SIDE = 1568 // au-delà, l'image est réduite : le modèle n'en voit pas plus
@@ -146,8 +214,15 @@ async function prepareImage(file) {
   return blob && blob.size > MAX_IMAGE_BYTES && type === 'image/png' ? encode('image/jpeg', 0.85) : blob
 }
 
-// Événement window { detail: { text } } : une demande toute prête pour le Co-pilote.
+// Événement window { detail: { text, label } } : une demande toute prête pour le Co-pilote.
 export const COPILOT_ASK_EVENT = 'bpmn-pilot-copilot-ask'
+// Événements window envoyés par le panneau, écoutés par src/main.js :
+//   REVEAL_EVENT : le diagramme doit rester visible (taille du canevas changée, réponse finie) ;
+//   SELECT_EVENT { detail: { id } } : montrer un élément cité dans le rapport de contrôle ;
+//   OPEN_DECISION_EVENT { detail: { decisionId } } : ouvrir la table de décision écrite par l'IA.
+export const REVEAL_EVENT = 'bpmn-pilot-copilot-reveal'
+export const SELECT_EVENT = 'bpmn-pilot-copilot-select'
+export const OPEN_DECISION_EVENT = 'bpmn-pilot-open-decision'
 
 export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   const style = document.createElement('style')
@@ -157,7 +232,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   const panel = document.createElement('aside')
   panel.id = 'chat-panel'
   panel.innerHTML = `
-    <header><span class="chat-title-icon" data-icon="assistant" aria-hidden="true"></span><span class="chat-title"><span class="chat-title-name">${T('AI co-pilot', 'Co-pilote IA')}</span><span class="chat-title-model" hidden></span></span><button class="btn" type="button" id="chat-settings" title="${T('Providers, API keys and models', 'Fournisseurs, clés API et modèles')}">Options</button><button class="btn" type="button" id="chat-reset" title="${T('Start a new conversation; the diagram is kept', 'Commencer une nouvelle discussion ; le diagramme est conservé')}">${T('New chat', 'Nouvelle discussion')}</button></header>
+    <header><span class="chat-title-icon" data-icon="assistant" aria-hidden="true"></span><span class="chat-title"><span class="chat-title-name">${T('AI co-pilot', 'Co-pilote IA')}</span><span class="chat-title-model" hidden></span></span><button class="btn icon-only" type="button" id="chat-widen" aria-pressed="false" title="${T('Widen the panel to two thirds of the screen (click again to go back)', "Agrandir le panneau aux deux tiers de l'écran (un autre clic le ramène)")}" aria-label="${T('Widen the panel', 'Agrandir le panneau')}">${WIDEN_ICON}</button>${'documentPictureInPicture' in window ? `<button class="btn icon-only" type="button" id="chat-detach" aria-pressed="false" title="${T('Detach into its own window, which can go on another screen (close it to bring the panel back)', "Détacher dans une fenêtre à part, à poser sur un autre écran (la fermer ramène le panneau)")}" aria-label="${T('Detach into a window', 'Détacher dans une fenêtre')}">${DETACH_ICON}</button>` : ''}<button class="btn" type="button" id="chat-settings" title="${T('Providers, API keys and models', 'Fournisseurs, clés API et modèles')}">Options</button><button class="btn" type="button" id="chat-reset" title="${T('Start a new conversation; the diagram is kept', 'Commencer une nouvelle discussion ; le diagramme est conservé')}">${T('New chat', 'Nouvelle discussion')}</button></header>
     <div class="ai-source" role="radiogroup" aria-label="${T('Source of the co-pilot', 'Source du co-pilote')}"><span class="ai-source-label">${T('Works with', 'Fonctionne avec')}</span><button type="button" class="btn" role="radio" data-ai="copilot" data-icon="lock" title="${T('An AI model called with your API key (or the server models): you write in this panel', 'Un modèle d\'IA appelé avec votre clé API (ou les modèles du serveur) : vous écrivez dans ce panneau')}">${T('API key', 'Clé API')}</button><button type="button" class="btn" role="radio" data-ai="agent" data-icon="plug" title="${T('Your own AI agent, connected through MCP: you talk to it in its own window', 'Votre propre agent IA, relié par MCP : vous lui parlez dans sa propre fenêtre')}">${T('MCP agent', 'Agent MCP')}</button></div>
     <div id="chat-mcp-view" hidden>
       <p>${T('Your AI agent (Claude Desktop, Claude Code, Cursor…) works on this diagram through MCP. Write to it in its own window: this panel sends it nothing.', 'Votre agent IA (Claude Desktop, Claude Code, Cursor…) travaille sur ce diagramme par MCP. Écrivez-lui dans sa propre fenêtre : ce panneau ne lui transmet rien.')}</p>
@@ -194,6 +269,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     </dialog>`
   document.getElementById('properties-panel').after(panel)
   makeResizable(panel, { name: 'chat', label: T('AI co-pilot width', "Largeur du co-pilote IA"), min: 300, max: 900, fallback: 360 })
+  const resizer = panel.previousElementSibling?.classList.contains('panel-resizer') ? panel.previousElementSibling : null
+  resizer?.classList.add('chat-resizer')
 
   const toggle = document.createElement('button')
   toggle.className = 'btn'
@@ -254,11 +331,13 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   let browserKeys = true
   let models = [] // modèles du fournisseur actif : serverModels ou ceux de la fenêtre Options
   let currentId = '' // modèle du co-pilote, choisi dans la fenêtre Options
+  let modelOverride = '' // modèle choisi pour une relance, le temps de cette réponse
+  let roundReply = null // dernière réponse qui a changé le diagramme
   // Discussion en cours : sur le serveur ({ id }) ou dans la page ({ messages }).
   // kind « server:anthropic », « local:openai »… : l'historique ne passe pas d'un format à l'autre.
   let conversation = null
 
-  const currentModel = () => models.find((m) => m.id === currentId)
+  const currentModel = () => models.find((m) => m.id === (modelOverride || currentId))
   const kindOf = (m) => `${mode === 'online' ? 'local' : 'server'}:${m.source === 'user' ? m.format : m.provider}`
 
   const options = createOptionsDialog({
@@ -344,11 +423,11 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     // L'icône d'aide à côté de chacune dit pourquoi (index.html, .copilot-help).
     const simulating = document.getElementById('expert-menu')?.classList.contains('simulating')
     for (const entry of document.querySelectorAll('.copilot-only')) entry.disabled = !model || !!simulating
-    // En-tête du panneau : « Co-pilote » et le modèle dessous, ou « Co-pilote IA » sans modèle.
-    titleName.textContent = model ? T('Co-pilot', 'Co-pilote') : T('AI co-pilot', 'Co-pilote IA')
-    titleModel.textContent = model ? model.label : ''
-    titleModel.hidden = !model
-    titleModel.title = toggle.title
+    // En-tête du panneau : « Co-pilote IA » seul. Le modèle est déjà dans le bouton de la barre
+    // et dans la ligne de destination, au-dessus du champ.
+    titleName.textContent = T('AI co-pilot', 'Co-pilote IA')
+    titleModel.textContent = ''
+    titleModel.hidden = true
     toggle.title = model ? T('Model: ', 'Modèle : ') + model.label + (model.providerLabel ? ` (${model.providerLabel})` : '') : T('Open or close the AI co-pilot', "Ouvrir ou fermer le co-pilote IA")
     showDestination(model)
   }
@@ -452,7 +531,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   showModelEarly()
 
   // Demande toute prête venue d'ailleurs (menu Expert) : le panneau s'ouvre et elle part,
-  // sans critique préalable, puisque ce n'est pas une description de processus.
+  // sans critique préalable, puisque ce n'est pas une description de processus. La bulle montre
+  // le libellé du bouton (detail.label) ; la consigne complète part au modèle sans s'afficher.
   window.addEventListener(COPILOT_ASK_EVENT, ({ detail }) => {
     if (!panel.classList.contains('open')) toggle.click()
     if (controller) {
@@ -460,10 +540,22 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       return
     }
     if (!currentModel()) return
-    send(String(detail?.text || ''), [], { critique: false })
+    send(String(detail?.text || ''), [], { critique: false, label: String(detail?.label || '') })
+  })
+
+  // Le canevas a changé de taille (panneau ouvert, fermé, agrandi, détaché) : le diagramme
+  // est recadré s'il sort de la zone visible (src/main.js).
+  const revealDiagram = () => requestAnimationFrame(() => {
+    window.dispatchEvent(new Event('resize'))
+    window.dispatchEvent(new CustomEvent(REVEAL_EVENT, { detail: { layout: true } }))
   })
 
   toggle.addEventListener('click', () => {
+    // Fenêtre détachée : le bouton la referme, et le panneau revient à sa place.
+    if (pip) {
+      pip.close()
+      return
+    }
     const open = panel.classList.toggle('open')
     toggle.classList.toggle('active', open)
     if (open) {
@@ -471,6 +563,96 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (!checked) checkServer()
       input.focus()
     }
+    revealDiagram()
+  })
+
+  // ── Agrandir : deux tiers de l'écran, un autre clic rend la largeur réglée ──
+  const widen = panel.querySelector('#chat-widen')
+  const setWide = (on) => {
+    panel.classList.toggle('wide', on)
+    widen.setAttribute('aria-pressed', String(on))
+    widen.innerHTML = on ? NARROW_ICON : WIDEN_ICON
+    const text = on ? T('Back to the usual width', 'Revenir à la largeur habituelle') : T('Widen the panel to two thirds of the screen (click again to go back)', "Agrandir le panneau aux deux tiers de l'écran (un autre clic le ramène)")
+    widen.title = text
+    widen.setAttribute('aria-label', on ? T('Back to the usual width', 'Revenir à la largeur habituelle') : T('Widen the panel', 'Agrandir le panneau'))
+    revealDiagram()
+  }
+  widen.addEventListener('click', () => setWide(!panel.classList.contains('wide')))
+  // Tirer la poignée reprend la main sur la largeur.
+  resizer?.addEventListener('pointerdown', () => { if (panel.classList.contains('wide')) setWide(false) })
+
+  // ── Détacher : le panneau passe dans une fenêtre à part (Document Picture-in-Picture,
+  // Chrome et Edge), toujours relié au canevas puisque c'est le même élément de la même page.
+  let pip = null
+  const detach = panel.querySelector('#chat-detach')
+  detach?.addEventListener('click', async () => {
+    if (pip) {
+      pip.close()
+      return
+    }
+    let win
+    try {
+      win = await window.documentPictureInPicture.requestWindow({ width: Math.max(480, Math.round(panel.getBoundingClientRect().width) || 560), height: Math.max(560, window.innerHeight - 80) })
+    } catch (err) {
+      add('error', T(`The window could not open: ${err.message}`, `La fenêtre n'a pas pu s'ouvrir : ${err.message}`))
+      return
+    }
+    pip = win
+    track('copilote-detache')
+    // Mêmes styles et même thème que la page.
+    // Les règles sont recopiées telles quelles : une feuille liée ne se charge pas toujours
+    // dans la fenêtre (document sans adresse propre). À défaut, le lien, avec son adresse complète.
+    // Adresses relatives des feuilles (polices, icônes) : celles de la page.
+    const base = win.document.createElement('base')
+    base.href = document.baseURI
+    win.document.head.append(base)
+    for (const sheet of document.styleSheets) {
+      let css = null
+      try {
+        css = [...sheet.cssRules].map((rule) => rule.cssText).join('\n')
+      } catch {}
+      if (css !== null) {
+        const style = win.document.createElement('style')
+        style.textContent = css
+        win.document.head.append(style)
+      } else if (sheet.href) {
+        const link = win.document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = sheet.href
+        win.document.head.append(link)
+      }
+    }
+    const copyTheme = () => {
+      for (const { name, value } of document.documentElement.attributes) win.document.documentElement.setAttribute(name, value)
+    }
+    copyTheme()
+    const themeWatch = new MutationObserver(copyTheme)
+    themeWatch.observe(document.documentElement, { attributes: true })
+    win.document.title = T('AI co-pilot', 'Co-pilote IA')
+    win.document.body.classList.add('chat-pip')
+    const spot = document.createComment('chat-panel')
+    panel.before(spot)
+    if (resizer) resizer.hidden = true
+    panel.classList.remove('wide')
+    panel.classList.add('open', 'detached')
+    toggle.classList.add('active')
+    document.body.classList.add('chat-detached')
+    win.document.body.append(panel)
+    detach.setAttribute('aria-pressed', 'true')
+    detach.title = T('Bring the panel back into the page', 'Ramener le panneau dans la page')
+    revealDiagram()
+    input.focus()
+    win.addEventListener('pagehide', () => {
+      themeWatch.disconnect()
+      spot.replaceWith(panel)
+      panel.classList.remove('detached')
+      document.body.classList.remove('chat-detached')
+      if (resizer) resizer.hidden = false
+      detach.setAttribute('aria-pressed', 'false')
+      detach.title = T('Detach into its own window, which can go on another screen (close it to bring the panel back)', "Détacher dans une fenêtre à part, à poser sur un autre écran (la fermer ramène le panneau)")
+      pip = null
+      revealDiagram()
+    }, { once: true })
   })
 
   panel.querySelector('#chat-settings').addEventListener('click', () => options.open(settings, { server: serverModels, browserKeys }))
@@ -790,7 +972,23 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   const fileType = (a) => (a.kind === 'text' ? (/\.([a-z0-9]{1,5})$/i.exec(a.name || '')?.[1] || 'texte').toLowerCase() : a.kind)
 
   // rewind : relance de la dernière demande, qui remplace son échange dans l'historique.
-  async function send(text, attachments = [], { rewind = false, critique = true } = {}) {
+  // label : texte de la bulle quand la demande vient d'un bouton (la consigne reste cachée).
+  // modelId : modèle choisi pour une relance, à la place de celui des Options.
+  // Dernière réponse qui a changé le diagramme : grisée si Ctrl+Z annule ses changements.
+  window.addEventListener(AI_ROUND_EVENT, ({ detail }) => {
+    if (!roundReply?.isConnected) return
+    const undone = detail?.state === 'undone'
+    roundReply.classList.toggle('undone', undone)
+    roundReply.querySelector('.chat-undone')?.remove()
+    if (undone) {
+      const tag = document.createElement('div')
+      tag.className = 'chat-undone'
+      tag.textContent = T('Undone: the diagram is back as it was before this reply. Redo (Ctrl+Y) brings the changes back.', "Annulé : le diagramme est revenu à l'état d'avant cette réponse. Rétablir (Ctrl+Y) ramène les changements.")
+      roundReply.prepend(tag)
+    }
+  })
+
+  async function send(text, attachments = [], { rewind = false, critique = true, label = '', modelId = '' } = {}) {
     if (getActiveAi() !== 'copilot') {
       add('notice', T('The co-pilot works with your MCP agent: pick "API key" at the top of this panel to write here.', "Le co-pilote fonctionne avec votre agent MCP : choisissez « Clé API » en haut de ce panneau pour écrire ici."))
       return
@@ -801,8 +999,12 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     // Chaque réponse ne marque que ce qu'elle a changé.
     newAiRound()
     // Seule la dernière réponse se relance.
-    for (const button of log.querySelectorAll('.chat-retry')) button.remove()
-    const userMsg = add('user', text)
+    for (const box of log.querySelectorAll('.chat-retry-row')) box.remove()
+    const userMsg = add('user', label || text)
+    if (label) {
+      userMsg.classList.add('from-button')
+      userMsg.dataset.ask = text
+    }
     if (attachments.length) {
       const strip = document.createElement('div')
       strip.className = 'chat-msg-files'
@@ -811,29 +1013,76 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     }
     const reply = add('assistant')
     reply.hidden = true // affichée au premier texte ou au premier outil
-    let tools = null
+    if (rewind) {
+      const tag = document.createElement('div')
+      tag.className = 'chat-relaunch'
+      tag.textContent = T('Retry', 'Relance')
+      reply.append(tag)
+    }
+    let tools = null // <details> des outils appelés
+    const toolRuns = [] // { name, ok, error }
     let replyBody = null
-    let replyText = ''
+    let committed = '' // texte gardé dans la réponse
+    let segment = '' // texte écrit depuis le dernier outil
+    let lastNote = '' // dernier texte de travail passé en ligne d'état
     let gotText = false
-    let toolSinceText = false
     let failed = false
     let errorText = ''
     let report = null
+    let wrote = false
+    let decisionId = ''
+    let exported = null
+    const onExport = ({ detail }) => { exported = detail }
+    window.addEventListener(EXPORT_READY_EVENT, onExport)
     const assist = settings.assist !== false ? { critique, autocorrect: true } : {}
     controller = new AbortController()
     setBusy(true)
+    modelOverride = modelId
 
-    // Ligne d'état sous la réponse : ce que fait le co-pilote et depuis combien de temps.
+    // Ligne d'état sous la réponse : ce que fait le co-pilote et depuis combien de temps,
+    // avec, en dessous, la phrase de travail du modèle entre deux outils.
     const status = document.createElement('div')
     status.className = 'chat-status'
+    const statusLine = document.createElement('div')
+    const statusNote = document.createElement('div')
+    statusNote.className = 'chat-status-note'
+    statusNote.hidden = true
+    status.append(statusLine, statusNote)
     let statusText = T('sending', 'envoi')
     const started = Date.now()
     const renderStatus = () => {
-      status.textContent = `⏳ ${statusText}… ${Math.round((Date.now() - started) / 1000)} s`
+      statusLine.textContent = `⏳ ${statusText}… ${Math.round((Date.now() - started) / 1000)} s`
     }
     renderStatus()
     log.append(status)
     const timer = setInterval(renderStatus, 1000)
+
+    const renderReply = () => {
+      const textNow = committed + (committed && segment ? '\n\n' : '') + segment
+      if (!replyBody) {
+        if (!textNow.trim()) return
+        replyBody = document.createElement('div')
+        replyBody.className = 'chat-md'
+        if (tools) reply.insertBefore(replyBody, tools)
+        else reply.append(replyBody)
+      }
+      replyBody.hidden = !textNow.trim()
+      renderMarkdownInto(replyBody, textNow)
+      decorateSeverities(replyBody)
+    }
+    // Texte d'avant un outil : court, il devient la ligne d'état ; long, il reste dans la réponse.
+    const closeSegment = () => {
+      const t = segment.trim()
+      segment = ''
+      if (!t) return
+      if (t.length > WORK_NOTE_MAX) {
+        committed += (committed ? '\n\n' : '') + t
+        return
+      }
+      lastNote = t
+      statusNote.textContent = t.replace(/[`*_#>]/g, '').replace(/\s+/g, ' ')
+      statusNote.hidden = false
+    }
 
     const model = currentModel()
     setChatModel(model?.label)
@@ -843,33 +1092,24 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         conversation = { kind: kindOf(model), id: event.id }
       } else if (event.type === 'text') {
         reply.hidden = false
-        // Un paragraphe par étape : le texte qui suit des appels d'outils repart à la ligne.
-        replyText += (toolSinceText && replyText ? '\n\n' : '') + event.text
+        segment += event.text
         gotText = true
-        toolSinceText = false
-        // Le texte (Markdown rendu, src/ai/markdown.js) se place avant la ligne des outils.
-        if (!replyBody) {
-          replyBody = document.createElement('div')
-          replyBody.className = 'chat-md'
-          if (tools) reply.insertBefore(replyBody, tools)
-          else reply.append(replyBody)
-        }
-        renderMarkdownInto(replyBody, replyText)
+        renderReply()
       } else if (event.type === 'tool') {
         usage.tools++
         reply.hidden = false
         gotText = true
+        closeSegment()
+        renderReply()
         if (!tools) {
-          tools = document.createElement('div')
+          tools = document.createElement('details')
           tools.className = 'chat-tools'
           reply.append(tools)
         }
-        toolSinceText = true
-        const chip = document.createElement('span')
-        chip.textContent = `${event.ok ? '✓' : '✗'} ${TOOL_LABELS[event.name] || event.name}`
-        chip.title = event.error || event.name
-        if (!event.ok) chip.classList.add('failed')
-        tools.append(chip)
+        toolRuns.push({ name: event.name, ok: event.ok, error: event.error || '' })
+        if (event.ok && WRITES.has(event.name)) wrote = true
+        if (event.ok && event.decisionId) decisionId = event.decisionId
+        renderTools(tools, toolRuns)
       } else if (event.type === 'critique') {
         reply.hidden = false
         gotText = true
@@ -877,15 +1117,17 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       } else if (event.type === 'report') {
         report = event
       } else if (event.type === 'status') {
-        const label = TOOL_LABELS[event.tool] || event.tool
+        const name = PROGRESS_LABELS[event.tool] || TOOL_LABELS[event.tool] || event.tool
         if (event.phase === 'critique') statusText = T('reviewing the request', 'relecture de la demande')
-        else if (event.phase === 'correcting') statusText = T(`automatic correction, round ${event.round}`, `autocorrection, tour ${event.round}`)
-        else if (event.phase === 'waiting')
-          statusText = event.step ? T('the model is reading the tool results', 'le modèle lit le résultat des outils') : T('the model is reading the request', 'le modèle lit la demande')
+        else if (event.phase === 'correcting') {
+          // La réponse est écrite : la correction automatique ajoute sa phrase après.
+          committed += (committed && segment ? '\n\n' : '') + segment
+          segment = ''
+          statusText = T(`automatic correction, round ${event.round}`, `autocorrection, tour ${event.round}`)
+        } else if (event.phase === 'waiting')
+          statusText = event.step ? T('the model reads the result', 'le modèle lit le résultat') : T('the model reads the request', 'le modèle lit la demande')
         else if (event.phase === 'thinking') statusText = T('thinking', 'réflexion')
-        else if (event.phase === 'preparing')
-          statusText = T(`preparing: ${label}`, `prépare : ${label}`) + (event.size ? ` (${(event.size / 1024).toFixed(1)} ${T('KB', 'Ko')})` : '')
-        else if (event.phase === 'running') statusText = T(`running: ${label}`, `exécute : ${label}`)
+        else if (event.phase === 'preparing' || event.phase === 'running') statusText = name
         renderStatus()
       } else if (event.type === 'error') {
         failed = true
@@ -925,11 +1167,19 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     } finally {
       clearInterval(timer)
       status.remove()
+      window.removeEventListener(EXPORT_READY_EVENT, onExport)
+      modelOverride = ''
+      // Rien d'écrit après le dernier outil : la dernière phrase de travail sert de réponse.
+      if (!segment.trim() && !committed.trim() && lastNote) segment = lastNote
+      if (gotText) renderReply()
       if (!gotText) reply.remove()
       else {
         if (report) reply.append(reportBox(report))
+        const actions = replyActions({ decisionId, exported })
+        if (actions) reply.append(actions)
         reply.append(traceLine({ model, started, text, attachments }))
-        if (!controller.signal.aborted) reply.append(retryButton({ userMsg, text, attachments }))
+        if (!controller.signal.aborted) reply.append(retryRow({ userMsg, text, attachments, label }))
+        if (wrote) roundReply = reply
       }
       // Conseil général, sauf chez Claude (lit images et PDF) et quand l'erreur dit déjà la cause.
       const explained = /cannot read|ne sait pas lire|limits|limites|file format|format de fichier/i.test(errorText)
@@ -940,13 +1190,64 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       setChatModel('')
       setBusy(false)
       input.focus()
+      // Le diagramme changé reste en vue, même à côté d'un panneau large.
+      if (wrote) window.dispatchEvent(new CustomEvent(REVEAL_EVENT))
     }
   }
 
-  // ── Sous chaque réponse : critique, rapport de contrôle, traçabilité, relance ──
+  // ── Sous chaque réponse : outils, critique, rapport de contrôle, traçabilité, relance ──
+
+  // Une ligne qui résume les étapes ; le détail (et l'erreur technique) au clic.
+  function renderTools(box, runs) {
+    const groups = new Map()
+    for (const run of runs) {
+      const label = TOOL_LABELS[run.name] || run.name
+      const g = groups.get(label) || { label, ok: 0, failed: 0 }
+      if (run.ok) g.ok++
+      else g.failed++
+      groups.set(label, g)
+    }
+    const refused = runs.filter((r) => !r.ok)
+    const fixed = refused.filter((r) => runs.slice(runs.lastIndexOf(r) + 1).some((later) => later.ok && later.name === r.name)).length
+    const summary = document.createElement('summary')
+    const steps = [...groups.values()].filter((g) => g.ok).map((g) => (g.ok > 1 ? `${g.label} ×${g.ok}` : g.label))
+    const head = document.createElement('span')
+    head.className = 'chat-tools-line'
+    head.textContent = steps.join(' · ')
+    summary.append(head)
+    if (refused.length) {
+      const warn = document.createElement('span')
+      warn.className = 'chat-tools-refused'
+      warn.textContent = refused.length === fixed
+        ? T(`${refused.length} step${refused.length > 1 ? 's' : ''} refused by the editor, then fixed`, `${refused.length} étape${refused.length > 1 ? 's' : ''} refusée${refused.length > 1 ? 's' : ''} par l'éditeur, puis corrigée${refused.length > 1 ? 's' : ''}`)
+        : T(`${refused.length} step${refused.length > 1 ? 's' : ''} refused by the editor`, `${refused.length} étape${refused.length > 1 ? 's' : ''} refusée${refused.length > 1 ? 's' : ''} par l'éditeur`)
+      summary.append(warn)
+    }
+    const list = document.createElement('ul')
+    list.className = 'chat-tools-list'
+    for (const run of runs) {
+      const li = document.createElement('li')
+      li.className = run.ok ? 'ok' : 'failed'
+      li.textContent = `${run.ok ? '✓' : '✗'} ${TOOL_LABELS[run.name] || run.name}`
+      if (!run.ok) {
+        const why = document.createElement('div')
+        why.className = 'chat-tools-why'
+        why.textContent = toolFailure(run.name)
+        const detail = document.createElement('div')
+        detail.className = 'chat-tools-detail'
+        detail.textContent = run.error
+        li.append(why, detail)
+      }
+      list.append(li)
+    }
+    const open = box.open
+    box.replaceChildren(summary, list)
+    box.open = open
+    box.classList.toggle('has-failed', refused.length > fixed)
+  }
 
   const SEVERITY = {
-    blocking: T('Blocking', 'Bloquant'),
+    blocking: T('To decide', 'À trancher'),
     major: T('Important', 'Important'),
     minor: T('Minor', 'Mineur'),
   }
@@ -963,12 +1264,23 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
             : T('Request reviewed: nothing to clarify.', 'Demande relue : rien à clarifier.')
       return line
     }
+    // Repliée : une ligne qui dit combien de points, et lesquels sont à trancher.
     const box = document.createElement('details')
     box.className = 'chat-critique'
-    box.open = true
     const summary = document.createElement('summary')
-    const blocking = issues.filter((i) => i.severity === 'blocking').length
-    summary.textContent = T(`Points to clarify (${issues.length})`, `Points à clarifier (${issues.length})`) + (blocking ? T(`, ${blocking} blocking`, `, dont ${blocking} bloquant${blocking > 1 ? 's' : ''}`) : '')
+    const toDecide = issues.filter((i) => i.severity === 'blocking').length
+    const important = issues.filter((i) => i.severity === 'major').length
+    const n = issues.length
+    const detail = []
+    if (toDecide) detail.push(T(`${toDecide} to decide`, `${toDecide} à trancher`))
+    if (important) detail.push(T(`${important} important`, `${important} important${important > 1 ? 's' : ''}`))
+    const line = document.createElement('span')
+    line.textContent = T(`${n} point${n > 1 ? 's' : ''} to clarify`, `${n} point${n > 1 ? 's' : ''} à clarifier`) + (detail.length ? T(`, of which ${detail.join(' and ')}`, `, dont ${detail.join(' et ')}`) : '')
+    const show = document.createElement('span')
+    show.className = 'chat-critique-show'
+    show.textContent = T('Show', 'Afficher')
+    summary.append(line, show)
+    box.addEventListener('toggle', () => { show.textContent = box.open ? T('Hide', 'Masquer') : T('Show', 'Afficher') })
     const list = document.createElement('ul')
     for (const issue of issues) {
       const li = document.createElement('li')
@@ -981,22 +1293,31 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         quote.textContent = issue.quote
         li.append(quote)
       }
+      if (issue.assumption) {
+        const kept = document.createElement('div')
+        kept.className = 'chat-assumption'
+        const head = document.createElement('strong')
+        head.textContent = T('Assumption used: ', 'Hypothèse retenue : ')
+        kept.append(head, issue.assumption)
+        li.append(kept)
+      }
       list.append(li)
     }
     const hint = document.createElement('p')
     hint.className = 'chat-critique-hint'
-    hint.textContent = T('The diagram is drawn with assumptions, listed at the end of the reply. Answer in your next message to refine it.', 'Le diagramme est dessiné avec des hypothèses, données en fin de réponse. Répondez dans le message suivant pour l\'affiner.')
+    hint.textContent = T('The diagram is drawn with the assumption of each point. Answer in your next message to change one.', "Le diagramme est dessiné avec l'hypothèse de chaque point. Répondez dans le message suivant pour en changer une.")
     box.append(summary, list, hint)
     return box
   }
 
+  // Libellé simple, puis le terme technique entre parenthèses.
   const CHECK_LABELS = {
-    xml: T('Well-formed XML', 'XML bien formé'),
-    metamodel: T('Conforms to the BPMN 2.0 metamodel', 'Conforme au métamodèle BPMN 2.0'),
-    references: T('References and scopes', 'Références et portées'),
+    xml: T('Readable file (well-formed XML)', 'Fichier lisible (XML bien formé)'),
+    metamodel: T('Valid BPMN elements (BPMN 2.0 metamodel)', 'Éléments BPMN valides (métamodèle BPMN 2.0)'),
+    references: T('Links between elements (references and scopes)', 'Liens entre éléments (références et portées)'),
     di: T('Every element drawn (DI)', 'Chaque élément dessiné (DI)'),
-    reimport: T('Reimported by bpmn-js', 'Réimport par bpmn-js'),
-    lint: T('bpmnlint rules', 'Règles bpmnlint'),
+    reimport: T('Opens again in the editor (bpmn-js reimport)', "Se rouvre dans l'éditeur (réimport bpmn-js)"),
+    lint: T('Modeling rules (bpmnlint)', 'Règles de modélisation (bpmnlint)'),
   }
   const COUNT_LABELS = [
     ['pools', T('pool', 'pool'), T('pools', 'pools')],
@@ -1010,17 +1331,32 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     ['annotations', T('annotation', 'annotation'), T('annotations', 'annotations')],
   ]
 
+  // Élément cité, cliquable : le canevas le sélectionne et le montre.
+  function elementLink(id, text) {
+    const link = document.createElement('button')
+    link.type = 'button'
+    link.className = 'chat-element-link'
+    link.textContent = text
+    link.title = T('Show this element on the canvas', 'Montrer cet élément sur le canevas')
+    link.addEventListener('click', () => window.dispatchEvent(new CustomEvent(SELECT_EVENT, { detail: { id } })))
+    return link
+  }
+
   function reportBox({ report: r, corrections }) {
     const checks = r.checks || []
     const passed = checks.filter((c) => c.ok).length
+    const names = new Map((r.issues || []).filter((i) => i.name).map((i) => [i.id, i.name]))
+    const warnings = (r.issues || []).filter((i) => i.category === 'warn')
+    const warned = warnings.length || r.warnings || 0
     const box = document.createElement('details')
-    box.className = 'chat-report' + (passed < checks.length ? ' fail' : '')
+    box.className = 'chat-report' + (passed < checks.length ? ' fail' : warned ? ' warn' : '')
     const summary = document.createElement('summary')
     const parts = [
       passed === checks.length
         ? T(`${passed}/${checks.length} checks passed`, `${passed}/${checks.length} contrôles réussis`)
         : T(`${checks.length - passed} of ${checks.length} checks failed`, `${checks.length - passed} contrôle${checks.length - passed > 1 ? 's' : ''} sur ${checks.length} en échec`),
     ]
+    if (warned) parts.push(T(`${num(warned)} warning${warned > 1 ? 's' : ''}`, `${num(warned)} avertissement${warned > 1 ? 's' : ''}`))
     if (corrections?.asked) {
       parts.push(T(
         `${corrections.asked} correction${corrections.asked > 1 ? 's' : ''} requested, ${corrections.kept} kept`,
@@ -1029,32 +1365,36 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       // Une correction non retenue a été défaite : le texte de la réponse peut encore en parler.
       if (corrections.kept < corrections.asked) parts.push(T('the last one did not reduce the problems and was undone', "la dernière ne réduisait pas les problèmes et a été annulée"))
     }
-    summary.textContent = `${passed === checks.length ? '✓' : '✗'} ${parts.join(' · ')}`
+    summary.textContent = `${passed < checks.length ? '✗' : warned ? '⚠' : '✓'} ${parts.join(' · ')}`
     box.append(summary)
 
     const counts = COUNT_LABELS.filter(([key]) => r.counts?.[key]).map(([key, one, many]) => `${num(r.counts[key])} ${r.counts[key] > 1 ? many : one}`)
-    if (r.warnings) counts.push(T(`${num(r.warnings)} bpmnlint warning${r.warnings > 1 ? 's' : ''}`, `${num(r.warnings)} avertissement${r.warnings > 1 ? 's' : ''} bpmnlint`))
     if (counts.length) {
       const line = document.createElement('p')
       line.className = 'chat-report-counts'
       line.textContent = counts.join(' · ')
       box.append(line)
     }
-    const names = new Map((r.issues || []).filter((i) => i.name).map((i) => [i.id, i.name]))
     const list = document.createElement('ul')
     for (const c of checks) {
       const li = document.createElement('li')
-      li.className = c.ok ? 'ok' : 'fail'
-      li.textContent = `${c.ok ? '✓' : '✗'} ${CHECK_LABELS[c.check] || c.check}`
-      if (!c.ok) {
+      const warnHere = c.check === 'lint' && c.ok && warned
+      li.className = !c.ok ? 'fail' : warnHere ? 'warn' : 'ok'
+      li.textContent = `${!c.ok ? '✗' : warnHere ? '⚠' : '✓'} ${CHECK_LABELS[c.check] || c.check}`
+      if (warnHere) li.append(T(`: ${num(warned)} warning${warned > 1 ? 's' : ''}`, ` : ${num(warned)} avertissement${warned > 1 ? 's' : ''}`))
+      // Erreurs du contrôle, puis, pour bpmnlint, ses avertissements (en orange).
+      const shown = [...(!c.ok ? c.problems || [] : []), ...(c.check === 'lint' ? warnings.map((w) => ({ ...w, warn: true })) : [])].slice(0, 8)
+      if (shown.length) {
         const problems = document.createElement('ul')
-        for (const p of (c.problems || []).slice(0, 8)) {
+        for (const p of shown) {
           const item = document.createElement('li')
+          if (p.warn) item.className = 'warn'
           const who = p.id ? names.get(p.id) || p.id : ''
-          item.textContent = who ? `${who} : ${p.message}` : p.message
+          if (who) item.append(elementLink(p.id, who), ' : ')
+          item.append(lintText(p.message))
           problems.append(item)
         }
-        const more = (c.problems?.length || 0) - 8 + (c.more || 0)
+        const more = (!c.ok ? (c.problems?.length || 0) + (c.more || 0) : 0) + (c.check === 'lint' ? warnings.length : 0) - shown.length
         if (more > 0) {
           const item = document.createElement('li')
           item.textContent = T(`and ${more} more`, `et ${more} de plus`)
@@ -1066,6 +1406,32 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     }
     box.append(list)
     return box
+  }
+
+  // Boutons d'action sous la réponse : la table de décision écrite, le fichier exporté.
+  function replyActions({ decisionId, exported }) {
+    if (!decisionId && !exported) return null
+    const row = document.createElement('div')
+    row.className = 'chat-actions'
+    if (decisionId) {
+      const open = document.createElement('button')
+      open.type = 'button'
+      open.className = 'btn'
+      open.textContent = T('Open the table', 'Ouvrir la table')
+      open.title = T('Open the decision table written by the co-pilot', 'Ouvrir la table de décision écrite par le Co-pilote')
+      open.addEventListener('click', () => window.dispatchEvent(new CustomEvent(OPEN_DECISION_EVENT, { detail: { decisionId } })))
+      row.append(open)
+    }
+    if (exported) {
+      const get = document.createElement('button')
+      get.type = 'button'
+      get.className = 'btn primary'
+      get.textContent = T(`Download ${exported.filename}`, `Télécharger ${exported.filename}`)
+      get.title = T('The file is downloaded only when you click.', 'Le fichier ne se télécharge que si vous cliquez.')
+      get.addEventListener('click', () => exported.download())
+      row.append(get)
+    }
+    return row
   }
 
   function traceLine({ model, started, text, attachments }) {
@@ -1082,15 +1448,30 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     return line
   }
 
-  function retryButton({ userMsg, text, attachments }) {
+  // Relance : le modèle se choisit au moment de relancer, la nouvelle réponse porte « Relance ».
+  function retryRow({ userMsg, text, attachments, label }) {
+    const row = document.createElement('div')
+    row.className = 'chat-retry-row'
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'btn chat-retry'
-    button.textContent = T('Retry from the same source', 'Relancer depuis la même source')
+    button.textContent = T('Retry with', 'Relancer avec')
     button.title = T(
-      'Puts the diagram back as it was before this reply, then sends the same request again, to the model chosen now.',
-      "Remet le diagramme dans l'état d'avant cette réponse, puis renvoie la même demande, au modèle choisi maintenant.",
+      'Puts the diagram back as it was before this reply, then sends the same request again, to the model chosen next to this button.',
+      "Remet le diagramme dans l'état d'avant cette réponse, puis renvoie la même demande, au modèle choisi à côté de ce bouton.",
     )
+    const pick = document.createElement('select')
+    pick.className = 'chat-retry-model'
+    pick.setAttribute('aria-label', T('Model for the retry', 'Modèle de la relance'))
+    for (const m of models) {
+      const option = document.createElement('option')
+      option.value = m.id
+      option.textContent = m.providerLabel && models.some((o) => o.providerLabel !== m.providerLabel) ? `${m.label} (${m.providerLabel})` : m.label
+      pick.append(option)
+    }
+    pick.value = currentId
+    pick.hidden = models.length < 2
+    if (pick.hidden) button.textContent = T('Retry from the same source', 'Relancer depuis la même source')
     button.addEventListener('click', async () => {
       if (controller) return
       const undone = await undoAiRound()
@@ -1098,9 +1479,11 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       // L'échange relancé quitte le fil : la nouvelle réponse le remplace.
       while (userMsg.nextSibling) userMsg.nextSibling.remove()
       userMsg.remove()
-      send(text, attachments, { rewind: true })
+      const chosen = pick.hidden ? '' : pick.value
+      send(text, attachments, { rewind: true, label, modelId: chosen && chosen !== currentId ? chosen : '' })
     })
-    return button
+    row.append(button, pick)
+    return row
   }
 
   // Version docker : le serveur fait la boucle et renvoie un flux SSE.

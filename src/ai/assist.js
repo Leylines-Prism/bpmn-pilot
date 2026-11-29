@@ -10,7 +10,7 @@
 
 import { CRITIQUE_POINTS, CRITIQUE_SEVERITIES } from './prompts.js'
 
-export const CRITIQUE_MIN_CHARS = 200 // en dessous, sans pièce jointe : une consigne, pas une description
+export const CRITIQUE_MIN_CHARS = 280 // en dessous, sans pièce jointe : une consigne, pas une description
 export const MAX_CORRECTIONS = 2
 const MAX_ISSUES = 6
 const SEVERITIES = ['blocking', 'major', 'minor']
@@ -23,9 +23,14 @@ ${CRITIQUE_POINTS}
 Severities:
 ${CRITIQUE_SEVERITIES}
 
+Report only the points whose answer would change the structure of the model (who does what, which paths, which outcomes).
+Leave out what a reasonable default covers. A short, clear request usually has no point, or one or two.
+When the diagram already open in the editor or the earlier conversation is given below, the request may change that diagram:
+review only the change, and never ask for what the diagram or the conversation already gives.
+
 Answer with JSON only, no other text:
-{"issues":[{"severity":"blocking","quote":"exact short passage of the request, or empty when the point is about something missing","question":"the question to ask the author"}]}
-At most ${MAX_ISSUES} issues, most severe first. Write the questions in the language of the request.
+{"issues":[{"severity":"blocking","quote":"exact short passage of the request, or empty when the point is about something missing","question":"the question to ask the author","assumption":"the reasonable default the diagram will be drawn with if the author does not answer, in a few words"}]}
+At most ${MAX_ISSUES} issues, most severe first. Write the questions and assumptions in the language of the request.
 If the request is clear enough to model, or is not about a process, answer {"issues":[]}.`
 
 export const wantsCritique = (text, attachments = []) => attachments.length > 0 || String(text || '').trim().length >= CRITIQUE_MIN_CHARS
@@ -50,15 +55,46 @@ export function parseCritique(reply) {
       severity: SEVERITIES.includes(i.severity) ? i.severity : 'minor',
       quote: typeof i.quote === 'string' ? i.quote.trim().slice(0, 300) : '',
       question: i.question.trim().slice(0, 500),
+      ...(typeof i.assumption === 'string' && i.assumption.trim() ? { assumption: i.assumption.trim().slice(0, 300) } : {}),
     }))
 }
 
-// Ajouté au message de l'utilisateur : le modèle dessine quand même, et dit ses hypothèses.
+// Ajouté au message de l'utilisateur : le modèle dessine quand même, avec les hypothèses de la
+// critique. Le panneau montre déjà chaque point et son hypothèse : la réponse ne les répète pas.
 export function critiqueNote(issues) {
-  const lines = issues.map((i) => `- [${i.severity}] ${i.quote ? `"${i.quote}": ` : ''}${i.question}`)
-  return `[A review of this request, shown to the user, found these open points:
+  const lines = issues.map((i) => `- [${i.severity}] ${i.quote ? `"${i.quote}": ` : ''}${i.question}${i.assumption ? ` Assumption: ${i.assumption}` : ''}`)
+  return `[A review of this request, shown to the user above your reply with the assumption of each point, found these open points:
 ${lines.join('\n')}
-Draw the process anyway, with a reasonable assumption for each point. End your reply with the assumptions you made, in one short list.]`
+Draw the process anyway, with the assumption given for each point (or a reasonable one when none is given).
+Do not list the points or the assumptions again in your reply: mention only an assumption you did not follow, and why.]`
+}
+
+// Ce que la critique sait du contexte : le diagramme ouvert (résultat de get_shapes) et la fin
+// de la conversation. Sans cela, une demande de modification paraît incomplète.
+const MAX_CONTEXT_SHAPES = 80
+const MAX_CONTEXT_TURNS = 4
+const MAX_CONTEXT_CHARS = 600
+export function critiqueContext({ shapes, messages = [] } = {}) {
+  const parts = []
+  const list = (shapes?.shapes || []).filter((s) => s && s.type)
+  if (list.length) {
+    const lines = list.slice(0, MAX_CONTEXT_SHAPES).map((s) => `- ${String(s.type).replace(/^bpmn:/, '')}${s.name ? `: ${String(s.name).replace(/\s+/g, ' ').slice(0, 80)}` : ''}`)
+    if (list.length > MAX_CONTEXT_SHAPES) lines.push(`- and ${list.length - MAX_CONTEXT_SHAPES} more`)
+    parts.push(`Diagram open in the editor (${list.length} shapes, ${(shapes.connections || []).length} connections):\n${lines.join('\n')}`)
+  }
+  const turns = []
+  for (const m of messages) {
+    const text = messageText(m.content)
+    if (text) turns.push(`${m.role === 'assistant' ? 'Co-pilot' : 'User'}: ${text.length > MAX_CONTEXT_CHARS ? text.slice(0, MAX_CONTEXT_CHARS) + '…' : text}`)
+  }
+  if (turns.length) parts.push(`Earlier conversation (latest last):\n${turns.slice(-MAX_CONTEXT_TURNS).join('\n')}`)
+  return parts.join('\n\n')
+}
+
+// Texte d'un message de l'historique, sans les notes de l'éditeur ni les résultats d'outils.
+function messageText(content) {
+  const raw = typeof content === 'string' ? content : Array.isArray(content) ? content.filter((p) => p?.type === 'text').map((p) => p.text).join('\n') : ''
+  return raw.replace(/\[(?:A review of this request|Automatic check by the editor|Note from the editor|An attachment or image|Image returned by)[\s\S]*?\]/g, '').replace(/\s+/g, ' ').trim()
 }
 
 const CHECK_NAMES = {
@@ -154,13 +190,20 @@ export function createAssist({ assist = {}, executeTool, emit, log = console.err
 
 // Critique de la demande. call(system, userText) renvoie le texte de la réponse du modèle.
 // Renvoie le texte à envoyer au modèle pour le dessin (la demande, avec les points relevés).
-export async function runCritique({ assist = {}, text, attachments = [], call, emit, signal, log = console.error }) {
+// context() : renvoie ce que la critique doit savoir du diagramme ouvert et de la conversation.
+export async function runCritique({ assist = {}, text, attachments = [], call, context, emit, signal, log = console.error }) {
   if (!assist.critique || !wantsCritique(text, attachments)) return text
   emit({ type: 'status', phase: 'critique' })
   let issues
   let failed = null // 'error' : l'appel a échoué ; 'unreadable' : réponse sans liste lisible
+  let known = ''
   try {
-    issues = parseCritique(await call(CRITIQUE_SYSTEM))
+    known = (await context?.()) || ''
+  } catch (err) {
+    log(`[chat] contexte de la critique indisponible : ${err.message}`)
+  }
+  try {
+    issues = parseCritique(await call(known ? `${CRITIQUE_SYSTEM}\n\n${known}` : CRITIQUE_SYSTEM))
     if (!issues) failed = 'unreadable'
   } catch (err) {
     if (signal?.aborted) throw err

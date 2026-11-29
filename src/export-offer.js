@@ -4,6 +4,9 @@
 
 import { T } from './i18n/lang.js'
 
+// Événement window { detail: { filename, download() } } : un fichier exporté par l'IA est prêt.
+export const EXPORT_READY_EVENT = 'bpmn-pilot-export-ready'
+
 // container : le canevas. download(content, filename, type) : le téléchargement du navigateur.
 export function createExportOffer({ container, download }) {
   const root = document.createElement('div')
@@ -44,8 +47,11 @@ export function createExportOffer({ container, download }) {
     text.textContent = T(`AI exported ${filename}`, `L'IA a exporté ${filename}`)
     root.title = savedOnServer
       ? T(`Saved on the server: exports/${filename}`, `Enregistré sur le serveur : exports/${filename}`)
-      : T('The file is downloaded only when you click Download.', 'Le fichier ne se télécharge que si tu cliques sur Télécharger.')
+      : T('The file is downloaded only when you click Download.', 'Le fichier ne se télécharge que si vous cliquez sur Télécharger.')
     root.hidden = false
+    // Le Co-pilote propose le même bouton sous sa réponse (src/chat-panel.js).
+    const offered = file
+    window.dispatchEvent(new CustomEvent(EXPORT_READY_EVENT, { detail: { filename, download: () => download(offered.content, offered.filename, offered.type) } }))
   }
 
   return { show }

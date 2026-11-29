@@ -23,6 +23,7 @@ import { T, num } from './i18n/lang.js'
 import { getHistory, isHistoryReload } from './history.js'
 import { fontOf, textColorOf } from './label-style.js'
 import { track } from './analytics.js'
+import { confirmDialog } from './confirm-dialog.js'
 
 // Outils qui modifient le diagramme.
 const WRITE_TOOLS = ['add_shapes', 'connect_shapes', 'update_elements', 'style_elements', 'remove_elements', 'set_diagram_xml', 'import_mermaid', 'layout_diagram', 'move_elements', 'duplicate_elements', 'undo', 'redo', 'link_decision', 'set_decision_table', 'set_task_form', 'apply_log_frequencies', 'set_report_commentary']
@@ -38,6 +39,10 @@ const MARKER_CHANGED = 'ai-changed'
 const OVERLAY_TYPE = 'ai-change'
 
 let current = null
+
+// Événement window { detail: { state: 'active' | 'undone' } } : les changements du tour en cours
+// sont visibles, ou ont tous été annulés (Ctrl+Z). Le chat grise alors la réponse.
+export const AI_ROUND_EVENT = 'bpmn-pilot-ai-round'
 
 // Nouveau tour : le chat l'appelle à chaque message envoyé.
 export function newAiRound() {
@@ -83,6 +88,11 @@ function createTracker(modeler) {
   // Formes présentes au début du tour, pour juger de l'ampleur du changement.
   let shapesAtStart = null
   let showOutlines = false
+  // Le tour a remplacé tout le diagramme (set_diagram_xml, import_mermaid) : les nombres
+  // d'ajouts et de suppressions ne disent rien, la pilule dit « redessiné entièrement ».
+  let redrawn = false
+  // Le tour a montré des changements : leur disparition veut dire qu'ils ont été annulés.
+  let shown = false
   let inTool = 0
   let marked = []
 
@@ -118,10 +128,12 @@ function createTracker(modeler) {
   // remonte (Ctrl+Y rétablit pas à pas). Sinon on recharge la copie du début du tour.
   async function undoRound() {
     if (!start) return null
-    if (handEdits && !confirm(T(
-      "Undo the AI's changes? Your own changes made since then will be undone too.",
-      "Annuler les changements de l'IA ? Vos retouches faites depuis seront annulées aussi.",
-    ))) return false
+    if (handEdits && !(await confirmDialog({
+      title: T("Undo the AI's changes?", "Annuler les changements de l'IA ?"),
+      message: T('Your own changes made since then will be undone too.', 'Vos retouches faites depuis seront annulées aussi.'),
+      confirm: T("Undo the AI's changes", "Annuler les changements de l'IA"),
+      cancel: T('Keep', 'Garder'),
+    }))) return false
     if (!start.reloaded) {
       while (commandStack._stackIdx > start.stackIdx && commandStack.canUndo()) commandStack.undo()
       return true
@@ -163,6 +175,7 @@ function createTracker(modeler) {
 
   async function run(name, call) {
     if (shapesAtStart === null) shapesAtStart = countShapes()
+    if (name === 'set_diagram_xml' || name === 'import_mermaid') redrawn = true
     if (!start) {
       const { xml } = await modeler.saveXML({ format: true })
       start = { xml, stackIdx: commandStack._stackIdx, copies: getHistory()?.copies() ?? 0, reloaded: false }
@@ -249,8 +262,12 @@ function createTracker(modeler) {
     const total = added.length + changed.length + removed.length
     if (!total) {
       pill.root.hidden = true
+      if (shown) window.dispatchEvent(new CustomEvent(AI_ROUND_EVENT, { detail: { state: 'undone' } }))
+      shown = false
       return
     }
+    if (!shown) window.dispatchEvent(new CustomEvent(AI_ROUND_EVENT, { detail: { state: 'active' } }))
+    shown = true
     const shapesTouched = [...added, ...changed].filter((el) => !el.waypoints).length
     const quiet =
       shapesAtStart === 0 ||
@@ -261,7 +278,13 @@ function createTracker(modeler) {
       for (const el of changed) mark(el, MARKER_CHANGED)
     }
     const rec = (el) => ({ shape: !el.waypoints })
-    pill.update({ added: added.map(rec), changed: changed.map(rec), removed, quiet, drawn: shapesAtStart === 0, showing: !quiet || showOutlines, canCompare: !!start })
+    // Diagramme remplacé : vide avant (ou réduit à l'événement de début d'un nouveau diagramme),
+    // c'est « dessiné » ; si la plupart des formes d'avant ont disparu (nouveaux identifiants),
+    // c'est « redessiné entièrement ». Un remplacement qui garde les formes (correction annulée,
+    // retouche du XML) garde le décompte habituel.
+    const removedShapes = removed.filter((e) => e.shape).length
+    const whole = !redrawn ? null : shapesAtStart <= 1 ? 'drawn' : removedShapes >= Math.max(2, shapesAtStart * 0.5) ? 'redrawn' : null
+    pill.update({ added: added.map(rec), changed: changed.map(rec), removed, quiet, drawn: shapesAtStart === 0 || whole === 'drawn', redrawn: whole === 'redrawn' ? countShapes() : 0, total: countShapes(), showing: !quiet || showOutlines, canCompare: !!start })
     pill.root.hidden = false
   }
 
@@ -270,6 +293,8 @@ function createTracker(modeler) {
     baseline = new Map()
     shapesAtStart = null
     showOutlines = false
+    redrawn = false
+    shown = false
     start = null
     handEdits = false
     pill.root.hidden = true
@@ -324,7 +349,7 @@ function createPill() {
   root.append(button, compare, undo, close)
 
   // Les nombres comptent les formes. Les liaisons ne sont citées que si l'IA n'a changé qu'elles.
-  function update({ added, changed, removed, quiet, drawn, showing, canCompare }) {
+  function update({ added, changed, removed, quiet, drawn, redrawn, total, showing, canCompare }) {
     compare.hidden = !canCompare
     undo.hidden = !canCompare
     const shapes = (list) => list.filter((e) => e.shape).length
@@ -332,8 +357,11 @@ function createPill() {
     const c = shapes(changed)
     const r = shapes(removed)
     const parts = []
-    if (drawn && !c && !r) {
-      parts.push(T(`diagram drawn, ${num(a)} ${a > 1 ? 'shapes' : 'shape'}`, `diagramme dessiné, ${num(a)} forme${a > 1 ? 's' : ''}`))
+    if (drawn) {
+      parts.push(T(`diagram drawn, ${num(total)} ${total > 1 ? 'shapes' : 'shape'}`, `diagramme dessiné, ${num(total)} forme${total > 1 ? 's' : ''}`))
+    } else if (redrawn) {
+      // Avant / après compare les éléments un à un : c'est là que se lit ce qui a vraiment changé.
+      parts.push(T(`diagram redrawn entirely, ${num(redrawn)} ${redrawn > 1 ? 'shapes' : 'shape'}`, `diagramme redessiné entièrement, ${num(redrawn)} forme${redrawn > 1 ? 's' : ''}`))
     } else if (a || c || r) {
       if (a) parts.push(T(`${num(a)} added`, `${num(a)} ajouté${a > 1 ? 's' : ''}`))
       if (c) parts.push(T(`${num(c)} changed`, `${num(c)} modifié${c > 1 ? 's' : ''}`))
@@ -351,11 +379,12 @@ function createPill() {
 
     const lines = []
     const removedShapes = removed.filter((e) => e.shape)
-    if (removedShapes.length) {
+    if (removedShapes.length && !redrawn) {
       lines.push(T('Removed:', 'Supprimés :'))
       for (const e of removedShapes) lines.push(`• ${e.name || e.type.replace('bpmn:', '')}`)
       lines.push('')
     }
+    if (redrawn) lines.push(T('The AI replaced the whole diagram. Before / after shows what really changed.', "L'IA a remplacé tout le diagramme. Avant / après montre ce qui a vraiment changé."), '')
     if (quiet) {
       lines.push(showing ? T('Click to hide the outlines', 'Cliquer pour masquer les contours') : T('Click to outline the changes', 'Cliquer pour entourer les changements'))
     }
