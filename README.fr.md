@@ -175,7 +175,6 @@ Pour apprendre la notation :
 
 - [Référence BPMN de Camunda](https://camunda.com/bpmn/reference/) : chaque symbole et son usage (en anglais).
 - [Camunda Academy](https://academy.camunda.com/page/bpmn) : cours en ligne de modélisation BPMN (en anglais).
-- [Tutoriel de Lucidchart](https://lucid.co/fr/diagramme/bpmn/tutoriel) : une introduction à la notation.
 - [Affiche BPMN 2.0](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_FR.pdf) (PDF) : tous les symboles sur une page.
 - Chaîne YouTube [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603) : cours en vidéo.
 
