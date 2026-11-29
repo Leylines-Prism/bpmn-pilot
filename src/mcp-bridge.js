@@ -253,6 +253,12 @@ export function createTools(modeler, { exportDiagram, processReport, decisions, 
   return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
 }
 
+// Processus principal d'une racine : le processus lui-même, ou celui du premier pool qui en a un.
+function processOfRoot(bo) {
+  if (bo?.$instanceOf?.('bpmn:Process')) return bo
+  return (bo?.participants || []).find((p) => p.processRef)?.processRef || null
+}
+
 function versionTools(versions) {
   const need = () => {
     if (!versions) throw new Error('Named versions are not available in this editor.')
@@ -846,12 +852,23 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
           const root = canvas.getRootElement()
           if (spec.id === root.id) {
             const fields = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
-            const other = Object.keys(spec).filter((k) => k !== 'id' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
-            if (other.length || !fields.length) throw new Error(`The diagram root ${spec.id} takes only the process identity: ${IDENTITY_FIELDS.join(', ')}`)
-            const props = {}
-            for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
-            modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
-            updated.push({ previousId: spec.id, id: root.id, type: root.type, identity: fields })
+            const other = Object.keys(spec).filter((k) => k !== 'id' && k !== 'name' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
+            if (other.length || (!fields.length && spec.name === undefined)) {
+              throw new Error(`The diagram root ${spec.id} takes only the process name and identity: name, ${IDENTITY_FIELDS.join(', ')}`)
+            }
+            // Nom du processus principal (champ Nom du panneau) : le processus lui-même, ou celui
+            // du premier couloir quand le diagramme a des pools.
+            if (spec.name !== undefined) {
+              const process = processOfRoot(getBusinessObject(root))
+              if (!process) throw new Error(`No process to name in ${spec.id}: name the pool with its own id`)
+              modeling.updateModdleProperties(root, process, { name: (spec.name || '').trim() || undefined })
+            }
+            if (fields.length) {
+              const props = {}
+              for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
+              modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
+            }
+            updated.push({ previousId: spec.id, id: root.id, type: root.type, ...(spec.name !== undefined ? { name: (spec.name || '').trim() } : {}), identity: fields })
             continue
           }
           const misplaced = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)

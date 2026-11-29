@@ -334,7 +334,7 @@ export function buildTools(z) {
       title: 'Update elements',
       description:
         'Changes the name, type, marker, event settings, Documentation, branch probability or condition, timer, and the activity fields (assignee, systems, RACI, AI potential, risks, controls, requirements, user stories, acceptance criteria) of elements. ' +
-        'With the id of the diagram root from get_shapes (process, or collaboration when there are pools), it sets the process identity: owner, version, status, approval date, scope. ' +
+        'With the id of the diagram root from get_shapes (process, or collaboration when there are pools), it sets the process name and identity: owner, version, status, approval date, scope. ' +
         'Only the fields given change; an empty string or null clears one. The activity fields apply to activities only. A type change can produce a new id, returned in the result. Colors and fonts: style_elements; positions: move_elements or layout_diagram.',
       annotations: edit(false, false),
       inputSchema: {
