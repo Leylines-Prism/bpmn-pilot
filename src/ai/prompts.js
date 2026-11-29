@@ -154,7 +154,9 @@ ${participants ? `\nParticipants: ${participants}\n` : ''}
         `Review the BPMN diagram open in the editor. Do not change anything.
 
 - Read it with get_shapes, look at it with get_diagram_image, and run validate_diagram.
+- Look at the image as a reader: name at least one defect (crossed or stacked flows, a flow under a shape, a cramped area beside an empty one, a label on a line), or say why there is none.
 - List the problems, most important first: validation errors, then breaches of the modeling rules of this server (names, gateways, events, happy path, layout), then what is unclear for a reader.
+- Then the removal test: which task, gateway, flow or label could go, or merge with another, without losing meaning?
 - For each problem, name the element and propose a concrete fix, such as a better name.
 - End with a short verdict, and ask me which fixes to apply.
 Reply in the language of the diagram's names.`,

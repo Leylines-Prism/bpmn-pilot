@@ -798,7 +798,7 @@
             <tr><td>Every element drawn (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
             <tr><td>Opens again in the editor (bpmn-js reimport)</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
             <tr><td>Modeling rules (bpmnlint)</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
-            <tr><td>Readable drawing (overlaps and labels)</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label</td></tr>
+            <tr><td>Readable drawing (overlaps, labels and flow routes)</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label, flow passing under a shape that is neither its source nor its target, two flows drawn on top of each other, slanted flow segment, two flows leaving or reaching a task or an event at the same point, more than 50 tasks, events and gateways on one level (above that, group steps into collapsed sub-processes)</td></tr>
           </tbody>
         </table></div>
         <h3 id="checks-mcp">With an MCP agent</h3>

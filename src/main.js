@@ -111,6 +111,7 @@ import { onSharedFragment, readSharedFragment, setupShareDialog, takeSharedFragm
 import { confirmDialog } from './confirm-dialog.js'
 import { drawioToBpmn, looksLikeDrawio } from './flowchart/drawio.js'
 import { extractFromPng, extractFromSvg } from './embedded-diagram.js'
+import { withAccessibility } from './svg-a11y.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -972,7 +973,7 @@ async function buildPack(choices, progress) {
         }
       }
       if (!hasShapes(modeler)) continue
-      if (choices.svg) await add(i, `${label}.svg`, (await modeler.saveSVG()).svg)
+      if (choices.svg) await add(i, `${label}.svg`, withAccessibility(modeler, (await modeler.saveSVG()).svg, { title: label }))
       for (const format of Object.keys(PACK_FORMATS)) {
         if (!choices[format]) continue
         if (format === 'pdf') { await add(i, `${label}.pdf`, (await renderExport(modeler, 'pdf')).content); continue }

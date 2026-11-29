@@ -798,7 +798,7 @@
             <tr><td>Chaque élément dessiné (DI)</td><td>élément du modèle jamais dessiné, forme sans dimensions, flux avec moins de deux points, élément dessiné deux fois, dessin qui renvoie à un élément absent</td></tr>
             <tr><td>Se rouvre dans l'éditeur (réimport bpmn-js)</td><td>avertissement de bpmn-js en relisant le document, en plus de ceux déjà relevés par le métamodèle</td></tr>
             <tr><td>Règles de modélisation (bpmnlint)</td><td>erreur des règles recommandées : élément isolé, début ou fin manquant, élément sans nom, passerelle superflue… (les avertissements sont comptés sans faire échouer le contrôle)</td></tr>
-            <tr><td>Dessin lisible (chevauchements et étiquettes)</td><td>deux formes qui se chevauchent ; en avertissements, sans faire échouer le contrôle : étiquette posée sur une forme ou sur une autre étiquette, flux qui traverse une étiquette</td></tr>
+            <tr><td>Dessin lisible (chevauchements, étiquettes et tracé des flux)</td><td>deux formes qui se chevauchent ; en avertissements, sans faire échouer le contrôle : étiquette posée sur une forme ou sur une autre étiquette, flux qui traverse une étiquette, flux qui passe sous une forme qui n'est ni sa source ni sa cible, deux flux tracés l'un sur l'autre, tronçon de flux en biais, deux flux qui partent d'une tâche ou d'un événement, ou y arrivent, au même point, plus de 50 tâches, événements et passerelles sur un même niveau (au-delà, regroupez des étapes dans des sous-processus repliés)</td></tr>
           </tbody>
         </table></div>
         <h3 id="controles-mcp">Avec un agent MCP</h3>

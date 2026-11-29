@@ -71,7 +71,9 @@ Modeling rules (validate_diagram checks most of them):
 - Work done by an AI agent that decides its own steps (LLM, assistant, bot): an AI agent step. An expanded AdHocSubProcess with agent: true, named after its goal; its tools as ServiceTasks inside it (parent: its id, no sequence flows between them, no start or end event inside); then a UserTask that reviews its result before it is used; and a timer or error boundary event leading to manual handling. validate_diagram warns when the review or the exit is missing.
 - Lanes only when the user names roles or departments. Separate organizations are separate pools linked by message flows.
 - No retry loops for technical failures. A loop back is for a business reason ("Correct the request").
-- Keep default sizes. Use color only to convey meaning, and say what it means.`
+- Merge tasks that always run together. Drop gateways with one path and labels that repeat the shape.
+- Over 50 tasks, events and gateways on a level: an overview of collapsed subprocesses holding the detail. On an existing diagram, ask first.
+- Keep default sizes. Color only for meaning, on one or two elements or a code the user asks for. Say what it means.`
 
 // Polices proposées par l'éditeur (src/label-style.js, FONTS), recopiées ici : ce module n'importe rien.
 const FONT_NAMES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Palatino Linotype', 'Comic Sans MS']
@@ -489,7 +491,7 @@ export function buildTools(z) {
       description:
         'Checks the diagram. Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
-        'readable drawing (overlapping shapes are errors; labels on a shape or label, flows crossing a label are warnings). ' +
+        'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted or sharing a point; over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
         'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model). ' +
         'Read-only: fix with the editing tools, then validate again.',

@@ -46,8 +46,11 @@ Mermaid flowchart. Finish with `layout_diagram`.
 ## 4. Check
 
 Call `validate_diagram` and fix every error it reports, then look at the result with
-`get_diagram_image`. When the user will run the diagram in Camunda, call `validate_diagram` with
-`target` (`camunda8` or `camunda7`) and list the settings left to fill in.
+`get_diagram_image`. Name at least one defect you see (crossed or stacked flows, a flow under a
+shape, a cramped area beside an empty one, a label on a line), or say why there is none. Fix it by
+reorganizing first (another order, a lane, a subprocess, a shorter name), then by moving shapes. When the user
+will run the diagram in Camunda, call `validate_diagram` with `target` (`camunda8` or `camunda7`)
+and list the settings left to fill in.
 
 ## 5. Compare the drawing with the request
 

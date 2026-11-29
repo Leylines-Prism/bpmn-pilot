@@ -143,3 +143,53 @@ test('labels on shapes or on each other, and flows through labels, are warnings 
   assert.ok(r.warnings.some((w) => /F2 crosses the label of E "Done"/.test(w.message)))
   assert.equal(problemCount(report), 0)
 })
+
+// Tracés des flux (règles de connecteurs reprises de diagram-design) et taille d'un niveau.
+test('a flow under another shape, a slanted segment, stacked flows and a shared point are warnings', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:task id="A" name="One" /><bpmn:task id="B" name="Two" /><bpmn:task id="C" name="Three" />` +
+    `<bpmn:task id="Q" name="Four" /><bpmn:endEvent id="E" name="Done" />` +
+    `<bpmn:sequenceFlow id="F1" sourceRef="A" targetRef="C" /><bpmn:sequenceFlow id="F2" sourceRef="B" targetRef="Q" />` +
+    `<bpmn:sequenceFlow id="F3" sourceRef="C" targetRef="E" /><bpmn:sequenceFlow id="F4" sourceRef="Q" targetRef="E" /></bpmn:process>`
+  const di = box('A', 0, 0) + box('B', 200, 0) + box('C', 400, 0) + box('Q', 400, 300) + box('E', 700, 200, 36, 36) +
+    path('F1', [[100, 40], [400, 40]]) + // passe sous B
+    path('F2', [[300, 80], [400, 300]]) + // en biais
+    path('F3', [[500, 40], [600, 40], [600, 218], [700, 218]]) +
+    path('F4', [[500, 340], [600, 340], [600, 218], [700, 218]]) // arrive au même point que F3
+  const r = byId(await checkXml(doc(semantic, di), { moddle })).readability
+  assert.equal(r.ok, true)
+  const has = (re) => r.warnings.some((w) => re.test(w.message))
+  assert.ok(has(/F1 passes under B "Two"/))
+  assert.ok(has(/F2 has a slanted segment/))
+  assert.ok(has(/F3 and F4 reach E "Done" at the same point/))
+})
+
+test('flows split or joined by a gateway from one point, and parallel flows apart, are not warned', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:exclusiveGateway id="G" /><bpmn:task id="A" name="One" /><bpmn:task id="B" name="Two" />` +
+    `<bpmn:task id="C" name="Three" /><bpmn:task id="Q" name="Four" />` +
+    `<bpmn:sequenceFlow id="F1" sourceRef="G" targetRef="A" /><bpmn:sequenceFlow id="F2" sourceRef="G" targetRef="B" />` +
+    `<bpmn:sequenceFlow id="F3" sourceRef="C" targetRef="Q" /><bpmn:sequenceFlow id="F4" sourceRef="A" targetRef="B" /></bpmn:process>`
+  const di = box('G', 0, 100, 50, 50) + box('A', 200, 0) + box('B', 200, 200) + box('C', 0, 400) + box('Q', 400, 400) +
+    path('F1', [[25, 100], [25, 40], [200, 40]]) + path('F2', [[25, 150], [25, 240], [200, 240]]) +
+    path('F3', [[100, 440], [400, 440]]) + path('F4', [[250, 80], [250, 200]])
+  const r = byId(await checkXml(doc(semantic, di), { moddle })).readability
+  assert.equal(r.warnings, undefined)
+})
+
+test('two flows drawn on the same line are stacked', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:task id="A" name="One" /><bpmn:task id="B" name="Two" /><bpmn:task id="C" name="Three" /><bpmn:task id="Q" name="Four" />` +
+    `<bpmn:sequenceFlow id="F1" sourceRef="A" targetRef="C" /><bpmn:sequenceFlow id="F2" sourceRef="B" targetRef="Q" /></bpmn:process>`
+  const di = box('A', 0, 0) + box('B', 0, 300) + box('C', 400, 0) + box('Q', 400, 300) +
+    path('F1', [[100, 40], [200, 40], [200, 160], [300, 160], [300, 40], [400, 40]]) +
+    path('F2', [[100, 340], [200, 340], [200, 160], [300, 160], [300, 340], [400, 340]])
+  const r = byId(await checkXml(doc(semantic, di), { moddle })).readability
+  assert.ok(r.warnings.some((w) => /F1 and F2 run on top of each other/.test(w.message)))
+})
+
+test('a level with more than 50 tasks, events and gateways is a warning', async () => {
+  const tasks = (n) => Array.from({ length: n }, (_, i) => `<bpmn:task id="T${i}" name="Step ${i}" />`).join('')
+  const shapes = (n) => Array.from({ length: n }, (_, i) => box(`T${i}`, (i % 10) * 150, Math.floor(i / 10) * 120)).join('')
+  const at = async (n) => byId(await checkXml(doc(`<bpmn:process id="P">${tasks(n)}</bpmn:process>`, shapes(n)), { moddle })).readability
+  assert.equal((await at(50)).warnings, undefined)
+  const r = await at(51)
+  assert.ok(r.warnings.some((w) => /this level shows 51 tasks, events and gateways: above 50/.test(w.message)))
+})
