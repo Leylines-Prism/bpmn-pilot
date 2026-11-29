@@ -14,7 +14,7 @@ import { useService } from 'bpmn-js-properties-panel'
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { T, lang } from '../i18n/lang.js'
 import { FORMS_CHANGED } from './form-service.js'
-import { canHoldForm, formOf, formFields, formVariables, checkForm } from './form-store.js'
+import { canHoldForm, formOf, unreadableFormOf, formFields, formVariables, checkForm } from './form-store.js'
 
 const html = htm.bind(h)
 const TYPE = 'form-badge'
@@ -74,6 +74,20 @@ function FormEntry({ element, id }) {
       ${message ? html`<p class="form-message">${message}</p>` : null}
     </div>`
   }
+  if (unreadableFormOf(bo)) {
+    return html`<div class="bio-properties-panel-entry form-entry" data-entry-id=${id}>
+      <p class="form-broken">${T(
+        'The form stored here is unreadable (damaged JSON text, or no list of components). It is kept as it is: export its text to repair it, or replace it.',
+        'Le formulaire rangé ici est illisible (texte JSON abîmé, ou sans liste de composants). Il est gardé tel quel : exportez son texte pour le réparer, ou remplacez-le.')}</p>
+      <div class="dmn-actions column">
+        <button type="button" class="dmn-button primary" onClick=${() => actions.exportRaw(element)}>${T('Export its text', 'Exporter son texte')}</button>
+        <button type="button" class="dmn-button" onClick=${() => actions.importFileFor(element)}>${T('Replace with a .form file…', 'Remplacer par un fichier .form…')}</button>
+        <button type="button" class="dmn-button" onClick=${() => run(() => { const target = actions.service.createFor(element); actions.open(target); return T('Replaced with an empty form. Ctrl+Z brings the old text back.', 'Remplacé par un formulaire vide. Ctrl+Z rétablit l\'ancien texte.') })}>
+          ${T('Replace with an empty form', 'Remplacer par un formulaire vide')}</button>
+      </div>
+      ${message ? html`<p class="form-message">${message}</p>` : null}
+    </div>`
+  }
   return html`<div class="bio-properties-panel-entry form-entry" data-entry-id=${id}>
     <p class="form-empty">${is(element, 'bpmn:StartEvent')
       ? T('No form at the start of the process.', 'Aucun formulaire au début du processus.')
@@ -100,7 +114,7 @@ FormPropertiesProvider.prototype.getGroups = function (element) {
       id: FORM_GROUP,
       label: T('Form', 'Formulaire'),
       shouldOpen: true,
-      entries: [{ id: 'bpmn-pilot-form-entry', component: FormEntry, isEdited: () => !!formOf(getBusinessObject(element)) }],
+      entries: [{ id: 'bpmn-pilot-form-entry', component: FormEntry, isEdited: () => !!(formOf(getBusinessObject(element)) || unreadableFormOf(getBusinessObject(element))) }],
     }
     const general = groups.findIndex((g) => g.id === 'general')
     groups.splice(general + 1, 0, group)
@@ -125,17 +139,20 @@ export function setupFormLinks(modeler, wiring) {
   function badgeFor(element) {
     const bo = getBusinessObject(element)
     const schema = formOf(bo)
+    const broken = !schema && !!unreadableFormOf(bo)
     const label = (bo.name || element.id).trim()
     const button = document.createElement('button')
     button.type = 'button'
-    button.className = schema ? 'form-badge' : 'form-badge empty'
-    button.innerHTML = schema ? FORM_ICON : ''
+    button.className = schema ? 'form-badge' : broken ? 'form-badge broken' : 'form-badge empty'
+    button.innerHTML = schema || broken ? FORM_ICON : ''
     const span = document.createElement('span')
-    span.textContent = schema ? T('Form', 'Formulaire') : `+ ${T('Form', 'Formulaire')}`
+    span.textContent = schema ? T('Form', 'Formulaire') : broken ? T('Unreadable', 'Illisible') : `+ ${T('Form', 'Formulaire')}`
     button.append(span)
     button.title = schema
       ? T(`Open the form of “${label}” (${formFields(schema).length} field(s))`, `Ouvrir le formulaire de « ${label} » (${formFields(schema).length} champ(s))`)
-      : T(`Create a form for “${label}”`, `Créer un formulaire pour « ${label} »`)
+      : broken
+        ? T(`The form of “${label}” is unreadable: see the Form group of the panel`, `Le formulaire de « ${label} » est illisible : voir le groupe Formulaire du panneau`)
+        : T(`Create a form for “${label}”`, `Créer un formulaire pour « ${label} »`)
     button.setAttribute('aria-label', button.title)
     for (const type of ['mousedown', 'pointerdown', 'dblclick']) button.addEventListener(type, (e) => e.stopPropagation())
     button.addEventListener('click', (e) => {
@@ -156,7 +173,7 @@ export function setupFormLinks(modeler, wiring) {
     if (!canHoldForm(bo)) return
     const start = is(element, 'bpmn:StartEvent')
     // Un événement de début sans formulaire n'a pas de pastille : ce serait trop chargé.
-    if (start && !formOf(bo)) return
+    if (start && !formOf(bo) && !unreadableFormOf(bo)) return
     overlays.add(element, TYPE, { position: start ? { top: -24, left: -22 } : { bottom: -11, left: 8 }, html: badgeFor(element) })
   }
 

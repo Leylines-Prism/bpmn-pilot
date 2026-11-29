@@ -35,6 +35,13 @@ export function formOf(bo) {
 
 export const hasForm = (bo) => !!formOf(bo)
 
+// Texte d'un formulaire présent mais illisible (JSON abîmé, ou sans liste de composants), ou null.
+// Il est gardé tel quel : l'interface le signale au lieu de le traiter comme absent.
+export function unreadableFormOf(bo) {
+  const text = taskFormOf(bo)?.schema
+  return text?.trim() && !formOf(bo) ? text : null
+}
+
 // Identifiant de formulaire tiré de l'élément : Form_<id de l'élément>.
 export const formIdFor = (bo) => `Form_${String(bo?.id || 'task').replace(/[^\w-]/g, '_')}`
 
@@ -171,6 +178,26 @@ export function checkForm(schema) {
     if (!f.label) out.push({ level: 'info', code: 'no-label', text: `Field "${f.key}" has no label.`, fr: `Le champ « ${f.key} » n'a pas de libellé.` })
     if (!KEY_RE.test(f.key.split('.').pop())) out.push({ level: 'warning', code: 'bad-key', text: `Key "${f.key}" is not a valid variable name (letters, digits and _ only).`, fr: `La clé « ${f.key} » n'est pas un nom de variable valide (lettres, chiffres et _ seulement).` })
   }
+  return out
+}
+
+// Composants que l'aperçu de BPMN Pilot ne peut pas montrer : sa politique de sécurité (CSP)
+// n'autorise que les images de la page ou en data:, et aucun cadre ni document extérieur.
+// [{ type, label, source }], dans l'ordre du formulaire, conteneurs compris.
+const LOCAL_IMAGE = /^(data:|blob:|\/(?!\/)|\.{1,2}\/)/i
+export function previewLimits(schema) {
+  const out = []
+  const walk = (components) => {
+    for (const c of components || []) {
+      if (!c || typeof c !== 'object') continue
+      if (CONTAINERS.has(c.type)) walk(c.components)
+      const label = c.label || c.alt || ''
+      if (c.type === 'image' && c.source && !LOCAL_IMAGE.test(String(c.source).trim())) out.push({ type: 'image', label, source: String(c.source) })
+      else if (c.type === 'iframe' && c.url) out.push({ type: 'iframe', label, source: String(c.url) })
+      else if (c.type === 'documentPreview') out.push({ type: 'documentPreview', label, source: c.dataSource ? String(c.dataSource) : '' })
+    }
+  }
+  walk(schema?.components)
   return out
 }
 

@@ -16,10 +16,12 @@ html:not(.expert) [data-group-id="group-bpmn-pilot-form"] { display: none !impor
 .form-badge:hover, .form-badge:focus-visible { background: #53389E; outline: none; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(105, 65, 198, 0.35); }
 .form-badge.empty { background: #FFFFFF; color: #6941C6; border: 1.5px dashed #6941C6; box-shadow: none; }
 .form-badge.empty:hover, .form-badge.empty:focus-visible { background: #F4F0FF; }
+.form-badge.broken { background: #FFFFFF; color: #B42318; border: 1.5px dashed #B42318; box-shadow: none; }
 body.presenting .form-badge.empty, .djs-container.simulation .form-badge { display: none; }
 
 /* Groupe « Formulaire » du panneau de propriétés : mêmes boutons que le groupe DMN. */
 #properties-panel .form-entry { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+#properties-panel .form-entry .form-broken { margin: 0; font-size: 12px; line-height: 18px; color: var(--danger, #B42318); }
 #properties-panel .form-entry .form-summary, #properties-panel .form-entry .form-empty, #properties-panel .form-entry .form-message { margin: 0; font-size: 12px; line-height: 18px; color: var(--ink-muted); }
 #properties-panel .form-fields { margin: 0; padding-left: 18px; font-size: 12px; line-height: 17px; }
 #properties-panel .form-fields code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
@@ -51,7 +53,13 @@ body.presenting .form-badge.empty, .djs-container.simulation .form-badge { displ
 #form-dialog .fm-grow { flex: 1; }
 #form-dialog .fm-status { margin: 0; padding: 6px var(--space-4); font-size: 13px; background: var(--accent-soft); color: var(--ink); }
 #form-dialog .fm-status.error { background: color-mix(in srgb, #B42318 12%, transparent); }
+#form-dialog .fm-findings { margin: 0; padding: 6px var(--space-4); font-size: 13px; background: color-mix(in srgb, var(--warm) 14%, transparent); color: var(--ink); }
 #form-dialog .fm-status[hidden], #form-dialog [hidden] { display: none !important; }
+#form-dialog .fm-tabs button:disabled { opacity: 0.45; cursor: not-allowed; }
+#form-dialog .fm-preview-note { margin: 0; padding: 8px var(--space-4); font-size: 12px; line-height: 17px; background: #FFF6E5; color: #5B3A00; border-bottom: 1px solid #F2DDB0; }
+#form-dialog .fm-sample-title { margin-top: var(--space-4) !important; }
+#form-dialog .fm-preview-data textarea { display: block; box-sizing: border-box; width: 100%; margin: 0 0 6px; padding: 8px; border: 1px solid #D0D4DC; border-radius: 6px; background: #FFFFFF; color: #22242A; font: 12px/1.45 var(--font-mono); resize: vertical; }
+#form-dialog .fm-sample-error { margin: 0 0 6px; font-size: 12px; color: #B42318; }
 #form-dialog .fm-main { flex: 1; min-height: 0; display: flex; }
 #form-dialog .fm-body, #form-dialog .fm-preview { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: auto; background: #FFFFFF; color: #22242A; color-scheme: light; }
 #form-dialog .fm-body .fjs-editor-container { height: 100%; }
@@ -75,3 +83,7 @@ body.presenting .form-badge.empty, .djs-container.simulation .form-badge { displ
   #form-dialog .fm-preview { flex-direction: column; }
   #form-dialog .fm-preview-data { width: auto; border-left: 0; border-top: 1px solid #E4E6EB; }
 }
+
+/* Bouton Appliquer des données d'essai : même allure que Réinitialiser, sur fond clair. */
+#form-dialog #fm-sample-apply { border: 1px solid #D0D4DC; background: #FFFFFF; color: #22242A; }
+#form-dialog #fm-sample-apply:hover, #form-dialog #fm-sample-apply:focus-visible { background: #F4F5F7; }

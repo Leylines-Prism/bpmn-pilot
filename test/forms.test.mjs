@@ -8,7 +8,8 @@ import { BpmnModdle } from 'bpmn-moddle'
 import { Linter } from 'bpmnlint'
 import zeebe from 'zeebe-bpmn-moddle/resources/zeebe.json' with { type: 'json' }
 import bpmnpilot from '../src/bpmn-pilot-moddle.json' with { type: 'json' }
-import { formOf, formProperties, schemaFromSpec, formFields, formVariables, formsOf, checkForm, describeForm, keyFromLabel, emptySchema } from '../src/forms/form-store.js'
+import { formOf, unreadableFormOf, previewLimits, formProperties, schemaFromSpec, formFields, formVariables, formsOf, checkForm, describeForm, keyFromLabel, emptySchema } from '../src/forms/form-store.js'
+import { frenchDefaults, frenchText, frenchError } from '../src/forms/form-js-defaults.js'
 import { expressionVariables, gatewayVariables, decisionInputs, missingFormData, FORM_DATA_MESSAGE } from '../src/lint/form-data.js'
 import { chooseFlow } from '../src/forms/form-routing.js'
 import lintConfig from '../src/lint/lint-config.js'
@@ -95,6 +96,50 @@ test('a Camunda form key or a broken text is left as it is', async () => {
   const defsXml = (await moddle.toXML(defs)).xml
   assert.match(defsXml, /formKey="camunda-forms:bpmn:x"/)
   assert.doesNotMatch(defsXml, /formId=/)
+})
+
+test('an unreadable form is reported with its text, never taken for an absent form', async () => {
+  const defs = await read('<bpmn:userTask id="A"><bpmn:extensionElements><bpmnpilot:taskForm>{"oops"</bpmnpilot:taskForm></bpmn:extensionElements></bpmn:userTask>' +
+    '<bpmn:userTask id="B"><bpmn:extensionElements><bpmnpilot:taskForm>{"type":"default"}</bpmnpilot:taskForm></bpmn:extensionElements></bpmn:userTask>' +
+    `<bpmn:userTask id="C">${formXml(schemaFromSpec(EXPENSE, 'Form_C'))}</bpmn:userTask><bpmn:userTask id="D" />`)
+  assert.equal(unreadableFormOf(byId(defs, 'A')), '{"oops"')
+  assert.equal(unreadableFormOf(byId(defs, 'B')), '{"type":"default"}')
+  assert.equal(unreadableFormOf(byId(defs, 'C')), null)
+  assert.equal(unreadableFormOf(byId(defs, 'D')), null)
+})
+
+test('the preview names the external content it cannot show', () => {
+  const limits = previewLimits({ components: [
+    { type: 'image', source: 'data:image/png;base64,AAAA' },
+    { type: 'image', source: '/logo.svg' },
+    { type: 'image', source: 'https://example.com/a.png', alt: 'Logo' },
+    { type: 'image', source: '//cdn.example.com/b.png' },
+    { type: 'group', components: [{ type: 'iframe', url: 'https://example.com/', label: 'Page' }] },
+    { type: 'documentPreview', label: 'Pièces', dataSource: '=documents' },
+    { type: 'textfield', key: 'a' },
+  ] })
+  assert.deepEqual(limits.map((l) => [l.type, l.label]), [['image', 'Logo'], ['image', ''], ['iframe', 'Page'], ['documentPreview', 'Pièces']])
+})
+
+test('new components get French default texts, set values are kept', () => {
+  assert.equal(frenchDefaults({ type: 'textfield', label: 'Text field' }).label, 'Champ texte')
+  assert.equal(frenchDefaults({ type: 'textfield', label: 'Montant' }).label, 'Montant')
+  assert.deepEqual(frenchDefaults({ type: 'select', label: 'Select', values: [{ label: 'Value', value: 'value' }, { label: 'Value', value: 'autre' }] }).values,
+    [{ label: 'Valeur', value: 'value' }, { label: 'Value', value: 'autre' }])
+  assert.equal(frenchDefaults({ type: 'text', text: '# Text' }).text, '# Texte')
+  assert.deepEqual(frenchDefaults({ type: 'table', label: 'Table', columns: [{ label: 'ID', key: 'id' }, { label: 'Name', key: 'name' }] }).columns.map((c) => c.label), ['ID', 'Nom'])
+  assert.equal(frenchDefaults({ type: 'datetime', subtype: 'time', timeLabel: 'Time' }).timeLabel, 'Heure')
+  assert.equal(frenchText('Browse'), 'Parcourir')
+  assert.equal(frenchText("Expression for 'total'"), 'Expression de « total »')
+  assert.equal(frenchText('Autre chose'), 'Autre chose')
+  assert.equal(frenchError('form field of type <signature> not supported'), 'le type de composant « signature » n\'est pas pris en charge par form-js 2.2.0')
+  assert.equal(frenchError('something else'), 'something else')
+})
+
+test('a key that is not a variable name is reported, like a duplicate', () => {
+  const codes = checkForm({ components: [{ type: 'textfield', key: '1abc', label: 'A' }, { type: 'number', key: 'x', label: 'B' }, { type: 'number', key: 'x', label: 'C' }] }).map((f) => f.code)
+  assert.ok(codes.includes('bad-key'))
+  assert.ok(codes.includes('duplicate-key'))
 })
 
 test('variables are read from FEEL, JUEL and plain conditions, never from a bare answer', async () => {
