@@ -14,3 +14,4 @@ design/
 # Dossier de données de la version Docker (diagrammes et exports)
 bpmn-data/
 wiki-out/
+evals/results/

@@ -47,6 +47,11 @@ input that breaks the rule and a seed: `FC_SEED=<seed> npm test` replays the fuz
 The fuzz tests are `.js` files on purpose, since OpenSSF Scorecard only looks for fast-check in
 `.js`, `.jsx`, `.ts` and `.tsx` files.
 
+`test/tool-weight.test.mjs` fails when the MCP tool descriptions grow past a set number of tokens,
+since every agent loads them in full. When you change a tool or a prompt, the co-pilot
+evaluations in [`evals/`](evals/README.md) measure whether real models still draw the right
+diagrams (they call a model, so they are started by hand).
+
 `npm run dev:online` runs the editor as the online version (no server, API keys in the browser). The
 [README](README.md) and [mcp/README.md](mcp/README.md) explain the rest.
 

@@ -1,4 +1,4 @@
-// Rapport de contrôle d'un diagramme : compteurs d'éléments et six contrôles.
+// Rapport de contrôle d'un diagramme : compteurs d'éléments et sept contrôles.
 //
 //   xml         le document se lit (XML bien formé)
 //   metamodel   chaque élément et attribut existe dans le métamodèle BPMN 2.0 (bpmn-moddle)
