@@ -127,7 +127,7 @@
           <li>Name the file in the toolbar field. Exports use this name.</li>
         </ol>
         <p>Every change is kept in the browser, and reopening the page brings your work back. <span class="uib">FR</span> or <span class="uib">EN</span> switches the language, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Theme</span> cycles through automatic, light and dark. The help follows these choices.</p>
-        <p>BPMN 2.0 is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
+        <p>BPMN 2.0 (Business Process Model and Notation) is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
         <details class="faq">
           <summary>Why BPMN rather than a flowchart?</summary>
           <p>In draw.io, Lucidchart or Visio, a shape means whatever its author meant. In BPMN, every symbol has a defined meaning: pools and lanes for who does what, events for what triggers or waits, gateways for how paths split and join. The file describes the process itself, not a picture of it: it can be checked, simulated, read by an AI agent and run by a workflow engine. It will still open in ten years, in another tool.</p>
@@ -975,6 +975,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
       <section id="simulation" class="expert-part">
         <h2>Simulation and heatmap<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> puts a play button on each start event. A click sends a token along the flows; at exclusive gateways, you pick the path, or the <a href="#autopilot">autopilot</a> does. The slider at the bottom of the canvas sets the speed, the log lists the steps. The canvas is locked, and the co-pilot commands of the Expert menu greyed out, until <span class="uib">Stop simulation</span>.</p>
+        <p>A token marks where a process instance stands, that is one real run of the process, such as one order. A parallel split gives the same instance several tokens.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Slowed down, then sped up</p><video src="/docs/token-simulation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="A token runs through the purchase process, at 0.5× then 3×"></video><figcaption>A token slowed down, then sped up with the speed slider.</figcaption></figure>
           <figure><p class="fig-title">A token on its way</p><img src="/src/help/img/en-simulation.webp" width="1060" height="440" alt="Simulation running: a token is on the first task, and the gateway button picks the path." loading="lazy" /><figcaption>A simulation running: the token moves from task to task.</figcaption></figure>
@@ -1026,7 +1027,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="process-mining" class="expert-part">
         <h2>Analyze an event log (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
+        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case (one process instance), which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
         <ol>
           <li>Pick a CSV (one row per step done) or an XES file, compressed or not. <span class="uib">Try with the example</span> loads 412 fictitious orders.</li>
           <li>Check the guessed columns: case, step and date are required, end and resource optional.</li>

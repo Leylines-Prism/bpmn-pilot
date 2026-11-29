@@ -127,7 +127,7 @@
           <li>Nommez le fichier dans le champ de la barre d'outils. Les exports reprennent ce nom.</li>
         </ol>
         <p>Chaque modification est gardée dans le navigateur, et la page rouverte vous rend votre travail. <span class="uib">EN</span> ou <span class="uib">FR</span> change la langue, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Thème</span> passe d'automatique à clair puis à sombre. L'aide suit ces choix.</p>
-        <p>BPMN 2.0 est une norme de l'Object Management Group, reprise par l'ISO sous la référence ISO/IEC 19510:2013. Un fichier .bpmn fait ici s'ouvre dans tout éditeur ou moteur conforme.</p>
+        <p>BPMN 2.0 (Business Process Model and Notation) est une norme de l'Object Management Group, reprise par l'ISO sous la référence ISO/IEC 19510:2013. Un fichier .bpmn fait ici s'ouvre dans tout éditeur ou moteur conforme.</p>
         <details class="faq">
           <summary>Pourquoi BPMN plutôt qu'un logigramme ?</summary>
           <p>Dans draw.io, Lucidchart ou Visio, une forme veut dire ce que son auteur a voulu dire. En BPMN, chaque symbole a un sens fixé : pools et couloirs pour qui fait quoi, événements pour ce qui déclenche ou attend, passerelles pour la façon dont les chemins se séparent et se rejoignent. Le fichier décrit le processus lui-même, pas son image : il se vérifie, se simule, se lit par un agent IA et s'exécute dans un moteur de workflow. Il s'ouvrira encore dans dix ans, dans un autre outil.</p>
@@ -424,7 +424,7 @@
           <li><span class="uib">Restaurer</span> remet le diagramme dans l'état de la version. Son état actuel est d'abord gardé dans une version « Avant restauration », et <kbd>Ctrl</kbd>+<kbd>Z</kbd> défait la restauration du diagramme ouvert.</li>
           <li><span class="uib">Télécharger</span> donne le .bpmn de la version. <span class="uib">Renommer</span> et <span class="uib">Supprimer</span> ne touchent qu'à la version, jamais au diagramme. Supprimer un diagramme supprime ses versions.</li>
         </ul>
-        <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau d'un coup. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
+        <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau en une fois. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
         <figure><img src="/src/help/img/fr-versions.webp" width="860" height="466" alt="Fenêtre Versions du diagramme Achat interne : champs Nom de la version et Note, case Toute la carte, et deux versions, dont une enregistrée sur toute la carte." loading="lazy" /><figcaption>Deux jalons, dont un posé sur toute la carte.</figcaption></figure>
         <!-- online -->
         <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme : voir <a href="#stockage-navigateur">Où vit votre travail</a>. La fenêtre indique la place occupée.</div>
@@ -975,6 +975,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
       <section id="simulation" class="expert-part">
         <h2>Simulation et carte de chaleur<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> place un bouton de lecture sur chaque événement de début. Un clic lance un jeton le long des flux ; aux passerelles exclusives, vous choisissez le chemin, ou le <a href="#pilote-auto">pilote automatique</a>. La glissière en bas du canevas règle la vitesse, le journal liste les étapes. Le canevas est verrouillé, et les commandes du co-pilote du menu Expert grisées, jusqu'à <span class="uib">Arrêter la simulation</span>.</p>
+        <p>Un jeton marque l'endroit où en est une instance du processus, c'est-à-dire une exécution réelle, comme une commande. Une divergence parallèle donne plusieurs jetons à la même instance.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Ralenti puis accéléré</p><video src="/docs/token-simulation.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Un jeton parcourt le processus d'achat, à 0,5× puis à 3×"></video><figcaption>Un jeton ralenti puis accéléré avec la glissière de vitesse.</figcaption></figure>
           <figure><p class="fig-title">Un jeton en route</p><img src="/src/help/img/fr-simulation.webp" width="1060" height="440" alt="Simulation en cours : un jeton est sur la première tâche, et le bouton de la passerelle choisit le chemin." loading="lazy" /><figcaption>Une simulation en cours : le jeton avance de tâche en tâche.</figcaption></figure>
@@ -1026,7 +1027,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
 
       <section id="process-mining" class="expert-part">
         <h2>Analyser un journal d'événements (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Vos logiciels (ERP, CRM, outil de tickets) notent ce qui s'est réellement passé : pour chaque dossier, quelle étape et quand. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyser un journal d'événements (process mining)</span> confronte ce journal au diagramme.</p>
+        <p>Vos logiciels (ERP, CRM, outil de tickets) notent ce qui s'est réellement passé : pour chaque dossier (une instance du processus), quelle étape et quand. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyser un journal d'événements (process mining)</span> confronte ce journal au diagramme.</p>
         <ol>
           <li>Choisissez un CSV (une ligne par étape réalisée) ou un fichier XES, compressé ou non. <span class="uib">Essayer avec l'exemple</span> charge 412 commandes fictives.</li>
           <li>Vérifiez les colonnes devinées : dossier, étape et date sont obligatoires, fin et ressource facultatives.</li>
