@@ -43,6 +43,8 @@
               <li><a href="#colors-text">Colors and text</a></li>
               <li><a href="#checking">Check and tidy up</a></li>
               <li><a href="#saving">Saving</a></li>
+              <li><a href="#browser-storage">Where your work lives</a></li>
+              <li><a href="#versions">Named versions</a></li>
               <li><a href="#levels">Multi-level map</a></li>
               <li><a href="#open-export">Open and export</a></li>
               <li><a href="#presenting">Presenting</a></li>
@@ -125,7 +127,7 @@
           <li>Name the file in the toolbar field. Exports use this name.</li>
         </ol>
         <p>Every change is kept in the browser, and reopening the page brings your work back. <span class="uib">FR</span> or <span class="uib">EN</span> switches the language, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Theme</span> cycles through automatic, light and dark. The help follows these choices.</p>
-        <p>BPMN 2.0 is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
+        <p>BPMN 2.0 (Business Process Model and Notation) is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
         <details class="faq">
           <summary>Why BPMN rather than a flowchart?</summary>
           <p>In draw.io, Lucidchart or Visio, a shape means whatever its author meant. In BPMN, every symbol has a defined meaning: pools and lanes for who does what, events for what triggers or waits, gateways for how paths split and join. The file describes the process itself, not a picture of it: it can be checked, simulated, read by an AI agent and run by a workflow engine. It will still open in ten years, in another tool.</p>
@@ -168,7 +170,7 @@
               <tr><td>Manual input</td><td>Data typed on a keyboard</td><td>Task</td></tr>
               <tr><td>Preparation</td><td>A setting or an initialisation</td><td>Task</td></tr>
               <tr><td>Subroutine</td><td>A procedure detailed elsewhere, to link to a <a href="#levels">sub-level</a></td><td>Call activity</td></tr>
-              <tr><td>Free text</td><td>A comment without a frame</td><td>Annotation</td></tr>
+              <tr><td>Free text</td><td>A comment without a frame (dotted on screen while empty, never exported)</td><td>Annotation</td></tr>
             </tbody>
           </table>
         </div>
@@ -188,6 +190,10 @@
           <li><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 21.5 1-1h2.8l8.6-8.6"/><path d="M3.5 20.5v-2.8l8.6-8.6"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>Copy style</span> remembers fill, stroke, font and text color. <span class="uib"><svg class="ico" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="13" height="5" rx="1.2"/><path d="M16 5.5h2.5v5H10v3"/><rect x="8.6" y="13.5" width="2.8" height="6" rx="1"/></svg>Paste style</span> applies them to the selection.</li>
         </ul>
         <figure><img src="/src/help/img/en-menu-contextuel.webp" width="460" height="300" alt="Context menu of a selected task: elements to append, connect, change type, color, text, copy style and delete." loading="lazy" /><figcaption>The context menu of a selected task.</figcaption></figure>
+        <h3 id="multiple-selection">Several elements at once (multiple selection)<span class="ico bpmn-icon-lasso-tool" aria-hidden="true"></span></h3>
+        <p>The lasso tool, or the <kbd>L</kbd> key, draws a frame: everything that fits entirely inside is selected, flows included. Without a tool, dragging on the background with <kbd>Shift</kbd> held does the same. <kbd>Shift</kbd>+click adds or removes an element, <kbd>Ctrl</kbd>+<kbd>A</kbd> takes everything. The selection moves as one block, with the mouse or the arrow keys. The context menu then offers delete, color, text formatting, pasting a copied style and alignment.</p>
+        <p><span class="uib"><svg class="ico" viewBox="0 0 2000 2000" fill="none" stroke="currentColor" stroke-width="100" aria-hidden="true"><path d="M200 150v1700" stroke-linecap="round"/><rect x="500" y="150" width="1300" height="700" rx="1"/><rect x="500" y="1150" width="700" height="700" rx="1" fill="currentColor" opacity=".5"/></svg>Align elements</span> lines up left edges, centers or right edges, then tops, middles or bottoms. It also spaces elements evenly, from three upwards. To straighten a row, pick <strong>Align elements middle</strong>; for a column, <strong>Align elements center</strong>. A greyed-out option would stack elements on top of each other, or move an element out of its pool or sub-process: its tooltip says why. Lanes are not aligned: they follow their pool. <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> goes back to the previous state in one step.</p>
+        <figure><img src="/src/help/img/en-aligner.webp" width="710" height="223" alt="Four elements in a row selected with the lasso, and the Align elements menu: align left, center and right are greyed out, the other options remain available." loading="lazy" /><figcaption>A row selected with the lasso: the options that would stack it are greyed out.</figcaption></figure>
         <h3>Change element<span class="ico bpmn-icon-screw-wrench" aria-hidden="true"></span></h3>
         <p>The wrench, or the <kbd>R</kbd> key, lists the compatible types: a task becomes a user task, a service task, a call activity, a sub-process. Type a few letters to filter. The icons at the top right add or remove a marker: parallel multi-instance <span class="ico bpmn-icon-parallel-mi-marker" aria-hidden="true"></span>, sequential <span class="ico bpmn-icon-sequential-mi-marker" aria-hidden="true"></span>, loop <span class="ico bpmn-icon-loop-marker" aria-hidden="true"></span>.</p>
         <h3>Undo and redo<span class="ico" data-icon="undo" aria-hidden="true"></span></h3>
@@ -298,6 +304,8 @@
           <li><span class="ui">Text</span>: bold, italic, underline, size, font and color. <span class="ui">Auto</span> picks black or white for the fill, <span class="ui">Default text</span> clears everything.</li>
           <li><span class="ui">Copy and paste</span>: <span class="uib">Copy style</span> and <span class="uib">Paste style</span>, then the last eight styles of the diagram, one click away.</li>
         </ul>
+        <p>With several elements selected, the panel shows the <span class="ui">Style</span> group of the selection: <span class="uib">Paste style</span> first, then the shape and the text. Each setting applies to all the elements, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it in one step. A setting shows as active only when it is the same for all of them.</p>
+        <figure><img src="/src/help/img/en-panneau-style-selection.webp" width="300" height="811" alt="Process panel with two tasks selected: Selection, 2 elements, then the Style group with Paste style, the styles already in the diagram, the shape colors and the text." loading="lazy" /><figcaption>The Style group for two selected tasks.</figcaption></figure>
         <figure><img src="/src/help/img/en-panneau-apparence.webp" width="300" height="736" alt="Style group of the Process panel for a task, with its Shape, Text and Copy and paste parts: blue fill and stroke with their hexadecimal codes, bold on, a dark red text dot, the eyedropper painted in the task colors, and that style copied on the Paste style button and in Used in this diagram." loading="lazy" /><figcaption>The Style group for a selected task.</figcaption></figure>
         <p>Colors and styles are written to the .bpmn file following the standard, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes them. The PDF export drops underlining and swaps fonts for Helvetica or Times.</p>
         <figure><img src="/src/help/img/en-exemple-styled.webp" width="1284" height="497" alt="The same process with one color per lane." loading="lazy" /><figcaption>One color per team.</figcaption></figure>
@@ -352,23 +360,79 @@
             </table>
           </div>
         </details>
-        <p>To learn the notation: the <a href="https://camunda.com/bpmn/reference/" target="_blank" rel="noopener">Camunda reference</a>, the <a href="https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_EN.pdf" target="_blank" rel="noopener">BPMN 2.0 poster</a> (PDF) and the lessons of the YouTube channel <a href="https://www.youtube.com/@mooccartopros4603" target="_blank" rel="noopener">@mooccartopros4603</a> (in French).</p>
+        <p>To learn the notation:</p>
+        <ul>
+          <li><a href="https://camunda.com/bpmn/reference/" target="_blank" rel="noopener">Camunda BPMN reference</a>: each symbol and its use.</li>
+          <li><a href="https://academy.camunda.com/page/bpmn" target="_blank" rel="noopener">Camunda Academy</a>: online courses on BPMN modeling.</li>
+          <li>YouTube channel <a href="https://www.youtube.com/@mooccartopros4603" target="_blank" rel="noopener">@mooccartopros4603</a>: video lessons (in French).</li>
+          <li><a href="https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_EN.pdf" target="_blank" rel="noopener">BPMN 2.0 poster</a> (PDF): every symbol on one page.</li>
+        </ul>
         <h3>Tidy up (auto layout)<span class="ico" data-icon="layout" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="layout" aria-hidden="true"></span>Tidy up</span>, at the bottom of the palette below the Palette button, lays out the whole diagram from left to right, after confirmation: useful after an import or an AI drawing. Loop backs that run along another flow or cross a shape are redrawn, and a label lying on a flow moves aside. <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> restores the previous layout.</p>
+        <p><span class="uib"><span class="ico" data-icon="layout" aria-hidden="true"></span>Tidy up</span>, at the bottom of the palette below the Palette button, lays out the whole diagram from left to right, after confirmation: useful after an import or an AI drawing. At each gateway, the branch that leads to the most elements stays on the line, and shorter branches (rejection, abandonment) go below. Loop backs that run along another flow or cross a shape are redrawn, and a label lying on a flow moves aside. <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> restores the previous layout.</p>
         <figure><img src="/src/help/img/en-exemple-broken.webp" width="1684" height="954" alt="The version to fix, with the checking counter showing the errors." loading="lazy" /><figcaption>Errors reported by the checks.</figcaption></figure>
       </section>
 
       <section id="saving">
         <h2>Saving and My diagrams</h2>
         <p>Autosave has a single slot: <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>New</span> or opening a file replaces it. To keep several processes, open <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, name your work and click <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> updates the open record.</p>
-        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="460" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
+        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="510" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device. Private browsing or clearing the site data empties it. Export to .bpmn what you want to keep or share.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device, with the named versions. Closing the browser loses nothing, but clearing its cookies and site data erases everything: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Save to</span> chooses <span class="ui">This browser</span> or <span class="ui">Server</span>. A record on the server opens from any browser and also exists as a .bpmn file (see <a href="#docker">Your files in the Docker version</a>).</p>
-        <div class="note warn">This browser means this device only. Private browsing or clearing the site data empties it.</div>
+        <div class="note warn">This browser means this device only. Clearing its cookies and site data erases its diagrams and their versions, not those of the server: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /docker -->
+      </section>
+
+      <section id="browser-storage">
+        <h2>Where your work lives (browser storage)</h2>
+        <!-- online -->
+        <p>BPMN Pilot runs entirely in your browser, and your work is kept there: the autosave, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, the <a href="#versions">named versions</a> and your settings. Nothing goes to a server. You can close the tab or the browser, or turn off the computer: when you open the page again, everything is there.</p>
+        <!-- /online -->
+        <!-- docker -->
+        <p>Diagrams saved in <span class="ui">This browser</span>, their <a href="#versions">named versions</a>, the autosave and your settings live in the browser storage. They stay when you close the tab or the browser. Those saved on the <span class="ui">Server</span> do not depend on it: what follows does not apply to them.</p>
+        <!-- /docker -->
+        <p>This storage belongs to one browser, on one device and in one profile. Another browser, another profile or another computer does not see these diagrams.</p>
+        <h3>What not to clear</h3>
+        <p>Browsers offer to clear several things at once. Only one of them erases your work: site data.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>What you clear</th><th>Your work</th></tr></thead>
+            <tbody>
+              <tr><td>Browsing history, download history</td><td>Kept (except in Safari, see below)</td></tr>
+              <tr><td>Cached images and files, temporary files</td><td>Kept</td></tr>
+              <tr><td>"Cookies and other site data" (Chrome, Edge), "Cookies and site data" (Firefox)</td><td><strong>Erased</strong>: diagrams, versions and settings</td></tr>
+              <tr><td>Safari: "Clear History…", which also clears website data, or Settings &gt; Privacy &gt; "Manage Website Data…" &gt; Remove</td><td><strong>Erased</strong></td></tr>
+              <tr><td>Private browsing window, when it closes</td><td><strong>Erased</strong></td></tr>
+              <tr><td>A setting that clears cookies and site data when the browser closes</td><td><strong>Erased</strong> at every closing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Labels vary a little between browsers and versions. The rule stays the same: untick cookies and site data, or add BPMN Pilot to your browser's exceptions.</p>
+        <div class="note">On Mac, iPhone and iPad, Safari also clears the data of a site after seven days of Safari use without opening it. The app installed on the Home Screen or in the Dock is exempt: in Safari, <a href="#install-app">install BPMN Pilot</a> or keep a .bpmn copy of your work.</div>
+        <h3>Keep a copy elsewhere</h3>
+        <p>Before cleaning up the browser, moving to another computer, or to share your work, export each diagram as .bpmn, or a whole map with its versions as a <a href="#project-pack">project pack</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> puts them back in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>.</p>
+        <p>With the first save, BPMN Pilot asks the browser for persistent storage: the browser then no longer clears this data to free space when the disk fills up. Firefox may ask for your consent. This protection does not apply when you clear the site data yourself.</p>
+      </section>
+
+      <section id="versions">
+        <h2>Named versions<span class="ico" data-icon="versions" aria-hidden="true"></span></h2>
+        <p>A version is a named milestone of a diagram in My diagrams, such as "v1 approved by the business". Open <span class="uib"><span class="ico" data-icon="versions" aria-hidden="true"></span>Versions…</span> in the <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> menu, or <span class="uib">Versions</span> on the row of a diagram in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>. Give a name, a note if needed, then <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save a version</span>. A diagram not yet in My diagrams is saved there first.</p>
+        <ul>
+          <li><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Compare</span> opens the Before and after view between the version and the open diagram. <span class="ui">Compare with</span> picks another version instead: the older one shows on the left.</li>
+          <li><span class="uib">Restore</span> brings the diagram back to the version. Its current state is kept first as a "Before restoring" version, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the restore of the open diagram.</li>
+          <li><span class="uib">Download</span> gives the version's .bpmn. <span class="uib">Rename</span> and <span class="uib">Delete</span> only touch the version, never the diagram. Deleting a diagram deletes its versions.</li>
+        </ul>
+        <p>On a <a href="#levels">multi-level map</a>, the <span class="ui">Whole map</span> box saves the same version on every level at once. Restoring that version brings the whole map back to that day. The <a href="#project-pack">project pack</a> carries the versions of each level and gives them back when it is reopened.</p>
+        <figure><img src="/src/help/img/en-versions.webp" width="860" height="466" alt="Versions window of the Internal purchase diagram: Version name and Note fields, Whole map box, and two versions, one of them saved on the whole map." loading="lazy" /><figcaption>Two milestones, one of them on the whole map.</figcaption></figure>
+        <!-- online -->
+        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram: see <a href="#browser-storage">Where your work lives</a>. The window shows the space used.</div>
+        <!-- /online -->
+        <!-- docker -->
+        <div class="note">Versions live with their diagram: in this browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>
+        <!-- /docker -->
+        <p>An agent connected through MCP can also set a milestone before a rework (<code>save_version</code> tool) and read the list (<code>list_versions</code>). It never restores a version: that decision is yours.</p>
       </section>
 
       <section id="levels">
@@ -397,7 +461,7 @@
         <h3>Open<span class="ico" data-icon="open" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reads a .bpmn, .xml or encrypted file, a <a href="#project-pack">project pack</a> (.zip), a table of steps, a workshop grid, a Mermaid flowchart, a draw.io file or a <a href="#editable-images">PNG or SVG image exported by BPMN Pilot</a>, picked or dropped on the page. <span class="uib"><span class="ico" data-icon="code" aria-hidden="true"></span>Paste XML…</span>, in the same menu, takes BPMN XML copied from another tool or from an AI answer. Files from Camunda, Bizagi or Signavio are read, and their layout is computed if they lack one. What is specific to BPMN-Pilot (probabilities, sub-levels, AI agent steps…) is ignored without error by other tools and kept when they save the file again. If the open diagram is not empty, you confirm before it is replaced.</p>
         <h3 id="from-table">Create from a table (no AI)<span class="ico" data-icon="table" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>From a table…</span> turns a list of steps into a diagram. Paste the rows copied from Excel, header included, or pick a .csv, .tsv or .xlsx file. Nothing leaves the page. A preview counts steps, links, decisions and lanes, and flags errors before creating anything.</p>
+        <p><span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>From a table…</span> turns a list of steps into a diagram. Paste the rows copied from Excel, header included, or pick a .csv, .tsv or .xlsx file. Nothing leaves the page. The rows show as a grid, as in a spreadsheet: column letters, row numbers, headers on the first row. Every cell can be edited, and rows pasted into a cell spread out from it. A preview counts steps, links, decisions and lanes, and flags errors before creating anything.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Column</th><th>Content</th></tr></thead>
@@ -414,7 +478,7 @@
           </table>
         </div>
         <p>Visio Data Visualizer headers and What / Who / How columns are recognized. <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Template (.xlsx)</span> gives a workbook to fill in. The editor adds the missing start, end and joins.</p>
-        <figure><img src="/src/help/img/en-depuis-tableau.webp" width="720" height="514" alt="Create a process from a table window: six rows pasted from Excel with the columns ID, Description, Next step ID, Connector label, Shape type and Function, and the preview: 6 steps, 6 links, 1 decision, 4 lanes." loading="lazy" /><figcaption>Six rows pasted from Excel, and the preview before creation.</figcaption></figure>
+        <figure><img src="/src/help/img/en-depuis-tableau.webp" width="920" height="574" alt="Create a process from a table window: six rows pasted from Excel, shown as a grid with the columns ID, Description, Next step ID, Connector label, Shape type and Function, and the preview: 6 steps, 6 links, 1 decision, 4 lanes." loading="lazy" /><figcaption>Six rows pasted from Excel, and the preview before creation.</figcaption></figure>
         <h3 id="roles-grid">Roles × tasks grid (workshop)<span class="ico" data-icon="grid" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="grid" aria-hidden="true"></span>Roles × tasks grid…</span>: roles in columns, tasks in rows. Click the cell of the role that does each task. A task ending with "?" becomes a decision. <span class="uib"><span class="ico" data-icon="table" aria-hidden="true"></span>Continue in the table…</span> moves to the previous window to add branches or types.</p>
         <figure><img src="/src/help/img/en-grille-roles.webp" width="920" height="452" alt="Roles × tasks grid window: three roles in columns (Employee, Manager, Accounting) and four tasks, each checked in the column of its role, including the decision Approve?." loading="lazy" /><figcaption>Four tasks shared between three roles, including a decision.</figcaption></figure>
@@ -440,9 +504,14 @@
         <figure><img src="/src/help/img/en-depuis-mermaid.webp" width="720" height="528" alt="Create a process from Mermaid window: a flowchart with two subgraphs Sales and Warehouse, a decision In stock? and a data store, and the preview: 3 tasks, 2 gateways, 2 events, 1 data item, 2 lanes." loading="lazy" /><figcaption>The example flowchart, and the preview before creation.</figcaption></figure>
         <figure><img src="/src/help/img/en-mermaid-resultat.webp" width="1227" height="655" alt="The process created: two lanes Sales and Warehouse, the event Order received, the gateway In stock? with its yes and no branches, the call activity Order from the supplier, a join, the tasks Pack the order and Ship, the Inventory store and the end Delivered." loading="lazy" /><figcaption>The diagram created and laid out, ready to complete.</figcaption></figure>
         <h3 id="from-drawio">Open a draw.io file (diagrams.net)<span class="ico" data-icon="flowchart" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="flowchart" aria-hidden="true"></span>From draw.io…</span> opens a .drawio file, or an .xml saved by draw.io, compressed or not. draw.io XML pasted in <span class="uib"><span class="ico" data-icon="code" aria-hidden="true"></span>Paste XML…</span> is read too. Nothing leaves the page. Shapes become <a href="#flowchart">flowchart</a> shapes, at the same positions and with their text; arrows become flows, with their label; swimlanes become BPMN lanes. A shape with no match becomes a step. The diagram opens with the Flowchart profile.</p>
+        <p><span class="uib"><span class="ico" data-icon="flowchart" aria-hidden="true"></span>From draw.io…</span> opens a .drawio file, or an .xml saved by draw.io, compressed or not. draw.io XML pasted in <span class="uib"><span class="ico" data-icon="code" aria-hidden="true"></span>Paste XML…</span> is read too. Nothing leaves the page. Everything keeps its position and text.</p>
+        <ul>
+          <li><strong>Drawn with the draw.io BPMN 2.0 palette</strong>: the file becomes a real BPMN diagram. Each shape gets its BPMN element, drawn with BPMN Pilot's symbols: events and their trigger (message, timer, error, signal…), events attached to a task, exclusive, parallel, inclusive, complex and event-based gateways, typed tasks (user, service, manual…), expanded sub-processes with their content, call activities, loops and multi-instances, data objects and data stores. Pools and their lanes become BPMN participants and lanes, arrows between two pools become message flows, and default and conditional flow markers are kept. Other flowchart shapes (document, database…) stay flowchart shapes.</li>
+          <li><strong>Flowchart</strong> (no BPMN shape): shapes become <a href="#flowchart">flowchart</a> shapes, arrows become flows, with their label, and swimlanes become BPMN lanes. A shape with no match becomes a step. The diagram opens with the Flowchart profile.</li>
+        </ul>
         <p>Only the first page is read. An arrow that does not connect two shapes is left out, and the status bar says so.</p>
         <figure><img src="/src/help/img/en-depuis-drawio.webp" width="1080" height="590" alt="A draw.io file opened in BPMN Pilot: the Customer request pool and its Sales and Workshop lanes, with Start, Receive the request, the decision Custom made?, Quote, Manufacture, Stock and End, at the positions of the original file." loading="lazy" /><figcaption>A draw.io flowchart with two lanes, opened as is.</figcaption></figure>
+        <figure><img src="/src/help/img/en-drawio-bpmn.webp" width="1080" height="590" alt="A file drawn with the draw.io BPMN palette, opened in BPMN Pilot: the Shop pool and its Sales and Warehouse lanes, a message start, a user task with an attached timer, an exclusive gateway with its default flow, a parallel gateway, an expanded sub-process, a data collection and a message flow from the Customer pool." loading="lazy" /><figcaption>A process drawn with the draw.io BPMN palette: each shape becomes the matching BPMN element.</figcaption></figure>
         <h3 id="compare">Compare two versions (diff)<span class="ico" data-icon="compare" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="compare" aria-hidden="true"></span>Compare with a file…</span>, or <span class="uib">Before / after</span> on the co-pilot pill, shows the old version on the left and the open one on the right. Green for added, red for removed, orange for changed, blue (on request) for what only moved. A click in the list centers both views on the element.</p>
         <figure><img src="/src/help/img/en-avant-apres.webp" width="1408" height="788" alt="Before and after window: the diagram before the co-pilot on the left, the current diagram on the right, with an added element in green, a removed one in red, a changed one in orange, and the list of differences." loading="lazy" /><figcaption>The Before and after window, opened from the co-pilot's pill.</figcaption></figure>
@@ -453,7 +522,7 @@
             <tbody>
               <tr><td>File export: .bpmn</td><td>Keep the diagram, reopen it here or in another BPMN tool</td></tr>
               <tr><td>File export: .xml</td><td>The same content, for tools that expect the .xml extension</td></tr>
-              <tr><td>File export: .drawio</td><td>Carry on in draw.io: flowchart shapes, lanes, texts, colors and flow paths are kept. A BPMN element without a flowchart shape takes the nearest shape</td></tr>
+              <tr><td>File export: .drawio</td><td>Carry on in draw.io: BPMN elements take the shapes of the draw.io BPMN 2.0 palette, with their markers (event, gateway and task type, loops). Flowchart shapes, pools, lanes, texts, colors and flow paths are kept</td></tr>
               <tr><td>File export: Encrypted…</td><td>Send a sensitive process: the file is encrypted with a password (see below)</td></tr>
               <tr><td>BPMN for Camunda: 8 or 7</td><td>In Expert mode: a file ready for the engine, see <a href="#camunda-export">Export for Camunda</a></td></tr>
               <tr><td>Diagram export: SVG</td><td>A sharp image at any size, for the web or a drawing program. It reopens for editing (see <a href="#editable-images">below</a>)</td></tr>
@@ -494,14 +563,16 @@
         <h3 id="share-link">Share link<span class="ico" data-icon="share" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="share" aria-hidden="true"></span>Link…</span>, under <span class="ui">File export</span>, makes an address that opens the diagram in BPMN-Pilot, with everything the .bpmn carries: properties, documentation, decisions, forms, goals, colors. The diagram is compressed into the part of the address after the <code>#</code>, which the browser never sends to the server, nor to the audience measurement. Nothing is stored online: the link <em>is</em> the diagram.</p>
         <ul>
+          <li><b class="ui">Read-only</b> opens the diagram in Presentation mode: nothing changes by mistake. Esc or the cross switches to editing. This choice travels in the link, encrypted with it when it has a password.</li>
           <li><b class="ui">Protect with a password</b> encrypts the link like an <a href="#encrypted-file">encrypted file</a> (AES-256-GCM). Send the password through another channel. A diagram opened from a protected link is not kept in autosave.</li>
           <li>A 30-element example makes a link of about 2,000 characters. Beyond 8,000, some messaging apps cut links; beyond 32,000, the window suggests the .bpmn file.</li>
           <li>When the link opens, a confirmation comes before an open diagram is replaced, then the address is cleaned. Linked sub-levels do not follow: for a whole map, send the <a href="#project-pack">project pack</a>.</li>
+          <li>An agent connected over MCP makes the same link with the <code>get_share_link</code> tool, read-only or with a password if you ask it to.</li>
         </ul>
-        <figure><img src="/src/help/img/en-lien-de-partage.webp" width="560" height="620" alt="Share link window: explanation, Protect with a password checked, password fields, Encrypt the link button, the encrypted link and its length, Share and Copy the link buttons." loading="lazy" /><figcaption>A link protected by a password.</figcaption></figure>
+        <figure><img src="/src/help/img/en-lien-de-partage.webp" width="580" height="672" alt="Share link window: explanation, Read-only and Protect with a password checked, password fields, Encrypt the link button, the encrypted link and its length, Share and Copy the link buttons." loading="lazy" /><figcaption>A read-only link protected by a password.</figcaption></figure>
         <h3 id="project-pack">Project pack (.zip)<span class="ico" data-icon="library" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
-        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams, the links between levels are restored and the top level opens.</p>
+        <p><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Project pack (.zip)…</span> gathers in one archive the open diagram and every level of its <a href="#levels">map</a>, from the top one, following the linked call activities. The rest of My diagrams stays out. Each level has its folder (<code>01 Sales</code>, <code>02 Delivery</code>…) with its .bpmn and, as you choose: its <a href="#versions">named versions</a> (in <code>versions/</code>), decisions (.dmn) and forms (.form), SVG image, diagram PDF, HTML documentation page, procedure sheets (PDF, Word, Markdown) and, in expert mode, process report. A <code>README.md</code> gives the tree and the list of files.</p>
+        <p>To make the documents, each level goes through the canvas in turn, then the open diagram comes back: <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> starts again from there. <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> reopens the pack: its diagrams join My diagrams with their versions, the links between levels are restored and the top level opens.</p>
         <figure><img src="/src/help/img/en-pack-du-projet.webp" width="560" height="564" alt="Project pack window: three levels as a tree, Sales, Delivery and Orders, then the documents to include for each level, and the Create the pack button." loading="lazy" /><figcaption>Three levels and the documents to include.</figcaption></figure>
         <h3>Print<span class="ico" data-icon="print" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="print" aria-hidden="true"></span>Print…</span> prints the diagram alone on one page, landscape or portrait depending on its shape. For a very long process, prefer PDF or SVG.</p>
@@ -509,8 +580,8 @@
 
       <section id="presenting">
         <h2>Presenting<span class="ico" data-icon="present" aria-hidden="true"></span></h2>
-        <p><span class="uib"><span class="ico" data-icon="present" aria-hidden="true"></span>Presentation</span>, at the top right of the canvas next to the minimap, shows the diagram alone, full screen and read-only. Drag to move, <kbd>Ctrl</kbd>+wheel or <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit the screen. A click on an element shows its <a href="#documenting">sheet</a>, <kbd>D</kbd> turns sheets off. In Expert mode, the token simulation runs here too. <kbd>Esc</kbd> returns to the editor.</p>
-        <figure class="fig-anim"><p class="fig-title">Presentation mode</p><video src="/docs/presentation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The purchase process in Presentation mode: zoom, pan, fit, then a token running at 2×"></video><figcaption>Zoom, pan, fit to the window, then a simulation at 2×.</figcaption></figure>
+        <p><span class="uib"><span class="ico" data-icon="present" aria-hidden="true"></span>Presentation</span>, at the top right of the canvas next to the minimap, shows the diagram alone, full screen and read-only. Drag to move, <kbd>Ctrl</kbd>+wheel or <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit the screen. <kbd>Tab</kbd> moves through the bar buttons, <kbd>Enter</kbd> or <kbd>Space</kbd> presses them. As on the canvas, the percentage between <kbd>−</kbd> and <kbd>+</kbd> opens a zoom slider from 20% to 400%, with a 100% button. A click on an element shows its <a href="#documenting">sheet</a>, <kbd>D</kbd> turns sheets off. In Expert mode, the token simulation runs here too. <kbd>Esc</kbd> returns to the editor.</p>
+        <figure class="fig-anim"><p class="fig-title">Presentation mode</p><video src="/docs/presentation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The purchase process in Presentation mode: zoom, pan, fit, then a token running at 2×"></video><figcaption>Zoom with the buttons and the slider, pan, fit to the window, then a simulation at 2×.</figcaption></figure>
         <p><span class="uib"><span class="ico" data-icon="pointer" aria-hidden="true"></span>Pointer</span> combines four effects, each on its own key:</p>
         <div class="table-wrap">
           <table>
@@ -519,7 +590,7 @@
               <tr><td><kbd>1</kbd></td><td><b class="ui">Laser pointer</b>: a red-orange dot with a short trail replaces the arrow on the diagram</td></tr>
               <tr><td><kbd>2</kbd></td><td><b class="ui">Highlight on hover</b>: the hovered element and its flows light up, the rest of the diagram fades</td></tr>
               <tr><td><kbd>3</kbd></td><td><b class="ui">Ripple on click</b>: a circle widens where you click</td></tr>
-              <tr><td><kbd>4</kbd></td><td><b class="ui">Hide when still</b>: after two seconds without moving, the cursor and the bar fade out, and come back on the first movement</td></tr>
+              <tr><td><kbd>4</kbd></td><td><b class="ui">Hide when still</b>: after one second without moving, the cursor and the bar fade out, and come back on the first movement</td></tr>
             </tbody>
           </table>
         </div>
@@ -676,6 +747,8 @@
         <p>Write as you would to a colleague: who does what, in what order, with which decisions.</p>
         <div class="note">"Draw the handling of an expense claim. The employee enters it, their manager approves or rejects it. Above €500, accounting approves it too. Once approved, it is refunded within 5 days. One lane per actor."</div>
         <p>Then ask for changes ("add a reminder if the manager does not answer within 3 days"), or make them yourself. <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends, <span class="uib">Stop</span> interrupts, <span class="uib">New chat</span> starts over without touching the diagram.</p>
+        <p>Under the input, <span class="ui">AI-model tokens</span> gives the total for the current conversation (not to be confused with the tokens of the simulation), split into input (what the model reads: request, history, tool results, attachments) and output (what it writes, reasoning included). The figures are those the provider returns with each call, request critique and review included: enough to follow what your account uses. Hovering shows the share read from the cache. A server that does not return these figures shows "not reported". The count starts over with a new chat.</p>
+        <figure><img src="/src/help/img/en-ia-jetons.webp" width="360" height="150" alt="Bottom of the co-pilot panel: destination line, input box, Send button, and below it, on the right: AI-model tokens: 17,432 in, 277 out." loading="lazy" /><figcaption>The AI-model tokens used by the conversation, under the input.</figcaption></figure>
         <p>To read more comfortably, <span class="uib"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M6 8H1.5M3.5 6 1.5 8l2 2M10 8h4.5M12.5 6l2 2-2 2"/></svg>Widen</span>, at the top of the panel, stretches it to two thirds of the screen; another click brings back its width. <span class="uib"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3.5A1 1 0 0 0 2.5 4v8.5a1 1 0 0 0 1 1H12a1 1 0 0 0 1-1V9M9.5 2.5h4v4M13.5 2.5 8 8"/></svg>Detach</span> opens it in a window of its own, to put on a second screen: it stays linked to the diagram, and closing it brings the panel back. Detach exists only in Chrome and Edge (Document Picture-in-Picture); elsewhere, the button does not appear.</p>
         <p><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dictate</span> transcribes your voice into the input box, on your device: nothing leaves before <span class="uib">Send</span>. Chrome or Edge 139, or Firefox 160, on a computer; elsewhere, the button does not appear. While it listens, the button turns red, and a level meter shows the level and the name of the microphone, computed in the page.</p>
 
@@ -727,7 +800,7 @@
             <tr><td>Every element drawn (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
             <tr><td>Opens again in the editor (bpmn-js reimport)</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
             <tr><td>Modeling rules (bpmnlint)</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
-            <tr><td>Readable drawing (overlaps and labels)</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label</td></tr>
+            <tr><td>Readable drawing (overlaps, labels and flow routes)</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label, flow passing under a shape that is neither its source nor its target, two flows drawn on top of each other, slanted flow segment, sequence flow going leftward without looping back, two flows leaving or reaching a task or an event at the same point, more than 50 tasks, events and gateways on one level (above that, group steps into collapsed sub-processes)</td></tr>
           </tbody>
         </table></div>
         <h3 id="checks-mcp">With an MCP agent</h3>
@@ -891,7 +964,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="bpmn-experts" class="expert-part">
         <h2>Turn on Expert mode<span class="ico" data-icon="expert" aria-hidden="true"></span></h2>
-        <p>The switch right of the <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> button turns the mode on or off: the button turns blue, the expert sections show in the Process panel, and the browser remembers it. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> opens the menu of the modules turned on; picking a command also turns the mode on. Co-pilot commands stay greyed out until a model is set, or while the co-pilot works with the MCP agent.</p>
+        <p>The switch right of the <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> button turns the mode on or off: the button turns blue, the expert sections show in the Process panel, and the browser remembers it. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> opens the menu of the modules turned on; picking a command also turns the mode on. When that menu would hold no command (mode off, or no module that adds one), it opens the <a href="#modules">Choose modules</a> window directly. Co-pilot commands stay greyed out until a model is set, or while the co-pilot works with the MCP agent.</p>
         <figure><img src="/src/help/img/en-menu-expert.webp" width="600" height="403" alt="The blue Expert button and its open menu in three groups: simulation, analyses by activity, then Co-pilot analysis and the PDF, Markdown and Word buttons of the process report." loading="lazy" /><figcaption>The Expert menu in three groups: simulation, analyses by activity, process report.</figcaption></figure>
         <h3 id="modules">Choose modules<span class="ico" data-icon="modules" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="modules" aria-hidden="true"></span>Choose modules…</span>, at the bottom of the menu, turns each feature on or off. The menu and the Process panel only show the modules turned on. By default, everything is on except the Camunda export, decision tables and task forms. The heatmap needs the simulation.</p>
@@ -902,6 +975,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
       <section id="simulation" class="expert-part">
         <h2>Simulation and heatmap<span class="ico" data-icon="play" aria-hidden="true"></span></h2>
         <p><span class="uib"><span class="ico" data-icon="play" aria-hidden="true"></span>Simulation</span> puts a play button on each start event. A click sends a token along the flows; at exclusive gateways, you pick the path, or the <a href="#autopilot">autopilot</a> does. The slider at the bottom of the canvas sets the speed, the log lists the steps. The canvas is locked, and the co-pilot commands of the Expert menu greyed out, until <span class="uib">Stop simulation</span>.</p>
+        <p>A token marks where a process instance stands, that is one real run of the process, such as one order. A parallel split gives the same instance several tokens.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Slowed down, then sped up</p><video src="/docs/token-simulation.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="A token runs through the purchase process, at 0.5× then 3×"></video><figcaption>A token slowed down, then sped up with the speed slider.</figcaption></figure>
           <figure><p class="fig-title">A token on its way</p><img src="/src/help/img/en-simulation.webp" width="1060" height="440" alt="Simulation running: a token is on the first task, and the gateway button picks the path." loading="lazy" /><figcaption>A simulation running: the token moves from task to task.</figcaption></figure>
@@ -910,27 +984,27 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <p>On a flow leaving a gateway, the <span class="ui">Probability (%)</span> field of the <span class="ui">Token simulation</span> group sets its share. Flows without a value split the rest. At an inclusive gateway, each flow is drawn by its own probability.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Propose probabilities</span> asks the co-pilot for them, based on labels and documentation. Its values carry "Proposed by the AI co-pilot, to review" until you change them or check <span class="ui">Keep the co-pilot's value</span>. The value is written to the <code>bpmnpilot:probability</code> attribute.</p>
         <h3 id="autopilot">Gateway autopilot</h3>
-        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N tokens</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several tokens in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in this browser.</p>
+        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N instances</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several instances in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in this browser.</p>
         <figure><img src="/src/help/img/en-pilote-auto.webp" width="1060" height="490" alt="Simulation with the Autopilot button on in the speed frame: the gateway picked its branch, colored, the other one greyed out." loading="lazy" /><figcaption>The autopilot picks the branch for each token.</figcaption></figure>
         <h3 id="process-goals">Process goals</h3>
-        <p>In the same group, a goal sits on what it measures: the share of instances ending at an <strong>end event</strong> (at least 80% approved), or the number of passes per 100 instances on an <strong>activity</strong> (at most 15 document requests). After a token run, the <a href="#process-report">report</a> says whether it is met.</p>
+        <p>In the same group, a goal sits on what it measures: the share of instances ending at an <strong>end event</strong> (at least 80% approved), or the number of passes per 100 instances on an <strong>activity</strong> (at most 15 document requests). After a simulation run, the <a href="#process-report">report</a> says whether it is met.</p>
         <figure><img src="/src/help/img/en-objectif.webp" width="300" height="426" alt="Token simulation group of the Process panel for the end event Service live: Goal, share of instances (%) set to 80, and Goal is a minimum (at least)." loading="lazy" /><figcaption>A goal on an end event.</figcaption></figure>
         <h3 id="heatmap">Heatmap</h3>
         <p>The heatmap colors each element and flow by the number of tokens that went through, from pale blue to red. It shows paths never taken, steps nearly everything goes through, and rework loops.</p>
         <ol>
           <li>Start the simulation and turn on <span class="uib">Heatmap</span>, in the speed frame.</li>
           <li><strong>Coverage:</strong> send a few tokens down different paths. What stays dashed grey is never reached.</li>
-          <li><strong>Distribution:</strong> set the probabilities, enter a number of tokens (up to 10,000) and click <span class="uib">Run</span>. The result is instant.</li>
+          <li><strong>Distribution:</strong> set the probabilities, enter a number of instances (up to 10,000) and click <span class="uib">Run</span>. The result is instant.</li>
           <li>Read the badges: "31 · 31%" gives passes and share of instances, "131 · 1.3×" flags a loop.</li>
           <li><strong>Deadlocks:</strong> a red "47 blocked" badge on a merge counts the instances that could never complete. A token waits there for a branch that was not taken, for example a parallel merge placed after an exclusive split. The legend gives the total, and the <a href="#process-report">report</a> turns it into an error finding with its improvement area.</li>
         </ol>
-        <p>After a business rule task linked to a <a href="#dmn-decisions">decision table</a>, a gateway without probabilities splits tokens by the table's rules. The heatmap counts passes, not durations or costs. The PDF report includes it as long as the diagram does not change.</p>
+        <p>After a business rule task linked to a <a href="#dmn-decisions">decision table</a>, a gateway without probabilities splits instances by the table's rules. The heatmap counts passes, not durations or costs. The PDF report includes it as long as the diagram does not change.</p>
         <div class="fig-pair">
-          <figure class="fig-anim"><p class="fig-title">Computing the map</p><video src="/docs/heatmap.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The branch probability in the Process panel, then the heatmap after 200 tokens"></video><figcaption>A probability set on a branch, then 200 tokens computed at once.</figcaption></figure>
-          <figure><p class="fig-title">Reading the map</p><img src="/src/help/img/en-heatmap.webp" width="1424" height="635" alt="Heatmap after 100 tokens on the internal purchase: budget check in red, run more than once per instance, less used branches in yellow, with each activity's badge and the legend." loading="lazy" /><figcaption>The map after 100 tokens: the budget check, in red, is the busiest activity.</figcaption></figure>
+          <figure class="fig-anim"><p class="fig-title">Computing the map</p><video src="/docs/heatmap.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The branch probability in the Process panel, then the heatmap after 200 instances"></video><figcaption>A probability set on a branch, then 200 instances computed at once.</figcaption></figure>
+          <figure><p class="fig-title">Reading the map</p><img src="/src/help/img/en-heatmap.webp" width="1424" height="635" alt="Heatmap after 100 instances on the internal purchase: budget check in red, run more than once per instance, less used branches in yellow, with each activity's badge and the legend." loading="lazy" /><figcaption>The map after 100 instances: the budget check, in red, is the busiest activity.</figcaption></figure>
         </div>
-        <figure><img src="/src/help/img/en-instances-bloquees.webp" width="1424" height="635" alt="Heatmap after 100 tokens on a process where an exclusive split leads to a parallel merge: red badge 100 blocked on the merge, and Ship in dashed grey, never reached." loading="lazy" /><figcaption>A parallel merge after an exclusive split: no instance completes.</figcaption></figure>
-        <figure><img src="/src/help/img/en-exemple-simulation.webp" width="1684" height="1185" alt="The heatmap after 1000 tokens: Run the site survey in red, reached again through the findings loop." loading="lazy" /><figcaption>The heatmap after 1000 tokens.</figcaption></figure>
+        <figure><img src="/src/help/img/en-instances-bloquees.webp" width="1424" height="635" alt="Heatmap after 100 instances on a process where an exclusive split leads to a parallel merge: red badge 100 blocked on the merge, and Ship in dashed grey, never reached." loading="lazy" /><figcaption>A parallel merge after an exclusive split: no instance completes.</figcaption></figure>
+        <figure><img src="/src/help/img/en-exemple-simulation.webp" width="1684" height="1185" alt="The heatmap after 1,000 instances: Run the site survey in red, reached again through the findings loop." loading="lazy" /><figcaption>The heatmap after 1000 tokens.</figcaption></figure>
       </section>
 
       <section id="process-report" class="expert-part">
@@ -944,7 +1018,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>the seven <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
         </ul>
         <p>It flags what is missing: gateways without a question, flows without an answer, activities without documentation. It grows with what you fill in, such as the <a href="#process-identity">process identity</a>, RACI, AI potential and risks. The Word document can be restyled in your organization's colors.</p>
-        <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 tokens, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
+        <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 instances, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Exporting the report</p><video src="/docs/process-report.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The process report in PDF from the Expert menu, then its four pages"></video><figcaption>From the Expert menu, then the four pages of the PDF.</figcaption></figure>
           <figure><p class="fig-title">First page</p><img src="/src/help/img/en-process-report.webp" width="1060" height="750" alt="First page of the process report: key figures, diagram with elements outlined in color, and table of findings in orange and yellow." loading="lazy" /><figcaption>First page of the report: key figures, annotated diagram and findings.</figcaption></figure>
@@ -953,7 +1027,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="process-mining" class="expert-part">
         <h2>Analyze an event log (process mining)<span class="ico" data-icon="mining" aria-hidden="true"></span></h2>
-        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case, which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
+        <p>Your software (ERP, CRM, ticketing tool) records what actually happened: for each case (one process instance), which step and when. <span class="uib"><span class="ico" data-icon="mining" aria-hidden="true"></span>Analyze an event log (process mining)</span> compares this log with the diagram.</p>
         <ol>
           <li>Pick a CSV (one row per step done) or an XES file, compressed or not. <span class="uib">Try with the example</span> loads 412 fictitious orders.</li>
           <li>Check the guessed columns: case, step and date are required, end and resource optional.</li>
@@ -1132,8 +1206,8 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <h2>MCP agents in Expert mode</h2>
         <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, an MCP agent also has these tools, whether Expert mode is on in the tab or not:</p>
         <ul>
-          <li><code>get_process_report</code>: the report in Markdown, with or without 100 simulated tokens;</li>
-          <li><code>update_elements</code>: documentation, assignee, systems, RACI, AI potential, risks, controls and requirements, user stories and acceptance criteria, probabilities, and the process identity on the diagram root;</li>
+          <li><code>get_process_report</code>: the report in Markdown, with or without 100 simulated instances;</li>
+          <li><code>update_elements</code>: documentation, assignee, systems, RACI, AI potential, risks, controls and requirements, user stories and acceptance criteria, probabilities, readable ids (<code>newId</code>), and the process identity on the diagram root;</li>
           <li><code>export_diagram</code>: besides the diagram, the report, the procedure sheets, the documentation page, the RACI matrix, the user stories, the decisions, the forms and the files for Camunda;</li>
           <li><code>set_report_commentary</code>: the process analysis;</li>
           <li><code>get_decisions</code>, <code>set_decision_table</code>, <code>link_decision</code>, <code>test_decision</code>: decision tables;</li>
@@ -1204,7 +1278,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>the headless mode, where the agent works with no tab open.</li>
         </ul>
         <p>The MCP server is meant for agents installed on a computer or a server of your network. Assistants used in a browser tab (claude.ai, ChatGPT, Le Chat…) cannot reach it: see the <a href="#faq">FAQ</a>.</p>
-        <p>The MCP server also gives the agent modeling rules and ready-made prompts, in the agent's prompt menu or as commands (<code>/mcp__bpmn-pilot__review_diagram</code> in Claude Code): <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>review_against_request</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, and for <a href="#bpmn-experts">Expert mode</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. The <a href="#prompt-examples">prompt examples</a> work too.</p>
+        <p>The MCP server also gives the agent modeling rules and ready-made prompts, in the agent's prompt menu or as commands (<code>/mcp__bpmn-pilot__review_diagram</code> in Claude Code): <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>review_against_request</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, <code>apply_modeling_practices</code> (a longer guide, written from the ideas of the <a href="https://docs.camunda.io/docs/components/best-practices/modeling/creating-readable-process-models/" target="_blank" rel="noopener">Camunda Best Practices</a>: beyond the happy path, common situations, engine ids, DMN hit policies), and for <a href="#bpmn-experts">Expert mode</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. The <a href="#prompt-examples">prompt examples</a> work too.</p>
         <p>With Claude Code, the <code>bpmn-pilot-docker</code> plugin sets up the connection and adds a skill that chains these steps: review of the request, drawing, checks, comparison of the drawing with the request. The <span class="ui">Connect an agent</span> window gives the command, with the server address and the token.</p>
         <h3 id="without-browser">Without an open browser (headless mode)</h3>
         <p>By default, the agent draws in an open editor tab. With <code>docker-compose.headless.yml</code> instead of <code>docker-compose.image.yml</code> (see the README), it needs no tab: the <code>renderer</code> service, a headless Chromium cut off from the internet and the API keys, opens the editor in an invisible tab, closed after 5 minutes without a call. The diagram is saved in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, under a name such as "Agent 2026-11-28 14h05", and the agent finds it again on the next call, even after that closing. With no tab open, documents follow the language of the diagram's labels.</p>
@@ -1228,7 +1302,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li><strong>iPhone and iPad:</strong> <strong>Share</strong>, <strong>Add to Home Screen</strong>.</li>
           <li><strong>Firefox</strong> on desktop does not install PWAs.</li>
         </ul>
-        <figure><img src="/src/help/img/en-installer.webp" width="297" height="55" alt="Right end of the toolbar: Help, theme, language, then the Install button, last." loading="lazy" /><figcaption>The Install button, in Chrome and Edge. It disappears once the PWA is installed.</figcaption></figure>
+        <figure><img src="/src/help/img/en-installer.webp" width="496" height="55" alt="Right end of the toolbar: Help, theme, language, then the Install button, last." loading="lazy" /><figcaption>The Install button, in Chrome and Edge. It disappears once the PWA is installed.</figcaption></figure>
         <!-- online -->
         <h3 id="offline">Offline (service worker)</h3>
         <p>After a first visit, the editor and the help open without a network. The co-pilot needs one. When a new version comes out, a banner offers to <span class="uib">Reload</span>, keeping the current diagram.</p>

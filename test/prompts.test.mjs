@@ -7,10 +7,10 @@ import { EXPERT_ASKS, buildPrompts } from '../src/ai/prompts.js'
 const prompts = buildPrompts(z)
 const byName = Object.fromEntries(prompts.map((p) => [p.name, p]))
 
-test('the fourteen prompts are there, with unique names', () => {
-  assert.equal(prompts.length, 14)
+test('the fifteen prompts are there, with unique names', () => {
+  assert.equal(prompts.length, 15)
   assert.deepEqual(Object.keys(byName).sort(), [
-    'add_agent_step', 'analyze_process', 'assess_compliance', 'critique_description', 'fill_decision_table', 'model_collaboration', 'model_from_event_log',
+    'add_agent_step', 'analyze_process', 'apply_modeling_practices', 'assess_compliance', 'critique_description', 'fill_decision_table', 'model_collaboration', 'model_from_event_log',
     'model_process', 'propose_probabilities', 'rate_ai_potential', 'review_against_request', 'review_diagram', 'tidy_diagram', 'write_user_stories',
   ])
   for (const p of prompts) assert.ok(p.title && p.description, p.name)
@@ -30,6 +30,20 @@ test('model_collaboration lists the participants only when given', () => {
   assert.equal(z.object(p.argsSchema).safeParse({ description: 'Order' }).success, true)
   assert.doesNotMatch(p.text({ description: 'Order' }), /Participants:/)
   assert.match(p.text({ description: 'Order', participants: 'Customer, Shop' }), /Participants: Customer, Shop/)
+})
+
+test('apply_modeling_practices models a description, or reviews the open diagram without changing it', () => {
+  const p = byName.apply_modeling_practices
+  assert.equal(z.object(p.argsSchema).safeParse({}).success, true)
+  const review = p.text({})
+  assert.match(review, /Beyond the happy path/)
+  assert.match(review, /Choosing the hit policy/)
+  assert.match(review, /Do not change anything yet/)
+  assert.match(review, /CC BY-SA/)
+  const model = p.text({ description: 'Approve a purchase request' })
+  assert.match(model, /Approve a purchase request/)
+  assert.match(model, /layout_diagram, then validate_diagram/)
+  assert.doesNotMatch(model, /Do not change anything/)
 })
 
 test('review_diagram asks not to change anything', () => {

@@ -8,6 +8,7 @@ import { reloadWithCopy } from './history.js'
 import { fontOf } from './label-style.js'
 import { tidyRoutes } from './tidy-routes.js'
 import { fitFlowchartShapes } from './flowchart/shapes.js'
+import { orderMainPathFirst } from './main-path-first.js'
 
 // bpmn-auto-layout se repère avec les listes incoming/outgoing des éléments,
 // or un fichier BPMN valide venu d'un autre outil peut ne pas les contenir.
@@ -98,10 +99,13 @@ export function autoLayout(modeler) {
 async function layoutAndReload(modeler) {
   ensureFlowRefs(modeler)
   const colors = readColors(modeler)
-  const { xml } = await modeler.saveXML({ format: true })
+  const { xml: saved } = await modeler.saveXML({ format: true })
+  const moddle = modeler.get('moddle')
+  // Chemin principal tout droit, branches courtes dessous (src/main-path-first.js).
+  const { rootElement: before } = await moddle.fromXML(saved, 'bpmn:Definitions')
+  const xml = orderMainPathFirst(before) ? (await moddle.toXML(before, { format: true })).xml : saved
   const { xml: laid, warnings } = await layoutProcess(xml)
   // Boucles de retour et libellés de passerelle dégagés, sur le DI, avant le rechargement.
-  const moddle = modeler.get('moddle')
   const { rootElement } = await moddle.fromXML(laid, 'bpmn:Definitions')
   tidyRoutes(rootElement)
   // Formes de logigramme : leur taille, que bpmn-auto-layout ne connaît pas.

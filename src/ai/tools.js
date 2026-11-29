@@ -46,7 +46,7 @@ get_shapes returns them when filled in: read them first and keep what is written
 
 Decisions (DMN): a business rule task can call a DMN decision kept in the diagram file (get_decisions, set_decision_table, link_decision). Write FEEL: text between double quotes ("A"), numbers bare, "-" for any value, comparisons (< 1000, >= 18),
 ranges ([1..10], ]1000..5000]), lists ("A","B"). Give the allowed values of text inputs and outputs. With the Unique hit
-policy no two rules may apply together; use First or Priority when they must overlap. Check the findings each tool returns.
+policy no two rules may apply together; when they must overlap, use First with a catch-all last rule (Camunda runs neither Priority nor Output order). Collect with Sum adds up a score. Check the findings each tool returns.
 Check a table you wrote with test_decision.
 
 Forms (get_task_forms, set_task_form): each field key is a process variable. Reuse the names the gateway conditions
@@ -60,18 +60,21 @@ Modeling rules (validate_diagram checks most of them):
 - Name every task, event, splitting gateway, pool and lane, in the user's business words, not technical terms.
 - Task: verb + object ("Check invoice"). Avoid vague verbs such as handle, process or manage.
 - Event: object + state reached ("Invoice received", "Order shipped"). End events name the result.
-- Exclusive gateway: a question ("Amount over 1000?"). Label each outgoing flow with an answer ("Yes", "No").
+- Exclusive gateway: one question ("Amount over 1000?"), never two joined by "and"/"or": chain gateways. Label each outgoing flow with an answer ("Yes", "No").
+- Decision rules with many conditions: a business rule task (DMN), then a gateway on its result, not a tree of gateways.
 - Never give a task two outgoing flows: split with a gateway. Never merge flows into a task: join them with a gateway.
 - A gateway either splits or joins, never both. Close a parallel split with a parallel join.
 - Do not name parallel gateways or joining gateways.
-- Put the happy path on a straight line from left to right, with exceptions below it.
+- Put the happy path on a straight line from left to right, with exceptions and negative end events (rejected, cancelled) below it. Only a loop back flows leftward.
 - Exceptions on a task: a boundary event (timer, error, message), not a gateway after the task.
 - Something that can happen at any time during a process or subprocess: an event subprocess (eventSubProcess: true) with a typed start event.
 - Repeated work: a marker (loop, parallel or sequential multi-instance) on the activity, not a loop back. Link events (throw and catch with the same name) only to avoid long flows across a large diagram.
 - Work done by an AI agent that decides its own steps (LLM, assistant, bot): an AI agent step. An expanded AdHocSubProcess with agent: true, named after its goal; its tools as ServiceTasks inside it (parent: its id, no sequence flows between them, no start or end event inside); then a UserTask that reviews its result before it is used; and a timer or error boundary event leading to manual handling. validate_diagram warns when the review or the exit is missing.
 - Lanes only when the user names roles or departments. Separate organizations are separate pools linked by message flows.
 - No retry loops for technical failures. A loop back is for a business reason ("Correct the request").
-- Keep default sizes. Use color only to convey meaning, and say what it means.`
+- Merge tasks that always run together. Drop gateways with one path and labels that repeat the shape.
+- Over 50 tasks, events and gateways on a level: an overview of collapsed subprocesses holding the detail. On an existing diagram, ask first.
+- Keep default sizes. Color only for meaning, on one or two elements or a code the user asks for. Say what it means.`
 
 // Polices proposées par l'éditeur (src/label-style.js, FONTS), recopiées ici : ce module n'importe rien.
 const FONT_NAMES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Georgia', 'Palatino Linotype', 'Comic Sans MS']
@@ -241,6 +244,17 @@ export function buildTools(z) {
       inputSchema: {},
     },
     {
+      name: 'get_share_link',
+      title: 'Share by link',
+      description:
+        'Only when the user asks for a link: a BPMN Pilot address carrying the diagram in its # fragment, never sent to a server.',
+      annotations: READ,
+      inputSchema: {
+        password: z.string().min(8).optional().describe('Encrypts the link; to send apart from it'),
+        readOnly: z.boolean().optional().describe('Opens in presentation mode'),
+      },
+    },
+    {
       name: 'add_shapes',
       title: 'Add shapes',
       description:
@@ -321,7 +335,7 @@ export function buildTools(z) {
       title: 'Update elements',
       description:
         'Changes the name, type, marker, event settings, Documentation, branch probability or condition, timer, and the activity fields (assignee, systems, RACI, AI potential, risks, controls, requirements, user stories, acceptance criteria) of elements. ' +
-        'With the id of the diagram root from get_shapes (process, or collaboration when there are pools), it sets the process identity: owner, version, status, approval date, scope. ' +
+        'With the id of the diagram root from get_shapes (process, or collaboration when there are pools), it sets the process name and identity: owner, version, status, approval date, scope. ' +
         'Only the fields given change; an empty string or null clears one. The activity fields apply to activities only. A type change can produce a new id, returned in the result. Colors and fonts: style_elements; positions: move_elements or layout_diagram.',
       annotations: edit(false, false),
       inputSchema: {
@@ -329,6 +343,7 @@ export function buildTools(z) {
           .array(
             z.object({
               id: elementId,
+              newId: z.string().optional().describe('Readable id (Task_CheckInvoice); on the root or a pool, its process id'),
               name: z.string().optional().describe('New label'),
               type: z.string().min(1).optional().describe('New BPMN type, same values as in add_shapes'),
               shape: z.string().nullable().optional().describe('Same as in add_shapes, null removes it'),
@@ -478,9 +493,9 @@ export function buildTools(z) {
       description:
         'Checks the diagram. Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
-        'readable drawing (overlapping shapes are errors; labels on a shape or label, flows crossing a label are warnings). ' +
+        'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
-        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model). ' +
+        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename with update_elements newId). ' +
         'Read-only: fix with the editing tools, then validate again.',
       inputSchema: {
         target: z.enum(['camunda8', 'camunda7']).optional().describe('Also check the Camunda 8.10 or 7.24 export of the diagram'),
@@ -641,12 +656,30 @@ export function buildTools(z) {
         simulate: z
           .boolean()
           .optional()
-          .describe('Compute 100 tokens first, following the gateway probabilities, to add instance counts, rework and the share of each end event'),
+          .describe('Compute 100 instances first, following the gateway probabilities, to add instance counts, rework and the share of each end event'),
         language: z
           .enum(['en', 'fr'])
           .optional()
           .describe('Language of the headings and labels. Default: the editor\'s, else that of the diagram labels'),
       },
+    },
+    {
+      name: 'save_version',
+      title: 'Save a named version',
+      description: 'Saves the open diagram as a named version in My diagrams, for the user to compare or restore later. Use it when asked or before a large rework. The diagram does not change.',
+      annotations: edit(false, false),
+      inputSchema: {
+        name: z.string().min(1).max(120),
+        note: z.string().max(1000).optional(),
+        wholeMap: z.boolean().optional().describe('Also on every linked level of the map'),
+      },
+    },
+    {
+      name: 'list_versions',
+      title: 'List the named versions',
+      description: 'Named versions of the open diagram, newest first. Read-only.',
+      annotations: READ,
+      inputSchema: {},
     },
     {
       name: 'load_event_log',

@@ -5,6 +5,7 @@ import { exportPdf } from './export-pdf.js'
 import { embedInPng, embedInSvg } from './embedded-diagram.js'
 import { bpmnToDrawio } from './flowchart/drawio.js'
 import { shapeOfBo } from './flowchart/shapes.js'
+import { withAccessibility } from './svg-a11y.js'
 
 export const EXPORT_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio']
 
@@ -64,7 +65,7 @@ export async function renderExport(modeler, format, { title } = {}) {
   let content
   const bpmn = async () => (await modeler.saveXML({ format: true })).xml
   if (format === 'bpmn' || format === 'xml') content = await bpmn()
-  else if (format === 'svg') content = embedInSvg((await modeler.saveSVG()).svg, await bpmn())
+  else if (format === 'svg') content = withAccessibility(modeler, embedInSvg((await modeler.saveSVG()).svg, await bpmn()), { title })
   else if (format === 'png') {
     const png = new Uint8Array(await (await renderPng(modeler)).arrayBuffer())
     content = new Blob([embedInPng(png, await bpmn())], { type: 'image/png' })

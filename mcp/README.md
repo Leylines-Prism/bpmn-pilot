@@ -190,9 +190,10 @@ with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
 | `set_diagram_xml` | replaces the whole diagram. Unreadable XML, or XML without a drawn diagram, is rejected and the diagram stays unchanged |
 | `import_mermaid` | replaces the whole diagram with a Mermaid flowchart converted to BPMN and laid out automatically: tasks, decisions, events, call activities, data, notes, link labels as conditions, subgraphs as lanes (or expanded subprocesses with `subgraphs: "subprocesses"`). Returns the counts and the warnings, line by line. Other Mermaid diagrams are rejected and the diagram stays unchanged |
 | `get_diagram_mermaid` | returns the diagram as a Mermaid flowchart, for a README or a wiki |
+| `get_share_link` | returns a link that opens the diagram in BPMN Pilot (diagram in the `#` fragment, never sent to a server), read-only or password-protected on request |
 | `add_shapes` | adds shapes, after an element (`after`, automatic placement and connection), at a position, or to the right of the diagram. Also adds pools (`Participant`) and their lanes (`Lane`), and places a shape in a lane with `parent`. With `attachTo`, adds a boundary event (timer, error…) on a task. The result lists the elements still lacking a sequence flow (`unconnected`) |
 | `connect_shapes` | connects two shapes. The connection type follows the bpmn-js BPMN rules. The result lists the elements still lacking a sequence flow (`unconnected`) |
-| `update_elements` | renames elements or changes their type (Task to UserTask, timer event…), fills in their Documentation field, sets the assignee, systems used and RACI of an activity, the plain-words condition of a gateway branch, the value of a timer (ISO 8601: P5D, PT4H, R3/PT1H or a date), its AI potential with the reason, its risks, controls and regulatory requirements, its user stories and acceptance criteria, the process identity on the diagram root (owner, version, status, scope), or the probability of a gateway branch, marked as proposed by the AI until the user reviews it |
+| `update_elements` | renames elements or changes their type (Task to UserTask, timer event…), gives them readable ids (`newId`, the process id on the diagram root or a pool), fills in their Documentation field, sets the assignee, systems used and RACI of an activity, the plain-words condition of a gateway branch, the value of a timer (ISO 8601: P5D, PT4H, R3/PT1H or a date), its AI potential with the reason, its risks, controls and regulatory requirements, its user stories and acceptance criteria, the process name and identity on the diagram root (owner, version, status, scope), or the probability of a gateway branch, marked as proposed by the AI until the user reviews it |
 | `style_elements` | sets the fill, stroke, text color and font (bold, italic, underline, size, typeface) of elements |
 | `remove_elements` | removes shapes or connections |
 | `layout_diagram` | tidies up the whole diagram, like the "Tidy up" button. One Ctrl+Z brings back the previous layout. |
@@ -205,8 +206,10 @@ with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
 | `apply_log_frequencies` | writes the shares observed in the log on the gateway branches, marked as observed, and returns the real passes, the waits and durations, and the bottlenecks |
 | `check_conformance` | compares the log with the diagram: share of cases that follow it, fitness, deviations (skipped step, wrong order, step outside the model, unfinished case) with their number of cases |
 | `validate_diagram` | returns a check report: element counts and seven checks (well-formed XML, BPMN 2.0 metamodel, references and scopes, complete DI, bpmn-js reimport, bpmnlint, readable drawing), with errors and warnings element by element; with decisions in the file, their findings too; with `target` (`camunda8` or `camunda7`), the check of the Camunda export against Camunda's own rules |
-| `get_process_report` | returns the process report in Markdown, like the Export menu: findings by level, improvement areas, end events, activities by lane, element sequence. With `simulate`, first computes 100 tokens following the branch probabilities |
+| `get_process_report` | returns the process report in Markdown, like the Export menu: findings by level, improvement areas, end events, activities by lane, element sequence. With `simulate`, first computes 100 instances following the branch probabilities |
 | `set_report_commentary` | saves your analysis of the process (summary, bottlenecks, rare paths, risks, improvements, each tied to elements) in the diagram file; the process report shows it as written by the AI co-pilot |
+| `save_version` | saves the open diagram as a named version in My diagrams (name, optional note), that the user can compare with the current diagram or restore from Open > Versions. With `wholeMap`, every linked level of the map gets the same version. The diagram is saved in My diagrams first if it is not there yet, and does not change. An agent cannot restore a version: that stays with the user |
+| `list_versions` | lists the named versions of the open diagram, newest first: name, note, date, and whether it covers the whole map |
 | `get_decisions` | lists the DMN decisions kept in the diagram file: decision tables (hit policy, inputs, outputs, rules), the business rule tasks that call them, and the findings (overlapping rules, uncovered values, unlinked tasks) |
 | `set_decision_table` | creates a DMN decision table, or replaces one, in the decision model of the diagram, and can link a task to it (`linkTo`). The link is written for BPMN-Pilot and for Camunda 8 (`zeebe:calledDecision`) |
 | `link_decision` | links a task to a decision of the diagram, or unlinks it |
@@ -225,7 +228,7 @@ the tools and give modeling rules: start and end events, verb + object for tasks
 events, a question on each exclusive gateway, no implicit split or join, the happy path from left to right.
 Most of them match what `validate_diagram` checks. The built-in chat sends the same text.
 
-The server also offers fourteen MCP prompts (`src/ai/prompts.js`), which the user picks in their client. The first three of the Expert block send the same request as the matching Expert menu commands of the AI co-pilot:
+The server also offers fifteen MCP prompts (`src/ai/prompts.js`), which the user picks in their client. The first three of the Expert block send the same request as the matching Expert menu commands of the AI co-pilot:
 
 | Prompt | Arguments | Purpose |
 |---|---|---|
@@ -235,11 +238,12 @@ The server also offers fourteen MCP prompts (`src/ai/prompts.js`), which the use
 | `tidy_diagram` | none | renames elements to the conventions, fixes validation errors and lays the diagram out, keeping its meaning |
 | `critique_description` | `description` | lists what is ambiguous or missing in a description (severity, quoted passage, question) before drawing |
 | `review_against_request` | `request` | after drawing, compares the open diagram with the request word for word (steps missing or not requested, decision outcomes, roles in the wrong lane), then fixes the differences |
+| `apply_modeling_practices` | `description` (optional) | gives a longer modeling guide (beyond the happy path, common situations such as escalation or four-eyes approval, layout, names, engine ids, DMN hit policies), then models the description with it, or reviews the open diagram against it. Written from the ideas of the Camunda Best Practices |
 | `write_user_stories` | none | writes user stories and acceptance criteria for each activity, saved in the diagram |
 | `add_agent_step` | `goal`, `tools` (optional), `after` (optional) | adds an AI agent step: an ad-hoc sub-process with the agent's tools inside, a human review after it and an exit if the agent fails |
 | `propose_probabilities` | none | sets realistic probabilities on the branches of each gateway (Expert > Propose probabilities) |
 | `rate_ai_potential` | none | rates each activity automate, assist or human, with the reason, and adds the risks and controls of handing it to AI (Expert > Which activities to hand to AI?) |
-| `analyze_process` | none | runs 100 tokens, reads the report and saves its analysis with `set_report_commentary` (Expert > Co-pilot analysis) |
+| `analyze_process` | none | runs 100 instances, reads the report and saves its analysis with `set_report_commentary` (Expert > Co-pilot analysis) |
 | `assess_compliance` | `framework` (optional) | writes the risks, controls and requirements of each activity, and proposes the process identity |
 | `model_from_event_log` | none | draws the process from the loaded event log, then checks the log against it (fitness, deviations, real shares) |
 | `fill_decision_table` | `task` (optional) | writes the DMN decision table of a business rule task (inputs, outputs, hit policy, annotated rules), links it and tests it with `test_decision` (decision window > Fill in with the co-pilot) |
@@ -253,6 +257,11 @@ They only accept editor pages, like `/chat`. Each diagram is a `.bpmn` file name
 default, excluded from git, `/data/diagrams` in docker). The hidden `.index.json` file links each id to
 its file, name and date. Files of older versions (`<id>.bpmn` and `<id>.json`) are renamed at startup. A `.bpmn` file copied
 into the folder by hand is added to the list under its file name. Size and date come from the file.
+
+Named versions of a diagram (Open > Versions) live next to it, in the hidden `.versions/<id>/` folder:
+one `.bpmn` file per version and an `index.json` with its name, note and date, 100 versions at most per
+diagram. The `/diagrams/:id/versions` routes list, read, save (`PUT /diagrams/:id/versions/:vid`, JSON
+body with `name`, `note` and `xml`), rename and delete them. Deleting a diagram deletes its versions.
 
 `POST /exports?format=pdf&name=Order%20process` saves an export (body `application/octet-stream`,
 20 MB at most) in `EXPORTS_DIR` (`mcp/data/exports`, `/data/exports` in docker), for the "Server" and

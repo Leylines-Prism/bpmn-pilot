@@ -36,6 +36,10 @@ import { isTimerDefinition, timerKind, timerOf } from './timer-definition.js'
 import { hasTaskIcon } from './task-icon-label.js'
 import { FONTS, applyFont, applyTextColor, fillOf, fontOf, hasText, luminance, resetText, textColorOf } from './label-style.js'
 import { miningTools } from './mining/mining-tools.js'
+import { repairBpmnXml } from './ai/repair-xml.js'
+import { encodeShare, shareUrl, shareSupported, MAX_LINK_LENGTH, LONG_LINK_LENGTH } from './share-link.js'
+import { PASSWORD_MIN_LENGTH } from './password-key.js'
+import { hasContent } from './replace-confirm.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
 const DIAGRAM_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio', 'camunda8', 'camunda7']
@@ -172,7 +176,7 @@ export function createBadge() {
   const autosave = document.getElementById('autosave-status')
   const anchor = document.getElementById('btn-properties') || autosave
   if (anchor) {
-    if (autosave) autosave.style.marginLeft = '8px'
+    if (autosave) autosave.style.marginLeft = '12px'
     anchor.before(badge)
   } else {
     document.getElementById('toolbar')?.append(badge)
@@ -243,11 +247,30 @@ function setBadge(badge, state, client = null) {
 // options.exportDiagram({ format, name }) : l'export de l'éditeur (src/main.js), pour export_diagram.
 // options.processReport({ simulate }) : le rapport de processus en Markdown, pour get_process_report.
 // options.mining : l'analyse de journal d'événements de l'éditeur (src/mining/mining-ui.js).
-export function createTools(modeler, { exportDiagram, processReport, decisions, mining } = {}) {
-  return trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions), ...miningTools(mining) })
+// options.versions : les versions nommées de Mes diagrammes (src/versions-dialog.js), pour
+// save_version et list_versions. Elles ne changent pas le diagramme : hors du suivi de l'IA.
+export function createTools(modeler, { exportDiagram, processReport, decisions, mining, versions, getName } = {}) {
+  return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
 }
 
-function buildTools(modeler, exportDiagram, processReport, decisions) {
+// Processus principal d'une racine : le processus lui-même, ou celui du premier pool qui en a un.
+function processOfRoot(bo) {
+  if (bo?.$instanceOf?.('bpmn:Process')) return bo
+  return (bo?.participants || []).find((p) => p.processRef)?.processRef || null
+}
+
+function versionTools(versions) {
+  const need = () => {
+    if (!versions) throw new Error('Named versions are not available in this editor.')
+    return versions
+  }
+  return {
+    save_version: ({ name, note, wholeMap } = {}) => need().saveForAgent({ name, note, wholeMap: !!wholeMap }),
+    list_versions: () => need().listOpen(),
+  }
+}
+
+function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
   const canvas = modeler.get('canvas')
   const elementRegistry = modeler.get('elementRegistry')
   const elementFactory = modeler.get('elementFactory')
@@ -302,6 +325,27 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     return { [direction === 'undo' ? 'undone' : 'redone']: done, canUndo, canRedo }
   }
 
+  // Identifiant lisible (Task_CheckInvoice) : même commande que le champ ID du panneau, qui
+  // garde le dessin et les références à jour. Sur la racine, c'est le processus ; sur un pool
+  // (collaboration), c'est son processus qui est renommé, l'identifiant que lit un moteur.
+  function renameId(element, newId) {
+    const id = String(newId || '').trim()
+    if (!/^[A-Za-z_][\w.-]{0,254}$/.test(id)) throw new Error(`newId must start with a letter or _ and hold only letters, digits, _ - or ., at most 255 characters: "${newId}"`)
+    const bo = getBusinessObject(element)
+    if (is(element, 'bpmn:Collaboration')) throw new Error(`With pools, rename each process with newId on its pool, not on the diagram root ${element.id}`)
+    const target = is(element, 'bpmn:Participant') ? bo.processRef : bo
+    if (!target) throw new Error(`${element.id} has no process to rename`)
+    if (target.id === id) return
+    const ids = modeler.get('moddle').ids
+    if (ids.assigned(id)) throw new Error(`The id ${id} is already used in the diagram`)
+    if (target === bo) modeling.updateProperties(element, { id })
+    else {
+      ids.unclaim(target.id)
+      modeling.updateModdleProperties(element, target, { id })
+      ids.claim(id, target)
+    }
+  }
+
   function getElement(id) {
     const element = elementRegistry.get(id)
     if (!element || element.type === 'label' || element === canvas.getRootElement()) {
@@ -339,9 +383,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
 
   // Validation Camunda du fichier que produirait Exporter > BPMN pour Camunda (src/camunda-check.js).
   async function camundaCheckOf(engine) {
-    const [{ toCamunda }, { checkCamundaInPage }, { xml }] = await Promise.all([import('./export-camunda.js'), import('./camunda-check.js'), modeler.saveXML({ format: true })])
+    const [{ toCamunda }, { checkCamundaInPage, generatedIdNotes }, { xml }] = await Promise.all([import('./export-camunda.js'), import('./camunda-check.js'), modeler.saveXML({ format: true })])
     const { xml: out } = await toCamunda(modeler.get('moddle'), xml, engine)
     const v = await checkCamundaInPage(out, engine)
+    const ids = generatedIdNotes(modeler.getDefinitions())
     return {
       version: v.version,
       ok: v.ok,
@@ -349,6 +394,7 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       ...(v.counts.unsupported ? { notSupported: v.unsupported } : {}),
       ...(v.counts.todo ? { toCompleteInCamundaModeler: v.todo } : {}),
       ...(v.counts.notes ? { warnings: v.notes } : {}),
+      ...(ids.length ? { readableIds: ids } : {}),
     }
   }
 
@@ -639,6 +685,26 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       return xml
     },
 
+    // Lien de partage (Exporter > Lien…), fabriqué dans l'onglet : le diagramme compressé, et
+    // chiffré si un mot de passe est donné, dans le fragment de l'adresse de l'éditeur.
+    async get_share_link({ password, readOnly } = {}) {
+      if (!shareSupported()) throw new Error('This browser cannot compress a share link.')
+      if (!hasContent(modeler)) throw new Error('The diagram is empty: nothing to share.')
+      if (password && password.length < PASSWORD_MIN_LENGTH) throw new Error(`The password needs at least ${PASSWORD_MIN_LENGTH} characters.`)
+      const { xml } = await modeler.saveXML({ format: false })
+      const url = shareUrl(await encodeShare({ name: getName?.() || '', xml, readOnly: !!readOnly }, password || ''), location.href)
+      if (url.length > MAX_LINK_LENGTH) {
+        throw new Error(`Too long for a link (${url.length} characters, at most ${MAX_LINK_LENGTH}): export the .bpmn file instead (export_diagram).`)
+      }
+      return {
+        url,
+        length: url.length,
+        protected: !!password,
+        readOnly: !!readOnly,
+        ...(url.length > LONG_LINK_LENGTH ? { note: 'Long link: fine in a browser or an email, some messaging apps cut it.' } : {}),
+      }
+    },
+
     // { image: { mediaType, data (base64), width, height } }
     get_diagram_image() {
       return renderDiagramPng(modeler)
@@ -657,6 +723,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     async set_diagram_xml({ xml }) {
       // bpmn-js reste inutilisable après l'import d'un XML lisible mais sans
       // partie graphique : on vérifie donc le document avant de l'importer.
+      // Le texte qu'un modèle laisse autour du document (bloc de code, phrase, balise
+      // de fin répétée) est retiré d'abord.
+      const { xml: cleaned, repairs } = repairBpmnXml(xml)
+      xml = cleaned
       let definitions
       try {
         ;({ rootElement: definitions } = await modeler.get('moddle').fromXML(xml, 'bpmn:Definitions'))
@@ -672,6 +742,7 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
         imported: true,
         elements: elementRegistry.filter((e) => e.type !== 'label').length,
         warnings: warnings.map((w) => w.message),
+        ...(repairs.length ? { repaired: repairs } : {}),
       }
     },
 
@@ -800,16 +871,28 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       return atomic(() => {
         const updated = []
         for (const spec of elements) {
-          // La racine du diagramme ne porte que la fiche d'identité du processus.
+          // La racine du diagramme ne porte que la fiche d'identité du processus, et son identifiant.
           const root = canvas.getRootElement()
           if (spec.id === root.id) {
             const fields = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
-            const other = Object.keys(spec).filter((k) => k !== 'id' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
-            if (other.length || !fields.length) throw new Error(`The diagram root ${spec.id} takes only the process identity: ${IDENTITY_FIELDS.join(', ')}`)
-            const props = {}
-            for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
-            modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
-            updated.push({ previousId: spec.id, id: root.id, type: root.type, identity: fields })
+            const other = Object.keys(spec).filter((k) => k !== 'id' && k !== 'name' && k !== 'newId' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
+            if (other.length || (!fields.length && spec.name === undefined && spec.newId === undefined)) {
+              throw new Error(`The diagram root ${spec.id} takes only the process name, identity and id: name, ${IDENTITY_FIELDS.join(', ')}, newId`)
+            }
+            // Nom du processus principal (champ Nom du panneau) : le processus lui-même, ou celui
+            // du premier couloir quand le diagramme a des pools.
+            if (spec.name !== undefined) {
+              const process = processOfRoot(getBusinessObject(root))
+              if (!process) throw new Error(`No process to name in ${spec.id}: name the pool with its own id`)
+              modeling.updateModdleProperties(root, process, { name: (spec.name || '').trim() || undefined })
+            }
+            if (fields.length) {
+              const props = {}
+              for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
+              modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
+            }
+            if (spec.newId !== undefined) renameId(root, spec.newId)
+            updated.push({ previousId: spec.id, id: root.id, type: root.type, ...(spec.name !== undefined ? { name: (spec.name || '').trim() } : {}), identity: fields })
             continue
           }
           const misplaced = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
@@ -869,7 +952,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
             modeling.updateModdleProperties(element, bo, props)
           }
           finishElement(element, spec)
-          updated.push({ previousId: spec.id, ...describe(element) })
+          if (spec.newId !== undefined) renameId(element, spec.newId)
+          updated.push({ previousId: spec.id, ...describe(element), ...(is(element, 'bpmn:Participant') && spec.newId !== undefined ? { processId: getBusinessObject(element).processRef?.id } : {}) })
         }
         return { updated }
       })
@@ -941,8 +1025,28 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
             : { x: Math.round(spec.dx || 0), y: Math.round(spec.dy || 0) }
           return { element, delta }
         })
+        // Les formes qui partent du même décalage bougent ensemble : les flux entre elles suivent
+        // intacts. Les autres flux touchés sont retracés une fois toutes les formes en place, sinon
+        // un flux entre deux formes déplacées l'une après l'autre garde un détour.
+        const groups = new Map()
         for (const { element, delta } of plan) {
-          if (delta.x || delta.y) modeling.moveElements([element], delta)
+          if (!delta.x && !delta.y) continue
+          const key = `${delta.x},${delta.y}`
+          if (!groups.has(key)) groups.set(key, { delta, elements: [] })
+          groups.get(key).elements.push(element)
+        }
+        const groupOf = new Map()
+        for (const [key, { delta, elements: group }] of groups) {
+          for (const e of group) groupOf.set(e, key)
+          modeling.moveElements(group, delta)
+        }
+        if (groups.size) {
+          const touched = new Set()
+          for (const e of groupOf.keys()) for (const c of [...(e.incoming || []), ...(e.outgoing || [])]) touched.add(c)
+          for (const c of touched) {
+            const sameGroup = groupOf.has(c.source) && groupOf.get(c.source) === groupOf.get(c.target)
+            if (!sameGroup && c.parent) modeling.layoutConnection(c)
+          }
         }
         return {
           moved: plan.map(({ element }) => ({ id: element.id, x: Math.round(element.x + element.width / 2), y: Math.round(element.y + element.height / 2) })),

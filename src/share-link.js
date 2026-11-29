@@ -76,8 +76,10 @@ async function inflate(bytes) {
 export const shareSupported = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function'
 
 // Fragment (sans #) qui porte le diagramme : share=v1.… ou, avec un mot de passe, share=v1e.…
-export async function encodeShare({ name = '', xml }, password = '') {
-  const packed = await deflate(new TextEncoder().encode(JSON.stringify({ n: String(name || ''), x: xml })))
+// readOnly : le lien ouvre le diagramme en mode présentation (r: 1 dans les données, chiffré
+// avec elles quand le lien a un mot de passe).
+export async function encodeShare({ name = '', xml, readOnly = false }, password = '') {
+  const packed = await deflate(new TextEncoder().encode(JSON.stringify({ n: String(name || ''), x: xml, ...(readOnly ? { r: 1 } : {}) })))
   if (!password) return `${PREFIX}${PLAIN}.${toBase64Url(packed)}`
   const salt = crypto.getRandomValues(new Uint8Array(SALT))
   const iv = crypto.getRandomValues(new Uint8Array(IV))
@@ -108,7 +110,7 @@ export function shareFragment(hashOrUrl) {
 
 export const isLocked = (fragment) => String(fragment).startsWith(`${PREFIX}${LOCKED}.`)
 
-// Diagramme d'un fragment de partage : { name, xml }.
+// Diagramme d'un fragment de partage : { name, xml, readOnly }.
 // Erreurs : « invalid share link », « password required », « wrong password ».
 export async function decodeShare(fragment, password = '') {
   const body = String(fragment || '')
@@ -134,5 +136,5 @@ export async function decodeShare(fragment, password = '') {
     throw invalid()
   }
   if (typeof data?.x !== 'string' || !data.x.trim()) throw invalid()
-  return { name: typeof data.n === 'string' ? data.n.slice(0, 200) : '', xml: data.x }
+  return { name: typeof data.n === 'string' ? data.n.slice(0, 200) : '', xml: data.x, readOnly: data.r === 1 }
 }

@@ -10,12 +10,18 @@
 //   lint        aucune erreur des règles bpmnlint
 //   readability le dessin se lit : pas de formes qui se chevauchent (erreur) ; en
 //               avertissements, les étiquettes posées sur une forme ou sur une autre
-//               étiquette, et les flux qui traversent une étiquette
+//               étiquette, les flux qui traversent une étiquette, ceux qui passent sous
+//               une forme qui n'est ni leur source ni leur cible, deux flux superposés,
+//               un tronçon en biais, deux flux qui partent ou arrivent au même point
+//               d'une forme, un flux de séquence vers la gauche qui ne revient pas en
+//               arrière, et un niveau de plus de 50 éléments
 //
 // checkXml() ne dépend de rien : l'appelant fournit le moddle (avec ses extensions),
 // et, s'il les a, de quoi réimporter dans bpmn-js et lancer bpmnlint. Le rapport sert
 // au chat intégré (autocorrection, ligne sous la réponse) et à l'outil validate_diagram.
 // checkDiagram(modeler) est la version pour l'éditeur ouvert.
+
+import { intersects, PAD } from './overlap.js'
 
 export const CHECK_IDS = ['xml', 'metamodel', 'references', 'di', 'reimport', 'lint', 'readability']
 const MAX_PROBLEMS = 20
@@ -172,11 +178,8 @@ function diProblems(definitions) {
 // ── Lisibilité, d'après les positions du dessin (DI) ──
 // Formes qui contiennent d'autres formes : elles ne « chevauchent » pas leur contenu.
 const CONTAINER_TYPES = ['bpmn:Participant', 'bpmn:Lane', 'bpmn:Group']
-const PAD = 2 // un contact ou un pixel de débord ne compte pas
 
 const boxOf = (b) => b && { x: b.x, y: b.y, w: b.width, h: b.height }
-const intersects = (a, b, pad = PAD) =>
-  a.x + pad < b.x + b.w && b.x + pad < a.x + a.w && a.y + pad < b.y + b.h && b.y + pad < a.y + a.h
 
 // Un segment [p, q] traverse-t-il le rectangle (réduit de PAD) ? Découpage de Liang-Barsky.
 function segmentCrosses(p, q, r) {
@@ -200,6 +203,116 @@ function segmentCrosses(p, q, r) {
     }
   }
   return true
+}
+
+// Flux dont le tracé compte pour la lisibilité : les associations (annotations, données)
+// se tracent en ligne droite, en biais si besoin, et restent hors de ces contrôles.
+const FLOW_TYPES = ['bpmn:SequenceFlow', 'bpmn:MessageFlow']
+const GATEWAY = 'bpmn:Gateway'
+// Au-delà, un niveau se lit mal : règle G7 des « Seven Process Modeling Guidelines »
+// (Mendling, Reijers, van der Aalst, 2010), décomposer un modèle de plus de 50 éléments.
+export const MAX_LEVEL_ELEMENTS = 50
+const SAME_POINT = 3 // px : deux extrémités plus proches que ça partent du même point
+const MIN_STACK = 8 // px : longueur commune à partir de laquelle deux flux se confondent
+const ALIGNED = 1.5 // px : deux tronçons à moins de ça l'un de l'autre sont superposés
+
+const near = (p, q, d = SAME_POINT) => Math.abs(p.x - q.x) <= d && Math.abs(p.y - q.y) <= d
+const isVertical = (p, q) => Math.abs(p.x - q.x) <= ALIGNED
+const isHorizontal = (p, q) => Math.abs(p.y - q.y) <= ALIGNED
+
+// Longueur commune de deux tronçons superposés (même verticale ou même horizontale), sinon 0.
+function stackedLength(p1, q1, p2, q2) {
+  const span = (a, b, c, d) => Math.min(Math.max(a, b), Math.max(c, d)) - Math.max(Math.min(a, b), Math.min(c, d))
+  if (isVertical(p1, q1) && isVertical(p2, q2) && Math.abs(p1.x - p2.x) <= ALIGNED) return span(p1.y, q1.y, p2.y, q2.y)
+  if (isHorizontal(p1, q1) && isHorizontal(p2, q2) && Math.abs(p1.y - p2.y) <= ALIGNED) return span(p1.x, q1.x, p2.x, q2.x)
+  return 0
+}
+
+// Le temps se lit de gauche à droite : un flux de séquence qui arrive nettement à gauche de
+// son départ n'est permis que pour revenir en arrière, c'est-à-dire quand sa cible mène de
+// nouveau à sa source (boucle). Un événement de bordure compte comme sa tâche.
+const LEFTWARD = 20 // px
+function leftwardWarnings(flows, warnings) {
+  const next = new Map()
+  const link = (a, b) => {
+    if (!a || !b) return
+    if (!next.has(a)) next.set(a, new Set())
+    next.get(a).add(b)
+  }
+  for (const e of flows) {
+    link(e.el.sourceRef, e.el.targetRef)
+    for (const end of [e.el.sourceRef, e.el.targetRef]) if (end?.attachedToRef) link(end.attachedToRef, end)
+  }
+  const reaches = (from, to) => {
+    const seen = new Set([from])
+    const todo = [from]
+    while (todo.length) {
+      const el = todo.pop()
+      if (el === to) return true
+      for (const n of next.get(el) || []) if (!seen.has(n)) seen.add(n), todo.push(n)
+    }
+    return false
+  }
+  for (const e of flows) {
+    const [p, q] = [e.points[0], e.points.at(-1)]
+    if (q.x >= p.x - LEFTWARD) continue
+    if (reaches(e.el.targetRef, e.el.sourceRef)) continue
+    warnings.push({ id: e.el.id, message: `${named(e.el)} flows leftward without looping back: keep the reading direction from left to right` })
+  }
+}
+
+// Tracés des flux d'un plan : contrôles repris des règles de connecteurs de diagram-design
+// (MIT, cathrynlavery/diagram-design), adaptés au BPMN. Une passerelle qui sépare ou réunit
+// des flux à partir d'un même point est l'usage de bpmn-js : elle n'est pas signalée.
+function flowRouteWarnings(edges, shapes, warnings) {
+  const flows = edges.filter((e) => isAny(e.el, FLOW_TYPES))
+  leftwardWarnings(flows.filter((e) => isA(e.el, 'bpmn:SequenceFlow')), warnings)
+  // Un événement de bordure se dessine sur le bord de sa tâche : un flux qui en part peut
+  // frôler la tâche sans passer dessous.
+  const ends = (e) => {
+    const set = new Set([e.el.sourceRef, e.el.targetRef])
+    for (const el of [e.el.sourceRef, e.el.targetRef]) if (el?.attachedToRef) set.add(el.attachedToRef)
+    return set
+  }
+  for (const e of flows) {
+    const pts = e.points
+    for (let k = 1; k < pts.length; k++) {
+      const [p, q] = [pts[k - 1], pts[k]]
+      if (!isVertical(p, q) && !isHorizontal(p, q)) {
+        warnings.push({ id: e.el.id, message: `${named(e.el)} has a slanted segment: use right angles` })
+        break
+      }
+    }
+    const skip = ends(e)
+    for (const s of shapes) {
+      if (skip.has(s.el)) continue
+      if (pts.slice(1).some((q, k) => segmentCrosses(pts[k], q, s.box))) {
+        warnings.push({ id: e.el.id, message: `${named(e.el)} passes under ${named(s.el)}, which is not one of its ends: route it around` })
+      }
+    }
+  }
+  for (let i = 0; i < flows.length; i++) {
+    for (let j = i + 1; j < flows.length; j++) {
+      const a = flows[i]
+      const b = flows[j]
+      const [a0, a1, b0, b1] = [a.points[0], a.points.at(-1), b.points[0], b.points.at(-1)]
+      const fork = a.el.sourceRef && a.el.sourceRef === b.el.sourceRef && near(a0, b0)
+      const join = a.el.targetRef && a.el.targetRef === b.el.targetRef && near(a1, b1)
+      if ((fork && isA(a.el.sourceRef, GATEWAY)) || (join && isA(a.el.targetRef, GATEWAY))) continue
+      if (fork || join) {
+        const shape = fork ? a.el.sourceRef : a.el.targetRef
+        warnings.push({ id: a.el.id, message: `${named(a.el)} and ${named(b.el)} ${fork ? 'leave' : 'reach'} ${named(shape)} at the same point: give each its own` })
+        continue
+      }
+      let stacked = 0
+      for (let k = 1; k < a.points.length && stacked < MIN_STACK; k++) {
+        for (let m = 1; m < b.points.length && stacked < MIN_STACK; m++) {
+          stacked = Math.max(stacked, stackedLength(a.points[k - 1], a.points[k], b.points[m - 1], b.points[m]))
+        }
+      }
+      if (stacked >= MIN_STACK) warnings.push({ id: a.el.id, message: `${named(a.el)} and ${named(b.el)} run on top of each other: offset one of them` })
+    }
+  }
 }
 
 const named = (el) => (el?.name ? `${el.id} "${String(el.name).replace(/\s+/g, ' ').trim()}"` : el?.id)
@@ -243,6 +356,11 @@ function readabilityProblems(definitions) {
       for (let j = i + 1; j < labels.length; j++) {
         if (intersects(labels[i].box, labels[j].box)) warnings.push({ id: labels[i].el.id, message: `the labels of ${named(labels[i].el)} and ${named(labels[j].el)} overlap` })
       }
+    }
+    flowRouteWarnings(edges, shapes, warnings)
+    const nodes = (diagram.plane?.planeElement || []).filter((di) => isA(di.bpmnElement, 'bpmn:FlowNode')).length
+    if (nodes > MAX_LEVEL_ELEMENTS) {
+      warnings.push({ id: diagram.plane.bpmnElement?.id, message: `this level shows ${nodes} tasks, events and gateways: above ${MAX_LEVEL_ELEMENTS} a diagram reads poorly; group steps into collapsed subprocesses` })
     }
     for (const e of edges) {
       for (const l of labels) {

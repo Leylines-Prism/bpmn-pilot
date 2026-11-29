@@ -34,6 +34,7 @@ export function setupShareDialog({ button, getXml, getName, isEmpty, track }) {
         <p class="hint">${T(
           'The diagram travels inside the link, compressed: it is never sent to the server. Whoever has the link opens the diagram with all its information, unless you set a password.',
           'Le diagramme voyage dans le lien, compressé : il n\'est jamais envoyé au serveur. Qui a le lien ouvre le diagramme avec toutes ses informations, sauf si vous ajoutez un mot de passe.')}</p>
+        <label class="share-check"><input type="checkbox" id="share-readonly"> ${T('Read-only: opens in presentation mode, Esc to edit', 'Lecture seule : s\'ouvre en présentation, Échap pour modifier')}</label>
         <label class="share-check"><input type="checkbox" id="share-lock"> ${T('Protect with a password', 'Protéger par un mot de passe')}</label>
         <div class="share-password" hidden>
           <label>${T('Password', 'Mot de passe')}<input type="password" id="share-pw-1" autocomplete="new-password" minlength="${PASSWORD_MIN_LENGTH}"></label>
@@ -60,8 +61,10 @@ export function setupShareDialog({ button, getXml, getName, isEmpty, track }) {
     const copy = $('#share-copy')
     const native = $('#share-native')
     const lock = $('#share-lock')
+    const readOnly = $('#share-readonly')
     let link = ''
     let locked = false
+    let password = ''
 
     function show(value) {
       link = value
@@ -87,16 +90,22 @@ export function setupShareDialog({ button, getXml, getName, isEmpty, track }) {
         : T(`${num(n)} characters.`, `${num(n)} caractères.`)
     }
 
-    async function build(password = '') {
+    async function build(pw = '') {
       try {
-        show(shareUrl(await encodeShare({ name, xml }, password), location.href))
-        locked = !!password
+        show(shareUrl(await encodeShare({ name, xml, readOnly: readOnly.checked }, pw), location.href))
+        password = pw
+        locked = !!pw
       } catch (err) {
         show('')
         error.textContent = T('The link could not be created: ', 'Lien impossible à créer : ') + err.message
       }
     }
 
+    // Lecture seule : le lien est refait, avec le mot de passe déjà choisi s'il y en a un.
+    readOnly.addEventListener('change', () => {
+      if (lock.checked && !password) return
+      build(lock.checked ? password : '')
+    })
     lock.addEventListener('change', () => {
       $('.share-password').hidden = !lock.checked
       if (lock.checked) {
@@ -120,12 +129,12 @@ export function setupShareDialog({ button, getXml, getName, isEmpty, track }) {
         field.select()
         size.textContent = T('Copy refused by the browser: the link is selected, press Ctrl+C.', 'Copie refusée par le navigateur : le lien est sélectionné, faites Ctrl+C.')
       }
-      track('lien-partage-cree', { taille: sizeBand(link.length), mot_de_passe: locked ? 'oui' : 'non' })
+      track('lien-partage-cree', { taille: sizeBand(link.length), mot_de_passe: locked ? 'oui' : 'non', lecture_seule: readOnly.checked ? 'oui' : 'non' })
     })
     native.addEventListener('click', async () => {
       try {
         await navigator.share({ title: name, url: link })
-        track('lien-partage-cree', { taille: sizeBand(link.length), mot_de_passe: locked ? 'oui' : 'non', via: 'partage' })
+        track('lien-partage-cree', { taille: sizeBand(link.length), mot_de_passe: locked ? 'oui' : 'non', lecture_seule: readOnly.checked ? 'oui' : 'non', via: 'partage' })
       } catch { /* partage annulé */ }
     })
     // Entrée dans un champ de mot de passe chiffre le lien, au lieu de copier un lien vide.

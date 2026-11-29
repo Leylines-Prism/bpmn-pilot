@@ -15,6 +15,7 @@
 // Le module tourne aussi sous Node (tests) : pas de DOMParser, un petit lecteur XML suffit.
 
 import { SHAPES } from './shapes.js'
+import { isBpmnStyle, bpmnCellsToBpmn, drawioBpmnStyle, drawioFlowStyle } from './drawio-bpmn.js'
 import { escapeHtml as esc } from '../html-escape.js'
 
 // ── Lecteur XML minimal (éléments, attributs, texte) ────────────────────────────────────────
@@ -112,7 +113,7 @@ export function looksLikeDrawio(text) {
 
 // ── Styles ─────────────────────────────────────────────────────────────────────────────────
 
-function parseStyle(style) {
+export function parseStyle(style) {
   const out = { _names: [] }
   for (const part of String(style || '').split(';')) {
     if (!part) continue
@@ -128,7 +129,7 @@ export function classify(style) {
   const st = parseStyle(style)
   const names = [...st._names, st.shape || ''].map((n) => n.toLowerCase())
   const has = (re) => names.some((n) => re.test(n))
-  if (has(/^swimlane$/) || has(/^(mxgraph\.bpmn\.)?(pool|lane)$/)) return 'lane'
+  if (has(/^swimlane$/) || has(/^(mxgraph\.bpmn\.)?(pool|lane|swimlane)$/)) return 'lane'
   if (has(/^edgelabel$/)) return 'label'
   if (has(/^group$/)) return 'group'
   if (has(/^text$/) || has(/flowchart\.annotation/)) return 'text'
@@ -193,7 +194,8 @@ const BPMN_TAG = {
 }
 const PREFIX = { startEvent: 'StartEvent', endEvent: 'EndEvent', task: 'Activity', callActivity: 'Activity', exclusiveGateway: 'Gateway', textAnnotation: 'TextAnnotation', intermediateThrowEvent: 'Event' }
 
-// Rend { xml, counts, warnings, errors }. xml : BPMN avec sa partie graphique.
+// Rend { xml, counts, warnings, errors, mode }. xml : BPMN avec sa partie graphique. mode :
+// 'bpmn' si le fichier utilise la palette BPMN de draw.io, sinon 'flowchart'.
 export async function drawioToBpmn(text, { name = 'Process', T = (en) => en } = {}) {
   const warnings = []
   let read
@@ -222,6 +224,8 @@ export async function drawioToBpmn(text, { name = 'Process', T = (en) => en } = 
     }
     if (cell.name !== 'mxCell' || !cell.attrs.id) continue
     const geo = find(cell, 'mxGeometry')
+    const pointArray = geo ? geo.children.find((c) => c.name === 'Array' && c.attrs.as === 'points') : null
+    const points = pointArray ? pointArray.children.filter((c) => c.name === 'mxPoint').map((c) => ({ x: +c.attrs.x || 0, y: +c.attrs.y || 0 })) : []
     cells.set(cell.attrs.id, {
       id: cell.attrs.id,
       parent: cell.attrs.parent,
@@ -233,7 +237,15 @@ export async function drawioToBpmn(text, { name = 'Process', T = (en) => en } = 
       html: /(^|;)html=1/.test(cell.attrs.style || ''),
       value: cell.attrs.value ?? '',
       geo: geo ? { x: +geo.attrs.x || 0, y: +geo.attrs.y || 0, width: +geo.attrs.width || 0, height: +geo.attrs.height || 0, relative: geo.attrs.relative === '1' } : null,
+      points,
     })
+  }
+
+  // Une forme de la palette BPMN de draw.io : tout le fichier est lu comme un diagramme BPMN
+  // (vrais éléments BPMN, sans formes de logigramme).
+  if ([...cells.values()].some((c) => c.vertex && isBpmnStyle(c.style))) {
+    const r = bpmnCellsToBpmn(cells, { name, T, classify })
+    return { ...r, warnings: [...warnings, ...r.warnings] }
   }
 
   // Positions absolues : une forme placée dans un conteneur a des coordonnées relatives.
@@ -402,7 +414,7 @@ ${di.join('\n')}
     arrows: flows.length,
     lanes: lanes.length,
   }
-  return { xml, counts, warnings, errors: [] }
+  return { xml, counts, warnings, errors: [], mode: 'flowchart' }
 }
 
 // ── Écriture : BPMN vers draw.io ───────────────────────────────────────────────────────────
@@ -481,6 +493,14 @@ export function bpmnToDrawio(definitions, { name = 'Process', shapeOf = () => nu
     for (const node of el.processRef?.flowElements || []) if (!container.has(node)) container.set(node, el)
     for (const art of el.processRef?.artifacts || []) container.set(art, el)
     for (const set of el.processRef?.laneSets || []) walk(set, el)
+    // Contenu d'un sous-processus déployé : dans le même couloir que lui.
+    const nest = (parent) => {
+      for (const child of [...(parent.flowElements || []), ...(parent.artifacts || [])]) {
+        if (!container.has(child) && container.has(parent)) container.set(child, container.get(parent))
+        if (child.flowElements) nest(child)
+      }
+    }
+    for (const node of el.processRef?.flowElements || []) if (node.flowElements) nest(node)
   }
   for (const d of [...shapes].sort((a, b) => rank(a) - rank(b))) {
     const el = d.bpmnElement
@@ -492,7 +512,10 @@ export function bpmnToDrawio(definitions, { name = 'Process', shapeOf = () => nu
     const parent = ob ? ids.get(owner) : '1'
     const x = ob ? b.x - ob.x : b.x
     const y = ob ? b.y - ob.y : b.y
-    cells.push(`        <mxCell id="${idOf(el)}" value="${htmlValue(text)}" style="${bpmnStyle(el, fc)}${BASE}${colorStyle(d)}" vertex="1" parent="${parent}">\n          <mxGeometry x="${round(x)}" y="${round(y)}" width="${round(b.width)}" height="${round(b.height)}" as="geometry" />\n        </mxCell>`)
+    // Élément BPMN : la forme équivalente de la palette BPMN de draw.io. Forme de logigramme
+    // ou élément sans équivalent : le style générique.
+    const style = (!fc && drawioBpmnStyle(el, d)) || `${bpmnStyle(el, fc)}${BASE}`
+    cells.push(`        <mxCell id="${idOf(el)}" value="${htmlValue(text)}" style="${style}${colorStyle(d)}" vertex="1" parent="${parent}">\n          <mxGeometry x="${round(x)}" y="${round(y)}" width="${round(b.width)}" height="${round(b.height)}" as="geometry" />\n        </mxCell>`)
   }
   for (const d of edges) {
     const el = d.bpmnElement
@@ -500,16 +523,18 @@ export function bpmnToDrawio(definitions, { name = 'Process', shapeOf = () => nu
     const source = is(el, 'bpmn:DataInputAssociation') ? el.sourceRef?.[0] : is(el, 'bpmn:DataOutputAssociation') ? el.$parent : el.sourceRef
     const target = is(el, 'bpmn:DataInputAssociation') ? el.$parent : el.targetRef
     if (!ids.has(source) || !ids.has(target)) continue
-    const style = is(el, 'bpmn:MessageFlow')
+    // Flèche entre deux formes de logigramme : le style simple d'un logigramme.
+    const flowchartEdge = shapeOf(source) && shapeOf(target)
+    const style = (!flowchartEdge && drawioFlowStyle(el)) || (is(el, 'bpmn:MessageFlow')
       ? 'edgeStyle=orthogonalEdgeStyle;rounded=0;dashed=1;endArrow=open;endFill=0;startArrow=oval;startFill=0;'
       : is(el, 'bpmn:Association')
         ? 'rounded=0;dashed=1;dashPattern=1 3;endArrow=none;'
         : is(el, 'bpmn:DataInputAssociation') || is(el, 'bpmn:DataOutputAssociation')
           ? 'rounded=0;dashed=1;dashPattern=1 3;endArrow=open;endFill=0;'
-          : 'edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;'
+          : 'edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;')
     const points = (d.waypoint || []).slice(1, -1)
     const pts = points.length ? `\n            <Array as="points">${points.map((p) => `<mxPoint x="${round(p.x)}" y="${round(p.y)}" />`).join('')}</Array>` : ''
-    cells.push(`        <mxCell id="${idOf(el)}" value="${htmlValue(el.name)}" style="${style}html=1;${colorStyle(d)}" edge="1" parent="1" source="${ids.get(source)}" target="${ids.get(target)}">\n          <mxGeometry relative="1" as="geometry">${pts}\n          </mxGeometry>\n        </mxCell>`)
+    cells.push(`        <mxCell id="${idOf(el)}" value="${htmlValue(el.name)}" style="${style.includes('html=1;') ? style : `${style}html=1;`}${colorStyle(d)}" edge="1" parent="1" source="${ids.get(source)}" target="${ids.get(target)}">\n          <mxGeometry relative="1" as="geometry">${pts}\n          </mxGeometry>\n        </mxCell>`)
   }
   return `<mxfile>
   <diagram id="bpmn-pilot" name="${esc(name)}">

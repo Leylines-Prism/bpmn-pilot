@@ -17,6 +17,25 @@ export class OpenAICompatError extends Error {
   }
 }
 
+// Jetons d'une réponse. Format OpenAI (OpenAI, Mistral, xAI, Ollama en /v1, LM Studio, vLLM…) :
+// prompt_tokens et completion_tokens, la partie lue dans le cache dans prompt_tokens_details.
+// Format natif d'Ollama : prompt_eval_count et eval_count. null si rien n'est donné.
+export function readUsage(chunk) {
+  const u = chunk?.usage
+  if (u && typeof u.prompt_tokens === 'number') {
+    return { input: u.prompt_tokens, output: u.completion_tokens || 0, cached: u.prompt_tokens_details?.cached_tokens || 0 }
+  }
+  if (typeof chunk?.prompt_eval_count === 'number' || typeof chunk?.eval_count === 'number') {
+    return { input: chunk.prompt_eval_count || 0, output: chunk.eval_count || 0, cached: 0 }
+  }
+  return null
+}
+
+// Adresses qui ont refusé stream_options : on ne le leur envoie plus.
+const noStreamOptions = new Set()
+// Mistral renvoie déjà les jetons en fin de flux, et refuse les champs qu'il ne connaît pas.
+const isMistral = (base) => /^https:\/\/api\.mistral\.ai(\/|$)/.test(base)
+
 export class OpenAICompatClient {
   // fetch : fonction d'appel, celle du navigateur ou de Node par défaut.
   constructor({ baseUrl, apiKey, fetch: doFetch }) {
@@ -30,20 +49,32 @@ export class OpenAICompatClient {
   //   onReasoning()                le modèle réfléchit (reasoning, reasoning_content ou morceau thinking)
   //   onToolStart(name)            un appel d'outil commence
   //   onToolArgs(totalLength)      taille cumulée des arguments
-  // Renvoie { content, toolCalls: [{ id, name, arguments }], finishReason }.
+  // Renvoie { content, toolCalls: [{ id, name, arguments }], finishReason, usage }.
+  // usage : { input, output, cached } en jetons, ou null si le serveur ne les donne pas.
   async stream(body, { signal, onText, onReasoning, onToolStart, onToolArgs } = {}) {
+    // stream_options.include_usage demande les jetons dans le dernier morceau du flux.
+    const askUsage = !noStreamOptions.has(this.baseUrl) && !isMistral(this.baseUrl)
+    const send = (withUsage) => this.fetch(`${this.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
+      },
+      body: JSON.stringify({ ...body, stream: true, ...(withUsage ? { stream_options: { include_usage: true } } : {}) }),
+      signal,
+    })
     let res
     try {
-      res = await this.fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'text/event-stream',
-          ...(this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {}),
-        },
-        body: JSON.stringify({ ...body, stream: true }),
-        signal,
-      })
+      res = await send(askUsage)
+      // Serveur qui refuse ce champ : on relance sans, une fois pour toutes.
+      if (askUsage && (res.status === 400 || res.status === 422)) {
+        const text = await res.clone().text().catch(() => '')
+        if (/stream_options|include_usage/i.test(text)) {
+          noStreamOptions.add(this.baseUrl)
+          res = await send(false)
+        }
+      }
     } catch (err) {
       if (signal?.aborted) throw err
       throw new OpenAICompatError(null, err.cause?.code || err.message)
@@ -68,9 +99,12 @@ export class OpenAICompatClient {
     let reasoning = false
     const calls = [] // par index : { id, name, arguments }
     let argsLength = 0
+    let usage = null
 
     const handle = (chunk) => {
       if (chunk.error) throw new OpenAICompatError(res.status, chunk.error.message || JSON.stringify(chunk.error))
+      // Les jetons arrivent dans le dernier morceau, souvent sans choices.
+      usage = readUsage(chunk) || usage
       const choice = chunk.choices?.[0]
       if (!choice) return
       const delta = choice.delta ?? {}
@@ -143,6 +177,6 @@ export class OpenAICompatClient {
     const toolCalls = calls
       .filter(Boolean)
       .map((c, i) => ({ id: c.id || `call_${Date.now().toString(36)}_${i}`, name: c.name, arguments: c.arguments }))
-    return { content, toolCalls, finishReason }
+    return { content, toolCalls, finishReason, usage }
   }
 }

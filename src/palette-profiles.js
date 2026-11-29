@@ -108,7 +108,7 @@ function PaletteProfiles(palette, contextPad, popupMenu, canvas, eventBus) {
       'palette-profile-separator': { group: 'pilot-profile', separator: true },
       'palette-profile': {
         group: 'pilot-profile',
-        html: `<div class="entry bpmn-pilot-palette-profile${profile === 'full' ? '' : ' narrowed'}" title="${T('Palette', 'Palette')} : ${label(profile)}. ${T('Choose the elements offered…', 'Choisir les éléments proposés…')}">${ICON}</div>`,
+        html: `<div class="entry bpmn-pilot-palette-profile${profile === 'full' ? '' : ' narrowed'}">${ICON}</div>`,
         title: T(`Palette: ${label(profile)}`, `Palette : ${label(profile)}`),
         action: {
           click: (event) => {
@@ -123,7 +123,7 @@ function PaletteProfiles(palette, contextPad, popupMenu, canvas, eventBus) {
       // (confirmation, mise en page, message), masqué ailleurs.
       'tidy-up': {
         group: 'pilot-profile',
-        html: `<div class="entry bpmn-pilot-tidy" data-icon="layout" title="${T('Tidy up the layout', 'Ranger la disposition')}"></div>`,
+        html: `<div class="entry bpmn-pilot-tidy" data-icon="layout"></div>`,
         title: T('Tidy up the layout', 'Ranger la disposition'),
         action: { click: () => document.getElementById('btn-layout')?.click() },
       },
