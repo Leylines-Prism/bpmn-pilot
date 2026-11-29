@@ -241,7 +241,9 @@ contexte : aucune clé API n'est saisie dans la page.
 1. Installez le relais dans votre agent :
    - **Claude Desktop** : téléchargez `bpmn-pilot.mcpb` dans la [dernière version publiée](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      et double-cliquez dessus. Claude Desktop exécute lui-même le relais : pas de Node.js à installer.
-   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
+   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, ou le plugin, qui ajoute
+     une compétence (skill) qui relit la demande, dessine, contrôle et compare le dessin à la demande :
+     `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
    - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
      dans leurs réglages MCP (Node.js 20 ou plus).
 2. Dans l'éditeur, ouvrez le **Co-pilote IA**, choisissez **Agent MCP**, cliquez sur l'état MCP et activez **Agent local**. Jusque-là, la
@@ -489,6 +491,9 @@ Dans ce panneau, cliquez sur l'état **MCP**. La fenêtre « Connecter un agent 
 utiliser (`http://localhost:8080/mcp`, ou `https://votre-domaine/mcp`), et le réglage à coller pour
 Claude Code, Claude Desktop, GitHub Copilot dans VS Code, Cursor ou un autre client MCP. L'agent dessine dans le dernier onglet de l'éditeur
 utilisé : gardez-le ouvert.
+Avec Claude Code, le plugin `bpmn-pilot-docker` règle la même connexion et ajoute une compétence de modélisation :
+`claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot-docker@bpmn-pilot`
+demande l'adresse du serveur et le jeton (détails dans [claude-plugin/README.md](claude-plugin/README.md)).
 
 L'agent lit et dessine le diagramme, le range (`layout_diagram`), déplace ou duplique des formes
 précises (`move_elements`, `duplicate_elements`), et reprend un appel raté avec `undo` et `redo`, comme

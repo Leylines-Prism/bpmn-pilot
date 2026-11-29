@@ -1,0 +1,61 @@
+{
+  "name": "bpmn-pilot",
+  "owner": { "name": "Leylines-Prism" },
+  "metadata": {
+    "description": "BPMN Pilot for Claude Code: the MCP connection to the editor and a skill that models, checks and reviews BPMN 2.0 diagrams."
+  },
+  "plugins": [
+    {
+      "name": "bpmn-pilot",
+      "source": "./claude-plugin",
+      "strict": false,
+      "description": "Draw, check and export BPMN 2.0 diagrams in the online BPMN Pilot editor open in your browser, through the local relay (bpmn-pilot-mcp, Node.js 20 or later).",
+      "author": { "name": "Leylines-Prism" },
+      "homepage": "https://bpmn.leylines.fr",
+      "repository": "https://github.com/Leylines-Prism/bpmn-pilot",
+      "license": "MIT",
+      "keywords": ["bpmn", "bpmn-js", "process modeling", "mcp", "dmn"],
+      "category": "productivity",
+      "mcpServers": {
+        "bpmn-pilot": {
+          "command": "npx",
+          "args": ["-y", "bpmn-pilot-mcp"]
+        }
+      }
+    },
+    {
+      "name": "bpmn-pilot-docker",
+      "source": "./claude-plugin",
+      "strict": false,
+      "description": "Draw, check and export BPMN 2.0 diagrams with the Docker version of BPMN Pilot, through its MCP server (address and token asked at install).",
+      "author": { "name": "Leylines-Prism" },
+      "homepage": "https://github.com/Leylines-Prism/bpmn-pilot",
+      "repository": "https://github.com/Leylines-Prism/bpmn-pilot",
+      "license": "MIT",
+      "keywords": ["bpmn", "bpmn-js", "process modeling", "mcp", "dmn", "docker"],
+      "category": "productivity",
+      "userConfig": {
+        "url": {
+          "type": "string",
+          "title": "MCP server address",
+          "description": "Address of the /mcp endpoint of your BPMN Pilot server.",
+          "default": "http://localhost:8080/mcp"
+        },
+        "token": {
+          "type": "string",
+          "title": "MCP token",
+          "description": "The server's MCP_TOKEN (the Connect an agent window generates one). Leave empty on localhost without a token.",
+          "sensitive": true,
+          "default": ""
+        }
+      },
+      "mcpServers": {
+        "bpmn-pilot": {
+          "type": "http",
+          "url": "${user_config.url}",
+          "headers": { "Authorization": "Bearer ${user_config.token}" }
+        }
+      }
+    }
+  ]
+}

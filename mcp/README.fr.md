@@ -159,7 +159,8 @@ cd mcp && npm install && npm start
 Puis ouvrir http://localhost:5173. Le badge passe à « MCP : prêt » (l'onglet est relié au serveur), puis au nom de l'agent dès qu'il se connecte (« MCP : Claude Code »). Le protocole MCP ne transmet que le nom et la version du client, jamais le modèle.
 
 Pour Claude Code, le fichier `.mcp.json` à la racine déclare déjà le serveur
-(`http://127.0.0.1:3333/mcp`).
+(`http://127.0.0.1:3333/mcp`). Pour un serveur Docker, le plugin `bpmn-pilot-docker`
+([claude-plugin/README.md](../claude-plugin/README.md)) règle la connexion et ajoute une compétence (skill) de modélisation.
 
 Le serveur parle aussi MCP par stdio, pour les clients qui le lancent eux-mêmes :
 `node mcp/server.js --stdio` (ou `MCP_TRANSPORT=stdio`). Il ouvre néanmoins son port HTTP pour les

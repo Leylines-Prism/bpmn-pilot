@@ -232,7 +232,9 @@ no API key is entered in the page.
 1. Install the relay in your agent:
    - **Claude Desktop**: download `bpmn-pilot.mcpb` from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      and double-click it. Claude Desktop runs the relay itself: no Node.js to install.
-   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`
+   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, or the plugin, which adds
+     a skill that reviews the request, draws, checks and compares the drawing with the request:
+     `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
    - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
      in their MCP settings (Node.js 20 or later).
 2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
@@ -459,6 +461,9 @@ network: web assistants (claude.ai, ChatGPT…) cannot reach the server.
 In that panel, click the **MCP** state. The "Connect an agent" window gives the address to use
 (`http://localhost:8080/mcp`, or `https://your-domain/mcp`), and the setting to paste for Claude
 Code, Claude Desktop, GitHub Copilot in VS Code, Cursor or another MCP client. The agent draws in the editor tab used last, so keep it open.
+With Claude Code, the `bpmn-pilot-docker` plugin sets up the same connection and adds a modeling skill:
+`claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot-docker@bpmn-pilot`
+asks for the server address and the token (details in [claude-plugin/README.md](claude-plugin/README.md)).
 
 The agent reads and draws the diagram, tidies it up (`layout_diagram`), moves or duplicates specific
 shapes (`move_elements`, `duplicate_elements`), and backs out of a wrong call with `undo` and `redo`, like

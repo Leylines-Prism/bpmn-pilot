@@ -20,7 +20,7 @@ The relay only passes messages between the agent and the tab. It writes nothing 
    { "mcpServers": { "bpmn-pilot": { "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] } } }
    ```
 
-   With Claude Code: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`.
+   With Claude Code: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, or the [BPMN Pilot plugin](https://github.com/Leylines-Prism/bpmn-pilot/tree/main/claude-plugin), which also adds a modeling skill.
    With Claude Desktop, install the `bpmn-pilot.mcpb` extension from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest) instead: no Node.js needed.
 
 2. Open [bpmn.leylines.fr](https://bpmn.leylines.fr), open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Your browser may ask to allow access to the local network: accept.
