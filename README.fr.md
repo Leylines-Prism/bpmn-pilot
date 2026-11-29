@@ -610,7 +610,7 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
 ### Pour tous
 
 - **Fichiers** : nom, nouveau, ouvrir (fichier, XML collé, ou glisser-déposer), exporter (.bpmn,
-  .xml, SVG, PNG, PDF, fichier .bpmn chiffré par mot de passe), copier en image, imprimer le diagramme seul, sur une page. Le diagramme en
+  .xml, SVG, PNG, PDF, fichier .bpmn chiffré par mot de passe ; le SVG et le PNG portent le diagramme et se rouvrent pour être modifiés), copier en image, imprimer le diagramme seul, sur une page. Le diagramme en
   cours est restauré quand vous revenez.
 - **Mes diagrammes** : enregistrer plusieurs diagrammes, les rouvrir, renommer, supprimer. Ctrl+S
   enregistre.
@@ -620,11 +620,15 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   colonnes de Visio Data Visualizer lues telles quelles), depuis une grille rôles × tâches en atelier, ou
   depuis un flowchart Mermaid (collé, ou fichier .mmd ou .md). Exporter > Code Mermaid rend le diagramme
   en flowchart, pour un README ou un wiki.
+- **Logigramme** : un profil de palette avec les formes classiques du logigramme (ISO 5807 : terminateur,
+  étape, décision, entrée / sortie, document, base de données, saisie manuelle, préparation,
+  sous-programme) posées sur des éléments BPMN : le fichier reste du BPMN. Import et export des fichiers
+  draw.io (.drawio), et flowcharts Mermaid convertis forme pour forme.
 - **Responsabilités** : personne assignée, systèmes utilisés et RACI de chaque activité, conditions en
   clair sur les branches des décisions. Fiches de procédure en PDF, Markdown ou Word, matrice RACI en Excel,
   et une page de documentation HTML en un seul fichier : le diagramme en lecture seule, où un clic sur un
   élément ouvre sa fiche.
-- **Dessin** : palette à trois profils (Essentiel par défaut, Complète, Camunda 8), menu contextuel, copier-coller,
+- **Dessin** : palette à quatre profils (Essentiel par défaut, Logigramme, Complète, Camunda 8), menu contextuel, copier-coller,
   boutons Annuler et Rétablir, rangement, vérification des règles BPMN, grille, mini-carte, minuteries en
   ISO 8601, et le panneau Processus pour les propriétés de chaque élément. Coller du XML, du Mermaid, un
   tableau ou une grille sur un diagramme demande confirmation avant de le remplacer.

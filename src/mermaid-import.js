@@ -16,6 +16,8 @@
 
 import { layoutProcess } from 'bpmn-auto-layout'
 import { escapeXml } from './zip-write.js'
+import { fitFlowchartShapes } from './flowchart/shapes.js'
+import { BpmnModdle } from 'bpmn-moddle'
 
 const OTHER_DIAGRAMS = /^(sequenceDiagram|stateDiagram(-v2)?|classDiagram(-v2)?|erDiagram|gantt|pie|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|C4\w*|sankey(-beta)?|xychart(-beta)?|block(-beta)?|packet(-beta)?|kanban|architecture(-beta)?|radar(-beta)?|treemap(-beta)?|zenuml|info)\b/
 
@@ -41,6 +43,18 @@ const SHAPE_FAMILY = {
   'lean-r': 'data', 'lean-right': 'data', 'in-out': 'data', 'lean-l': 'data', 'lean-left': 'data', 'out-in': 'data',
   // Annotations
   comment: 'note', 'brace-l': 'note', brace: 'note', 'brace-r': 'note', braces: 'note', text: 'note',
+}
+
+// Forme du logigramme (profil Logigramme) pour une forme Mermaid.
+const FLOWCHART_OF = {
+  rect: 'process', rounded: 'process', odd: 'process',
+  diamond: 'decision', diam: 'decision', decision: 'decision', question: 'decision',
+  'lean-r': 'io', 'lean-right': 'io', 'in-out': 'io', 'lean-l': 'io', 'lean-left': 'io', 'out-in': 'io',
+  doc: 'document', document: 'document', docs: 'document', documents: 'document', 'st-doc': 'document', 'stacked-document': 'document', 'lin-doc': 'document', 'lined-document': 'document', 'tag-doc': 'document', 'tagged-document': 'document',
+  cyl: 'database', cylinder: 'database', db: 'database', database: 'database', datastore: 'database', 'data-store': 'database', das: 'database', 'h-cyl': 'database', 'horizontal-cylinder': 'database', 'lin-cyl': 'database', disk: 'database', 'lined-cylinder': 'database',
+  'manual-input': 'manual-input', 'sl-rect': 'manual-input', 'sloped-rectangle': 'manual-input',
+  hex: 'preparation', hexagon: 'preparation', prepare: 'preparation',
+  subroutine: 'subroutine', subproc: 'subroutine', subprocess: 'subroutine', 'fr-rect': 'subroutine', 'framed-rectangle': 'subroutine',
 }
 
 // Ouvertures des formes classiques, de la plus longue à la plus courte.
@@ -406,7 +420,10 @@ const isArtifact = (k) => k === 'store' || k === 'data' || k === 'note'
 // options.subgraphs : 'lanes' (couloirs, par défaut) ou 'subprocesses' (sous-processus dépliés).
 // options.skip : identifiants Mermaid de notes ou de données laissées de côté, quand la mise
 // en page ne trouve pas de place pour elles.
-export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', skip = [], T = (en) => en } = {}) {
+// options.flowchart : formes du logigramme gardées (profil Logigramme, src/flowchart/) :
+// documents, cylindres et parallélogrammes deviennent des étapes du flux, et chaque élément
+// porte sa forme (bpmnpilot:shape).
+export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', skip = [], flowchart = false, T = (en) => en } = {}) {
   const warnings = []
   const asSub = subgraphs === 'subprocesses'
   const items = []
@@ -430,12 +447,15 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
 
   for (const node of graph.nodes.values()) {
     let fam = SHAPE_FAMILY[node.shape] || 'task'
+    // Logigramme : la forme Mermaid devient une forme du logigramme, dans le flux.
+    const fc = flowchart ? FLOWCHART_OF[node.shape] || (fam === 'task' ? 'process' : null) : null
+    if (flowchart && (fam === 'store' || fam === 'data' || (fam === 'manual' && fc === 'manual-input'))) fam = 'task'
     if (isArtifact(fam) && skip.includes(node.id)) continue
     let text = node.label
     // Losange marqué + (comme l'écrit l'export) : passerelle parallèle ; × ou vide : exclusive.
     if (fam === 'xor' && /^\+$/.test(text)) { fam = 'and'; text = '' }
     else if (fam === 'xor' && /^[×xX*O○]?$/.test(text.trim())) text = ''
-    const it = add({ kind: fam, label: text, node, scope: asSub && node.subgraph ? sgItem.get(node.subgraph) : null, lane: !asSub && node.subgraph ? node.subgraph.title : '' })
+    const it = add({ kind: fam, label: text, node, fc, scope: asSub && node.subgraph ? sgItem.get(node.subgraph) : null, lane: !asSub && node.subgraph ? node.subgraph.title : '' })
     byId.set(node.id, it)
   }
 
@@ -523,6 +543,7 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
   const ins = (it) => flows.filter((f) => f.to === it)
   const outs = (it) => flows.filter((f) => f.from === it)
   for (const it of items) {
+    if (it.kind === 'event' && flowchart) it.fc = 'terminator'
     if (it.kind === 'event') it.kind = !ins(it).length ? 'start' : !outs(it).length ? 'end' : 'intermediate'
     if (it.kind === 'junction') it.kind = 'xor'
   }
@@ -542,14 +563,14 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
     if (!local.some((it) => it.kind === 'start')) {
       const heads = local.filter((it) => it.kind !== 'end' && !ins(it).length)
       const first = heads.length ? heads : local.slice(0, 1)
-      const start = add({ kind: 'start', label: scope ? '' : T('Start', 'Début'), scope, lane: laneOf(first[0]), added: true })
+      const start = add({ kind: 'start', label: scope ? '' : T('Start', 'Début'), scope, lane: laneOf(first[0]), added: true, fc: flowchart ? 'terminator' : null })
       first.forEach((it) => flows.push({ from: start, to: it, label: '' }))
     }
     const tails = items.filter((it) => it.scope === scope && !isArtifact(it.kind) && it.kind !== 'end' && !outs(it).length)
     if (tails.length) {
       const loose = local.filter((it) => it.kind === 'end' && !ins(it).length)
       let end = loose.length === 1 ? loose[0] : null
-      if (!end) end = add({ kind: 'end', label: scope ? '' : T('End', 'Fin'), scope, lane: laneOf(tails[tails.length - 1]), added: true })
+      if (!end) end = add({ kind: 'end', label: scope ? '' : T('End', 'Fin'), scope, lane: laneOf(tails[tails.length - 1]), added: true, fc: flowchart ? 'terminator' : null })
       tails.forEach((it) => { if (it !== end) flows.push({ from: it, to: end, label: '' }) })
     }
   }
@@ -561,8 +582,9 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
     const o = outs(it)
     if (o.length < 2) continue
     if (isGateway(it.kind)) {
+      // Logigramme : un losange peut recevoir plusieurs flèches, il n'est pas dédoublé.
       const i2 = ins(it)
-      if (i2.length < 2) continue
+      if (flowchart || i2.length < 2) continue
       const merge = add({ kind: it.kind, label: '', scope: it.scope, lane: it.lane, added: true })
       for (const f of i2) f.to = merge
       flows.push({ from: merge, to: it, label: '' })
@@ -589,6 +611,8 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
     return kinds
   }
   for (const it of [...items]) {
+    // Logigramme : plusieurs flèches qui arrivent sur une étape, sans losange de jonction.
+    if (flowchart) break
     if (isArtifact(it.kind) || isGateway(it.kind) || it.kind === 'end') continue
     const i2 = ins(it)
     if (i2.length < 2) continue
@@ -618,7 +642,7 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
   let assocN = 0
   function nodeXml(it, pad) {
     const tag = TAGS[it.kind]
-    if (it.kind === 'note') return `${pad}<bpmn:textAnnotation id="${it.uid}">\n${pad}  <bpmn:text>${escapeXml(it.label)}</bpmn:text>\n${pad}</bpmn:textAnnotation>`
+    if (it.kind === 'note') return `${pad}<bpmn:textAnnotation id="${it.uid}"${flowchart && it.node?.shape === 'text' ? ' bpmnpilot:shape="text"' : ''}>\n${pad}  <bpmn:text>${escapeXml(it.label)}</bpmn:text>\n${pad}</bpmn:textAnnotation>`
     if (it.kind === 'store') return `${pad}<bpmn:dataStoreReference id="${it.uid}"${attr(it.label)} />`
     if (it.kind === 'data') {
       const obj = `DataObject_${it.uid.split('_')[1]}`
@@ -637,7 +661,8 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
     for (const a of outputs) body.push(`${pad}  <bpmn:dataOutputAssociation id="DataOutputAssociation_${++assocN}">\n${pad}    <bpmn:targetRef>${a.data.uid}</bpmn:targetRef>\n${pad}  </bpmn:dataOutputAssociation>`)
     if (it.kind === 'timer') body.push(`${pad}  <bpmn:timerEventDefinition />`)
     if (it.kind === 'expanded') body.push(...scopeXml(it, `${pad}  `))
-    return [`${pad}<${tag} id="${it.uid}"${attr(it.label)}>`, ...body, `${pad}</${tag}>`].join('\n')
+    const fcAttr = it.fc && (it.kind !== 'xor' || it.fc === 'decision') ? ` bpmnpilot:shape="${it.fc}"` : ''
+    return [`${pad}<${tag} id="${it.uid}"${attr(it.label)}${fcAttr}>`, ...body, `${pad}</${tag}>`].join('\n')
   }
   function scopeXml(scope, pad) {
     const local = items.filter((it) => it.scope === scope)
@@ -676,7 +701,7 @@ export function mermaidToXml(graph, { name = 'Process', subgraphs = 'lanes', ski
     ? `  <bpmn:collaboration id="Collaboration_1">\n    <bpmn:participant id="Participant_1"${attr(name)} processRef="Process_1" />\n  </bpmn:collaboration>\n`
     : ''
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"${flowchart ? ' xmlns:bpmnpilot="https://bpmn.leylines.fr/schema/bpmn-pilot/1.0"' : ''} id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
 ${collaboration}${process}
 </bpmn:definitions>
 `
@@ -695,10 +720,10 @@ ${collaboration}${process}
 }
 
 // Lecture et conversion en une fois, sans mise en page. Rend { xml, counts, warnings, errors }.
-export function importMermaid(text, { name, subgraphs = 'lanes', skip = [], T = (en) => en } = {}) {
+export function importMermaid(text, { name, subgraphs = 'lanes', skip = [], flowchart = false, T = (en) => en } = {}) {
   const graph = parseMermaid(text, T)
   if (graph.errors.length) return { xml: '', counts: null, warnings: graph.warnings, errors: graph.errors, graph }
-  const out = mermaidToXml(graph, { name: name || T('Process', 'Processus'), subgraphs, skip, T })
+  const out = mermaidToXml(graph, { name: name || T('Process', 'Processus'), subgraphs, skip, flowchart, T })
   if (!out.counts.tasks && !out.counts.gateways && !out.counts.events) {
     return { xml: '', counts: null, warnings: graph.warnings, errors: [T('The flowchart has no step, only data or notes.', 'Le flowchart n\'a aucune étape, seulement des données ou des notes.')], graph }
   }
@@ -708,13 +733,14 @@ export function importMermaid(text, { name, subgraphs = 'lanes', skip = [], T = 
 // Conversion et mise en page (bpmn-auto-layout). Si la mise en page ne trouve pas de place
 // pour une note ou une donnée, elle recommence sans elle, et le dit. Rend
 // { xml, counts, warnings, errors } ; xml porte alors la partie graphique.
-export async function mermaidToDiagram(text, { name, subgraphs = 'lanes', T = (en) => en } = {}) {
+export async function mermaidToDiagram(text, { name, subgraphs = 'lanes', flowchart = false, T = (en) => en } = {}) {
   const skip = []
   for (let attempt = 0; attempt < 30; attempt++) {
-    const r = importMermaid(text, { name, subgraphs, skip, T })
+    const r = importMermaid(text, { name, subgraphs, skip, flowchart, T })
     if (r.errors.length) return r
     try {
-      const { xml } = await layoutProcess(r.xml)
+      let { xml } = await layoutProcess(r.xml)
+      if (flowchart) xml = await withFlowchartSizes(xml)
       if (skip.length) {
         const names = skip.map((id) => `« ${r.graph.nodes.get(id)?.label || id} »`).join(', ')
         r.warnings.push(T(`The automatic layout found no room for ${names}: left out, to add by hand.`,
@@ -731,4 +757,13 @@ export async function mermaidToDiagram(text, { name, subgraphs = 'lanes', T = (e
     }
   }
   return { xml: '', counts: null, warnings: [], errors: [T('The automatic layout failed.', 'La mise en page automatique a échoué.')] }
+}
+
+// Tailles du logigramme rendues aux formes après bpmn-auto-layout (src/flowchart/shapes.js).
+export async function withFlowchartSizes(xml) {
+  const moddle = new BpmnModdle()
+  const { rootElement } = await moddle.fromXML(xml, 'bpmn:Definitions')
+  if (!fitFlowchartShapes(rootElement)) return xml
+  const { xml: out } = await moddle.toXML(rootElement, { format: true })
+  return out
 }

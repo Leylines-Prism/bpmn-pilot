@@ -9,6 +9,22 @@
 // les couleurs et le détail des types (tâche utilisateur, événement de message…) n'ont pas
 // d'équivalent dans un flowchart et sont perdus.
 
+import { shapeOfBo } from './flowchart/shapes.js'
+
+// Formes du logigramme (src/flowchart/) : leur équivalent Mermaid.
+const FLOWCHART_MERMAID = {
+  terminator: (t) => `([${mermaidText(t)}])`,
+  process: (t) => `[${mermaidText(t)}]`,
+  decision: (t) => `{${mermaidText(t)}}`,
+  io: (t) => `[/${mermaidText(t)}/]`,
+  document: (t) => `@{ shape: doc, label: ${mermaidText(t)} }`,
+  database: (t) => `[(${mermaidText(t)})]`,
+  'manual-input': (t) => `@{ shape: manual-input, label: ${mermaidText(t)} }`,
+  preparation: (t) => `{{${mermaidText(t)}}}`,
+  subroutine: (t) => `[[${mermaidText(t)}]]`,
+  text: (t) => `@{ shape: text, label: ${mermaidText(t)} }`,
+}
+
 // Comme is() de bpmn-js, sans l'importer (le module tourne aussi sous Node, dans les tests).
 const is = (el, type) => !!el?.$instanceOf?.(type)
 
@@ -49,6 +65,8 @@ export function bpmnToMermaid(definitions) {
 
   function shape(el) {
     const t = label(el)
+    const fc = shapeOfBo(el)
+    if (fc && FLOWCHART_MERMAID[fc]) return FLOWCHART_MERMAID[fc](fc === 'text' ? el.text : t)
     if (is(el, 'bpmn:StartEvent') || is(el, 'bpmn:IntermediateCatchEvent') || is(el, 'bpmn:IntermediateThrowEvent') || is(el, 'bpmn:BoundaryEvent')) return `((${mermaidText(t)}))`
     if (is(el, 'bpmn:EndEvent')) return `(((${mermaidText(t)})))`
     if (is(el, 'bpmn:Gateway')) {

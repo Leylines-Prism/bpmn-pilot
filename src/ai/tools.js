@@ -79,7 +79,7 @@ export const FONT_NAMES = ['Arial', 'Times New Roman', 'Courier New', 'Verdana',
 // Formats de l'outil export_diagram : ceux du diagramme (src/export-files.js, EXPORT_FORMATS) puis
 // ses documents (DOCUMENT_FORMATS), recopiés ici. Un test vérifie qu'ils restent les mêmes.
 export const EXPORT_FORMATS = [
-  'bpmn', 'svg', 'png', 'pdf',
+  'bpmn', 'svg', 'png', 'pdf', 'drawio',
   'dmn', 'forms', 'camunda8', 'camunda7',
   'report-pdf', 'report-md', 'report-docx',
   'sheets-pdf', 'sheets-md', 'sheets-docx',
@@ -87,6 +87,8 @@ export const EXPORT_FORMATS = [
 ]
 
 // Renvoie la liste des outils, décrits avec le zod fourni : buildTools(z).
+export const FLOWCHART_SHAPES = ['terminator', 'process', 'decision', 'io', 'document', 'database', 'manual-input', 'preparation', 'subroutine', 'text']
+
 export function buildTools(z) {
   const elementId = z.string().min(1).describe('Id of a diagram element, as returned by get_shapes')
 
@@ -99,6 +101,11 @@ export function buildTools(z) {
         'BusinessRuleTask, SubProcess, Transaction, AdHocSubProcess, CallActivity, ExclusiveGateway, ParallelGateway, ' +
         'InclusiveGateway, EventBasedGateway, ComplexGateway, DataObjectReference, DataStoreReference, TextAnnotation, Group, Participant, Lane',
     )
+
+  // Formes de logigramme (même liste que src/flowchart/shapes.js, vérifiée par les tests).
+  const flowchartShape = z
+    .enum(FLOWCHART_SHAPES)
+    .describe('Flowchart look, when the user asks for a flowchart; the file stays BPMN. terminator: start or end event; decision: exclusive gateway; subroutine: call activity; text: annotation; others: task')
 
   const eventDefinition = z
     .string()
@@ -167,7 +174,7 @@ export function buildTools(z) {
       title: 'Export the diagram or one of its documents',
       description:
         'Produces a file like the editor\'s Export menu, only when the user asks for a file (to read the diagram yourself: get_diagram_xml, get_diagram_image, get_process_report). ' +
-        'Diagram: bpmn, svg, png (2x, white background), pdf (vector). Documents: dmn (decision tables), forms (.form, or a .zip, for Camunda 8), ' +
+        'Diagram: bpmn, svg, png (2x, white background; svg and png embed the .bpmn), pdf (vector), drawio. Documents: dmn (decision tables), forms (.form, or a .zip, for Camunda 8), ' +
         'camunda8 and camunda7 (executable BPMN, conditions in FEEL or JUEL, assigned tasks as user tasks, plus a validation against Camunda\'s rules), ' +
         'report-pdf, report-md, report-docx (the process report), sheets-pdf, sheets-md, sheets-docx (one procedure sheet per activity), doc-html (self-contained web page), stories-md (backlog), raci-xlsx. ' +
         'An empty document (no decision, no RACI role, no user story) fails with the field to fill in. ' +
@@ -221,6 +228,7 @@ export function buildTools(z) {
         mermaid: z.string().min(1).max(200000).describe('The Mermaid flowchart, starting with "flowchart" or "graph", or Markdown text holding a ```mermaid block'),
         subgraphs: z.enum(['lanes', 'subprocesses']).optional().describe('What subgraphs are: roles ("lanes", the default) or steps ("subprocesses")'),
         name: z.string().max(120).optional().describe('Name of the process, or of its pool when there are lanes. Default: "Process"'),
+        flowchart: z.boolean().optional().describe('true: keep Mermaid shapes as flowchart shapes. Default: the editor palette'),
       },
     },
     {
@@ -252,6 +260,7 @@ export function buildTools(z) {
                 .optional()
                 .describe('Free local name, usable in "after" of later shapes in the same call'),
               type: bpmnType,
+              shape: flowchartShape.optional(),
               name: z.string().optional().describe('Displayed label'),
               eventDefinition: eventDefinition.optional(),
               after: z
@@ -322,6 +331,7 @@ export function buildTools(z) {
               id: elementId,
               name: z.string().optional().describe('New label'),
               type: z.string().min(1).optional().describe('New BPMN type, same values as in add_shapes'),
+              shape: z.string().nullable().optional().describe('Same as in add_shapes, null removes it'),
               eventDefinition: z.string().optional().describe('Events only: same values and rules as in add_shapes'),
               interrupting: z.boolean().optional().describe('Same as in add_shapes'),
               marker: marker.optional().describe('Same as in add_shapes'),

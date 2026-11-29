@@ -6,6 +6,7 @@
 // dans le .bpmn. bpmn-js lit ces styles mais ne les dessine pas : ce module
 // les applique au moment où le texte est dessiné.
 
+import { shapeOfBo } from './flowchart/shapes.js'
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
 import { T } from './i18n/lang.js'
 import { COLORS } from './color-palette.js'
@@ -81,7 +82,7 @@ export const TEXT_COLORS = [
 ]
 
 // Style SVG correspondant, pour le moteur de texte de diagram-js.
-function styleOf(font) {
+export function styleOf(font) {
   if (!font) return null
   const style = {}
   if (font.name) style.fontFamily = FONTS.find((f) => f.name === font.name)?.family || font.name
@@ -113,7 +114,8 @@ function LabelStyleRenderer(eventBus, bpmnRenderer, textRenderer) {
   // avec ce style, puis on rend la main.
   eventBus.on('render.shape', 1500, (event, context) => {
     const style = styleOf(fontOf(context.element))
-    if (!style || !bpmnRenderer.canRender(context.element)) return
+    // Les formes de logigramme appliquent elles-mêmes le style (src/flowchart/renderer.js).
+    if (!style || shapeOfBo(context.element.businessObject) || !bpmnRenderer.canRender(context.element)) return
     current = style
     try {
       return bpmnRenderer.drawShape(context.gfx, context.element, context.attrs)

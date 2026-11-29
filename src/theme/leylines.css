@@ -232,6 +232,7 @@ a.btn { text-decoration: none; }
   content: ''; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--leyline-orange, #F08A24);
 }
 .djs-popup.bpmn-pilot-palette-profile .djs-popup-entry-icon { width: 16px; color: var(--accent); }
+.djs-popup.bpmn-pilot-palette-profile .djs-popup-results { max-height: none; }
 
 /* Bascule de simulation de jetons de l'extension : masquée, la simulation se lance par le
    bouton Simulation de la barre d'outils, en mode expert. */
@@ -2216,3 +2217,9 @@ dialog .dlg-close:focus-visible,
 #camunda-check-dialog li { overflow-wrap: anywhere; }
 #camunda-check-dialog .actions { display: flex; align-items: center; gap: var(--space-2); }
 #camunda-check-dialog .grow { flex: 1; }
+
+/* Logigramme (src/flowchart/) : libellé externe masqué des débuts, fins et décisions,
+   icônes des formes dans la palette et le menu contextuel. */
+#canvas .djs-element.bpmn-pilot-fc-hidden-label { display: none; pointer-events: none; }
+#canvas .entry.bpmn-pilot-fc-entry { display: flex; align-items: center; justify-content: center; color: var(--night-800, currentColor); }
+#canvas .entry.bpmn-pilot-fc-more { font-size: 18px; font-weight: 600; line-height: 1; }

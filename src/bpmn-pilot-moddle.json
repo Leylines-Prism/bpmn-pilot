@@ -51,6 +51,13 @@
       ]
     },
     {
+      "name": "FlowchartShape",
+      "extends": ["bpmn:FlowNode", "bpmn:TextAnnotation"],
+      "properties": [
+        { "name": "shape", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
       "name": "AgentStep",
       "extends": ["bpmn:AdHocSubProcess"],
       "properties": [

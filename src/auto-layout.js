@@ -7,6 +7,7 @@ import { separateMessageFlows } from './separate-flows.js'
 import { reloadWithCopy } from './history.js'
 import { fontOf } from './label-style.js'
 import { tidyRoutes } from './tidy-routes.js'
+import { fitFlowchartShapes } from './flowchart/shapes.js'
 
 // bpmn-auto-layout se repère avec les listes incoming/outgoing des éléments,
 // or un fichier BPMN valide venu d'un autre outil peut ne pas les contenir.
@@ -103,6 +104,8 @@ async function layoutAndReload(modeler) {
   const moddle = modeler.get('moddle')
   const { rootElement } = await moddle.fromXML(laid, 'bpmn:Definitions')
   tidyRoutes(rootElement)
+  // Formes de logigramme : leur taille, que bpmn-auto-layout ne connaît pas.
+  fitFlowchartShapes(rootElement)
   const { xml: tidied } = await moddle.toXML(rootElement, { format: true })
   await modeler.importXML(tidied)
   restoreColors(modeler, colors)
