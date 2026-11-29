@@ -172,7 +172,7 @@ export function createBadge() {
   const autosave = document.getElementById('autosave-status')
   const anchor = document.getElementById('btn-properties') || autosave
   if (anchor) {
-    if (autosave) autosave.style.marginLeft = '8px'
+    if (autosave) autosave.style.marginLeft = '12px'
     anchor.before(badge)
   } else {
     document.getElementById('toolbar')?.append(badge)

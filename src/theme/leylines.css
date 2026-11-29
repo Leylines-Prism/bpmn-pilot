@@ -77,6 +77,8 @@ a.btn { text-decoration: none; }
 #btn-install[hidden] { display: none; }
 
 #autosave-status { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); margin-left: auto; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* L'état de la sauvegarde se lit entre deux séparateurs, comme ceux du reste de la barre (.sep). */
+#autosave-status { padding: 4px calc(var(--space-3) + var(--space-1)); border-inline: 1px solid var(--line-strong); margin-right: var(--space-3); }
 #toolbar > .btn, #toolbar > .brand, #mcp-status { flex-shrink: 0; }
 #toolbar #btn-chat.push-right, #toolbar #btn-properties.push-right { margin-left: auto; }
 

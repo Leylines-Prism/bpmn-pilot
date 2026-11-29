@@ -302,7 +302,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   else if (anchor) {
     anchor.before(toggle)
     toggle.classList.add('push-right')
-    autosave.style.marginLeft = '8px'
+    autosave.style.marginLeft = '12px'
   } else document.getElementById('btn-expert').after(toggle)
   // Le bouton du panneau Processus passe à gauche du Co-pilote : les deux panneaux de droite
   // s'ouvrent depuis le même groupe, le Co-pilote au bord, comme son panneau.
