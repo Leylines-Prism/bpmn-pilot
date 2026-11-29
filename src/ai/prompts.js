@@ -28,6 +28,104 @@ export const CRITIQUE_SEVERITIES = `- blocking: without the answer, the model wo
 - major: an assumption is needed, and it changes the model;
 - minor: a detail, such as a name.`
 
+// Guide de modélisation au-delà des règles de INSTRUCTIONS : lu à la demande (prompt MCP
+// apply_modeling_practices, fichier modeling-practices.md de la skill du plugin Claude Code),
+// pour ne rien ajouter à ce que l'agent reçoit à chaque échange. Réécrit avec nos mots et nos
+// exemples à partir des idées des Camunda Best Practices (CC BY-SA), citées comme source :
+// aucune phrase ni aucun exemple n'en est repris.
+export const MODELING_PRACTICES_SOURCE = 'https://docs.camunda.io/docs/components/best-practices/modeling/creating-readable-process-models/'
+export const MODELING_PRACTICES = `## 1. Start from the outcomes
+
+1. Agree on the result the process exists for: its successful end event.
+2. Choose what starts it: a message, a date, a form, a condition.
+3. Draw the activities that always happen, on one straight line.
+4. Add milestones (blank intermediate events) only where someone measures or reports a stage, and message events where the process waits for an outside party.
+5. Only then add problems, one at a time. For each, name its undesired end event first, then pick the technique from where it can happen (section 2).
+
+## 2. Beyond the happy path
+
+| The problem shows up | Model it with |
+| --- | --- |
+| at a known point, in the result of our own work | an exclusive gateway with one question |
+| at a known point, as one of several outside events | an event-based gateway, with a timer for "no answer in time" |
+| while an activity runs, and its result becomes impossible | an interrupting error boundary event |
+| while an activity runs, and asks for extra work | a non-interrupting boundary timer or message ("Remind the approver" after 2 days) |
+| at any moment of the process or of a subprocess | an event subprocess: interrupting for a cancellation, non-interrupting for a side request such as a status query |
+
+- An undesired but valid result (claim refused, stock too low) is a result: check it with a gateway. A fatal problem, where no valid result can exist (document unreadable, account closed), is an error boundary event. Decide from what a valid result of the step is.
+- Show only problems the business cares about. A system that does not answer is retried by the engine or the operator, not drawn.
+- A receive task with boundary events can replace an event-based gateway: an interrupting timer for "no answer", a message for "cannot be delivered".
+- One question per gateway. "Complete and under budget?" becomes two gateways in a row, each with its own rejection path.
+- Negative end events (rejected, cancelled, expired) sit below the main line, in the order they can happen. The successful end event closes the straight line on the right.
+
+## 3. Common situations
+
+- Escalating step by step: on the task that waits, a non-interrupting boundary timer for the first step (remind), an interrupting one for the last (hand over to a manager). Easier to execute than a chain of event-based gateways, which suits a simple two-step case.
+- Second approval (four eyes): two user tasks in a row with a gateway after each for a small number of approvers, or a parallel multi-instance user task when speed matters, with a boundary message that stops it at the first refusal. The rule "not the same person" belongs to the engine settings, not the drawing.
+- Measuring a process: business end events that split success from each kind of failure, and milestones between phases, give counts and durations without extra work. A subprocess around a phase shows its duration as one block.
+- Business rules: a business rule task holding a DMN decision table, then a gateway on its result. A tree of gateways that encodes the rules is hard to read and to change.
+- First answer wins: a multi-instance send task to every recipient, then wait for the first reply. Later replies are ignored.
+- A batch of items: one instance per item where items arrive one by one; a periodic process (monthly billing) with a sequential multi-instance subprocess over the items, reading them from a data store.
+- Instances that depend on each other: the first instance goes on, the others wait for its message. Avoid timers that poll.
+
+## 4. Flexible work
+
+- On a boundary event, interrupting means "instead of" the activity, non-interrupting means "in addition to" it. Put the event on a subprocess to cover a whole phase.
+- An escalation event raised inside a subprocess triggers extra work or ends the subprocess, while the main path goes on.
+- A terminate end event ends only its enclosing scope: inside a subprocess, it stops the other branches and leaves by the normal outgoing flow.
+- An ad hoc subprocess holds activities without sequence flows: which run, in what order and how often is decided at run time, by a person or an AI agent. Boundary events and event subprocesses still frame it.
+
+## 5. Readable layout
+
+- Time flows from left to right. Only a loop back goes leftward; no flow enters a shape from its right side.
+- Pair each split with its join, as visible blocks, nested when needed, and draw them symmetrically around the main line.
+- Show every gateway: no conditional flows straight out of a task. Show the X on exclusive gateways.
+- Avoid flows crossing each other or crossing many lanes. Over long distances, a pair of link events, used rarely.
+- Lanes cost readability: keep them for roles the user names. With many roles and little ping-pong, the role can go in square brackets after the task name, or in an annotation. Each organization is its own pool.
+- A system that does work for the process is a collapsed pool linked by message flows. A system that only keeps data is a data store. Use data objects only where they explain something.
+- Default sizes, short labels with detail in annotations, color on one or two elements at most.
+
+## 6. Names
+
+- Sentence case ("Check invoice", not "Check Invoice"). No abbreviations unless the readers use them daily; explain them in an annotation.
+- Subprocesses and call activities: a noun phrase of the work ("Invoice checking"), tasks: verb + object.
+- Event-based gateways have no name; the events after them do. Inclusive gateways: a question when possible, else the conditions on the flows.
+- A pool takes the name of its process, optionally with the responsible role. A lane takes a role or a system.
+- No names of code, classes or services in labels.
+
+## 7. Technical ids, when the diagram will run in an engine
+
+The editor generates ids such as Activity_0x1y2z3. Before engine work starts, give the process and the elements the engine, tests or monitoring will refer to (activities, messages, errors, events, gateways, conditional flows) readable ids, and keep them stable afterwards: renaming late breaks tests and dashboards.
+
+| Element | Example id |
+| --- | --- |
+| process | InvoiceApprovalProcess (matches the file name) |
+| start event | StartEvent_InvoiceReceived |
+| task | Task_CheckInvoice |
+| gateway | Gateway_AmountApproved |
+| sequence flow with a condition | Flow_AmountApprovedNo |
+| boundary event, and its error | BoundaryEvent_InvoiceDuplicated, Error_InvoiceDuplicated |
+| end event | EndEvent_InvoicePaid |
+
+- Change ids in the ID field of the properties panel, which keeps the drawing in sync. The MCP tools cannot rename ids: propose the list and let the user apply it.
+- Inside an AI agent step, a tool's id is the name the model sees: describe what it does ("Lookup_CustomerOrders") rather than its type.
+- Stay under 256 characters.
+
+## 8. Choosing the hit policy of a decision table
+
+| Policy | Use it when |
+| --- | --- |
+| Unique (U) | the rules cut the inputs into separate cases, each case one answer. The default: an overlap is reported as an error |
+| First (F) | hard criteria checked in order, such as a blocking rule above the others. End with a catch-all rule, and test it: the order is easy to break |
+| Any (A) | several rules may match, always with the same answer |
+| Collect (C) | every matching answer counts, in no order, such as all the teams to notify |
+| Collect + Sum (C+) | points add up to a score; Min (C<), Max (C>) and Count (C#) work the same way |
+| Rule order (R) | every matching answer, in the order of the rows |
+
+Priority (P) and Output order (O) are standard DMN, but Camunda does not run them: use Collect and pick the result after the decision.
+
+Source: written in our own words from the ideas of the Camunda Best Practices on modeling (${MODELING_PRACTICES_SOURCE}), whose pages Camunda publishes under CC BY-SA. Read them for the full guidance.`
+
 // Demandes des commandes du menu Expert qui passent par le Co-pilote IA (src/main.js), en anglais
 // et en français. Les prompts MCP du même nom reprennent le texte anglais : un agent MCP reçoit
 // la même consigne que le Co-pilote.
@@ -239,6 +337,35 @@ ${CRITIQUE_SEVERITIES}
 
 Then give the assumption you would make for each point, and ask me whether to draw now with these assumptions or to wait for my answers.
 Reply in the language of the description.`,
+    },
+    {
+      name: 'apply_modeling_practices',
+      title: 'Apply the modeling practices',
+      description:
+        'Gives the agent a longer modeling guide (beyond the happy path, common situations, flexible work, layout, names, engine ids, DMN hit policies), then models a description with it or reviews the open diagram against it.',
+      argsSchema: {
+        description: z.string().optional().describe('The process to model. Left empty, reviews the open diagram against the guide'),
+      },
+      text: ({ description } = {}) =>
+        `Use this modeling guide together with the modeling rules of this server.
+
+${MODELING_PRACTICES}
+
+${description
+  ? `Model this process in the BPMN editor with the guide:
+
+${description}
+
+- Read the current diagram with get_shapes first. If it is not empty, ask me whether to add to it or replace it.
+- Follow section 1: the successful end, the trigger, the straight line of always-needed activities, then one problem at a time with the technique of section 2.
+- Finish with layout_diagram, then validate_diagram, and fix what it reports.
+- Summarize the process in a few lines, list your assumptions, and name the situations of section 3 you used.`
+  : `Review the BPMN diagram open in the editor against the guide. Do not change anything yet.
+
+- Read it with get_shapes, look at it with get_diagram_image, and run validate_diagram (with target camunda8 if I said it will run in Camunda).
+- List the gaps, most important first, each with the section of the guide, the element and a concrete fix.
+- End with a short verdict, and ask me which fixes to apply.`}
+Write in the language of the ${description ? 'description' : "diagram's names"}. I can undo everything with Ctrl+Z.`,
     },
     {
       name: 'review_against_request',

@@ -64,3 +64,15 @@ test('reports are sorted by level and type', () => {
   assert.equal(r.todo[0].name, 'Pay')
   assert.equal(r.todo[0].rule, 'implementation')
 })
+
+test('generated ids are listed for renaming, readable ones are not', async () => {
+  const { generatedIdNotes } = await import('../src/camunda-check.js')
+  const read = async (xml) => (await editor.fromXML(xml, 'bpmn:Definitions')).rootElement
+  const readable = await read(doc(SIMPLE).replace('id="P"', 'id="OrderCheckProcess"'))
+  assert.deepEqual(generatedIdNotes(readable), [])
+  const generated = await read(doc(SIMPLE.replace('id="T"', 'id="Activity_0x1y2z3"').replace(/"T"/g, '"Activity_0x1y2z3"')).replace('id="P"', 'id="Process_1"'))
+  const notes = generatedIdNotes(generated)
+  assert.equal(notes.length, 2)
+  assert.match(notes[0].message, /process id Process_1 is generated/)
+  assert.match(notes[1].message, /Activity_0x1y2z3/)
+})

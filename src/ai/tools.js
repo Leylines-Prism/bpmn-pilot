@@ -46,7 +46,7 @@ get_shapes returns them when filled in: read them first and keep what is written
 
 Decisions (DMN): a business rule task can call a DMN decision kept in the diagram file (get_decisions, set_decision_table, link_decision). Write FEEL: text between double quotes ("A"), numbers bare, "-" for any value, comparisons (< 1000, >= 18),
 ranges ([1..10], ]1000..5000]), lists ("A","B"). Give the allowed values of text inputs and outputs. With the Unique hit
-policy no two rules may apply together; use First or Priority when they must overlap. Check the findings each tool returns.
+policy no two rules may apply together; when they must overlap, use First with a catch-all last rule (Camunda runs neither Priority nor Output order). Collect with Sum adds up a score. Check the findings each tool returns.
 Check a table you wrote with test_decision.
 
 Forms (get_task_forms, set_task_form): each field key is a process variable. Reuse the names the gateway conditions
@@ -60,11 +60,12 @@ Modeling rules (validate_diagram checks most of them):
 - Name every task, event, splitting gateway, pool and lane, in the user's business words, not technical terms.
 - Task: verb + object ("Check invoice"). Avoid vague verbs such as handle, process or manage.
 - Event: object + state reached ("Invoice received", "Order shipped"). End events name the result.
-- Exclusive gateway: a question ("Amount over 1000?"). Label each outgoing flow with an answer ("Yes", "No").
+- Exclusive gateway: one question ("Amount over 1000?"), never two joined by "and"/"or": chain gateways. Label each outgoing flow with an answer ("Yes", "No").
+- Decision rules with many conditions: a business rule task (DMN), then a gateway on its result, not a tree of gateways.
 - Never give a task two outgoing flows: split with a gateway. Never merge flows into a task: join them with a gateway.
 - A gateway either splits or joins, never both. Close a parallel split with a parallel join.
 - Do not name parallel gateways or joining gateways.
-- Put the happy path on a straight line from left to right, with exceptions below it.
+- Put the happy path on a straight line from left to right, with exceptions and negative end events (rejected, cancelled) below it. Only a loop back flows leftward.
 - Exceptions on a task: a boundary event (timer, error, message), not a gateway after the task.
 - Something that can happen at any time during a process or subprocess: an event subprocess (eventSubProcess: true) with a typed start event.
 - Repeated work: a marker (loop, parallel or sequential multi-instance) on the activity, not a loop back. Link events (throw and catch with the same name) only to avoid long flows across a large diagram.
@@ -491,9 +492,9 @@ export function buildTools(z) {
       description:
         'Checks the diagram. Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
-        'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted or sharing a point; over 50 elements on a level). ' +
+        'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
-        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model). ' +
+        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename in the properties panel). ' +
         'Read-only: fix with the editing tools, then validate again.',
       inputSchema: {
         target: z.enum(['camunda8', 'camunda7']).optional().describe('Also check the Camunda 8.10 or 7.24 export of the diagram'),

@@ -230,7 +230,7 @@ pour les tâches, objet + état pour les événements, une question sur chaque p
 séparation ni de jonction implicite, le chemin nominal de gauche à droite. La plupart correspondent à ce
 que vérifie `validate_diagram`. Le chat intégré envoie le même texte.
 
-Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
+Le serveur propose aussi quinze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
 
 | Prompt | Arguments | Rôle |
 |---|---|---|
@@ -240,6 +240,7 @@ Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utili
 | `tidy_diagram` | aucun | renomme selon les conventions, corrige les erreurs de validation et range, sans changer le sens |
 | `critique_description` | `description` | relève ce qui est ambigu ou manquant dans une description (gravité, passage cité, question) avant de dessiner |
 | `review_against_request` | `request` | après le dessin, compare le diagramme ouvert à la demande mot pour mot (étapes oubliées ou non demandées, sorties des décisions, rôles dans le mauvais couloir), puis corrige les écarts |
+| `apply_modeling_practices` | `description` (facultatif) | donne un guide de modélisation plus long (au-delà du chemin nominal, situations courantes comme l'escalade ou la double validation, mise en page, noms, identifiants pour un moteur, politiques de résultat DMN), puis modélise la description avec lui, ou relit le diagramme ouvert à sa lumière. Rédigé à partir des idées des Camunda Best Practices |
 | `write_user_stories` | aucun | rédige les récits utilisateur et les critères d'acceptation de chaque activité, enregistrés dans le diagramme |
 | `add_agent_step` | `goal`, `tools` (facultatif), `after` (facultatif) | ajoute une étape d'agent IA : un sous-processus ad hoc avec les outils de l'agent à l'intérieur, une revue humaine après lui et une sortie si l'agent échoue |
 | `propose_probabilities` | aucun | règle des probabilités réalistes sur les branches de chaque passerelle (Expert > Proposer les probabilités) |

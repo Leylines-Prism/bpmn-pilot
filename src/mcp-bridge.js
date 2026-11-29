@@ -356,9 +356,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
 
   // Validation Camunda du fichier que produirait Exporter > BPMN pour Camunda (src/camunda-check.js).
   async function camundaCheckOf(engine) {
-    const [{ toCamunda }, { checkCamundaInPage }, { xml }] = await Promise.all([import('./export-camunda.js'), import('./camunda-check.js'), modeler.saveXML({ format: true })])
+    const [{ toCamunda }, { checkCamundaInPage, generatedIdNotes }, { xml }] = await Promise.all([import('./export-camunda.js'), import('./camunda-check.js'), modeler.saveXML({ format: true })])
     const { xml: out } = await toCamunda(modeler.get('moddle'), xml, engine)
     const v = await checkCamundaInPage(out, engine)
+    const ids = generatedIdNotes(modeler.getDefinitions())
     return {
       version: v.version,
       ok: v.ok,
@@ -366,6 +367,7 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
       ...(v.counts.unsupported ? { notSupported: v.unsupported } : {}),
       ...(v.counts.todo ? { toCompleteInCamundaModeler: v.todo } : {}),
       ...(v.counts.notes ? { warnings: v.notes } : {}),
+      ...(ids.length ? { readableIds: ids } : {}),
     }
   }
 
