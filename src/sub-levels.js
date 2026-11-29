@@ -143,6 +143,11 @@ function readTrail() {
     return Array.isArray(t) ? t.filter((s) => s && typeof s.id === 'string' && typeof s.place === 'string') : []
   } catch { return [] }
 }
+// Haut de la carte quand on est descendu dans un sous-niveau ({ place, id, name }), sinon null.
+// Le pack du projet (src/project-pack.js) part de là.
+export function mapTop() {
+  return readTrail()[0] || null
+}
 function writeTrail(trail) {
   try {
     if (trail.length) sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail))

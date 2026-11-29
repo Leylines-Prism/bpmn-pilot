@@ -1,0 +1,55 @@
+{
+  "about": "Co-pilot evaluation cases: a request, and what any correct diagram drawn from it must contain. Names match by keyword alternatives (a|b), case and accents ignored. Run with: node scripts/eval-copilot.mjs (see evals/README.md).",
+  "cases": [
+    {
+      "id": "achat-fr",
+      "request": "Dessine une demande d'achat : l'employé saisit la demande, son responsable l'accepte ou la refuse. Si elle est acceptée, les achats commandent au fournisseur, puis la comptabilité paie la facture. Si elle est refusée, l'employé est prévenu.",
+      "expect": { "lanes": ["employ", "responsable|manager", "achat", "compta"], "tasks": ["saisi", "command", "pay|pai|regl"], "gateways": 1, "endEvents": 2 }
+    },
+    {
+      "id": "leave-en",
+      "request": "Draw a leave request: the employee submits the request, the manager approves or rejects it. If approved, HR records the leave. If rejected, the employee is told why.",
+      "expect": { "tasks": ["submit", "record|register", "inform|tell|notif"], "gateways": 1, "endEvents": 2 }
+    },
+    {
+      "id": "supplier-pools-en",
+      "request": "Model an order between our company and a supplier: we send a purchase order to the supplier, the supplier confirms it and ships the goods, we receive the goods and pay the invoice the supplier sends. Our company and the supplier are separate organizations.",
+      "expect": { "pools": 2, "messageFlows": 2, "tasks": ["send|order", "ship", "receiv", "pay"] }
+    },
+    {
+      "id": "ticket-sla-fr",
+      "request": "Un client ouvre un ticket de support. Le support de niveau 1 l'analyse et le résout. Si le ticket n'est pas résolu en 48 heures, il est escaladé au niveau 2, qui le résout. Le client est informé de la résolution.",
+      "expect": { "timers": 1, "tasks": ["analys", "resou|resol", "inform"], "endEvents": 1 }
+    },
+    {
+      "id": "onboarding-parallel-en",
+      "request": "Onboarding of a new employee: once the contract is signed, IT creates the accounts, facilities prepares the desk and badge, and the manager plans the first week, all at the same time. When all three are done, the employee starts.",
+      "expect": { "parallelGateways": 1, "tasks": ["account", "desk|badge", "plan"] }
+    },
+    {
+      "id": "review-loop-fr",
+      "request": "Un rédacteur écrit un article, puis l'éditeur le relit. Si l'article demande des corrections, le rédacteur les fait et l'éditeur relit à nouveau. Quand l'article est validé, il est publié.",
+      "expect": { "tasks": ["redig|ecri", "reli|relect", "corrig|correction", "publi"], "gateways": 1, "loops": 1 }
+    },
+    {
+      "id": "claim-en",
+      "request": "An insurance claim: the customer files a claim, an adjuster assesses the damage. Claims under 1,000 euros are paid automatically; larger ones need a manager's approval before payment. A rejected claim is closed with a letter to the customer.",
+      "expect": { "tasks": ["file|submit", "assess", "approv", "pay"], "gateways": 2, "endEvents": 2 }
+    },
+    {
+      "id": "invoice-match-en",
+      "request": "Accounts payable receives a supplier invoice, matches it with the purchase order and the goods receipt, and pays it if the three match. If they do not match, the buyer is asked to resolve the difference, then the invoice is matched again.",
+      "expect": { "tasks": ["receiv|regist|record", "match", "pay", "resolv"], "gateways": 1, "loops": 1 }
+    },
+    {
+      "id": "recrutement-fr",
+      "request": "Recrutement : le manager exprime un besoin, les RH publient l'offre et présélectionnent les candidats. Le manager mène les entretiens. Soit un candidat est retenu et les RH envoient la proposition, soit aucun ne convient et l'offre est republiée.",
+      "expect": { "lanes": ["manager|responsable", "rh|ressources"], "tasks": ["publi", "preselect|tri|selection", "entretien", "propos"], "gateways": 1 }
+    },
+    {
+      "id": "credit-en",
+      "request": "A bank handles a loan application: the customer applies online, the system checks the credit score, then a decision table sets the risk level. Low risk is approved automatically, medium risk goes to an analyst, high risk is rejected. The customer is notified of the outcome.",
+      "expect": { "tasks": ["appl|submit", "score", "risk|decid", "analy", "notif"], "gateways": 1, "endEvents": 1 }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as z from 'zod'
 import { createToolSet, rewindTurn, runAnthropicTurn, runOpenAITurn } from '../src/ai/chat-loop.js'
-import { CRITIQUE_SYSTEM, parseCritique, wantsCritique } from '../src/ai/assist.js'
+import { CRITIQUE_SYSTEM, critiqueContext, parseCritique, wantsCritique } from '../src/ai/assist.js'
 
 const toolSet = createToolSet(z)
 const LONG = 'A customer orders online, the shop checks the stock, then ships the parcel or cancels the order. '.repeat(3)
@@ -66,8 +66,37 @@ test('with the critique on, a first call without tools reviews the request, then
   const sent = client.requests[1].messages.at(-1).content
   assert.match(sent, /Who ships the parcel\?/)
   assert.match(sent, /assumptions/)
-  // Rien n'a été dessiné : pas de contrôle.
-  assert.deepEqual(editor.calls, [])
+  // La critique a lu le diagramme ouvert ; rien n'a été dessiné : pas de contrôle.
+  assert.deepEqual(editor.calls, ['get_shapes'])
+})
+
+test('the critique knows the open diagram and the earlier conversation, and gives an assumption per point', async () => {
+  const client = fakeClient([
+    { content: '{"issues":[{"severity":"blocking","quote":"","question":"Who approves?","assumption":"The manager approves."}]}' },
+    { content: 'Drawn.' },
+  ])
+  const conv = { messages: [{ role: 'user', content: 'Draw the leave request.' }, { role: 'assistant', content: 'Drawn with 4 tasks.' }] }
+  const shapes = { shapes: [{ id: 'T1', type: 'bpmn:UserTask', name: 'Approve leave' }], connections: [{ id: 'F1' }] }
+  const executeTool = async (name) => (name === 'get_shapes' ? shapes : {})
+  const events = []
+  await runOpenAITurn({ client, model: 'm', conv, text: LONG, toolSet, executeTool, emit: (e) => events.push(e), log: () => {}, assist: { critique: true } })
+  const system = client.requests[0].messages[0].content
+  assert.ok(system.startsWith(CRITIQUE_SYSTEM))
+  assert.match(system, /UserTask: Approve leave/)
+  assert.match(system, /User: Draw the leave request\./)
+  assert.match(system, /Co-pilot: Drawn with 4 tasks\./)
+  assert.equal(events.find((e) => e.type === 'critique').issues[0].assumption, 'The manager approves.')
+  // Le dessin reçoit l'hypothèse, et la consigne de ne pas répéter la liste.
+  const sent = client.requests[1].messages.at(-1).content
+  assert.match(sent, /Assumption: The manager approves\./)
+  assert.match(sent, /Do not list the points or the assumptions again/)
+})
+
+test('the context of the critique leaves out the notes of the editor', () => {
+  const text = critiqueContext({ messages: [{ role: 'user', content: 'Change the color\n\n[A review of this request, shown to the user, found: x]' }] })
+  assert.match(text, /User: Change the color/)
+  assert.doesNotMatch(text, /A review of this request/)
+  assert.equal(critiqueContext({}), '')
 })
 
 test('with the critique off, no extra call is made', async () => {
@@ -259,4 +288,63 @@ test('a failed critique call is reported as such, and the drawing still runs', a
   await runOpenAITurn({ client, model: 'm', conv: { messages: [] }, text: LONG, toolSet, executeTool: async () => ({}), emit: (e) => events.push(e), log: () => {}, assist: { critique: true } })
   assert.equal(events.find((e) => e.type === 'critique').failed, 'error')
   assert.equal(calls, 2)
+})
+
+// Relecture du dessin par rapport à la demande.
+import { parseReview, diagramOutline, runReview, reviewNote } from '../src/ai/assist.js'
+
+test('the review reply is read, with unknown kinds folded into missing', () => {
+  const list = parseReview('ok {"differences":[{"kind":"lane","quote":"the manager","detail":"Approve is in the Employee lane"},{"kind":"odd","detail":"x"},{"detail":""}]}')
+  assert.equal(list.length, 2)
+  assert.equal(list[0].kind, 'lane')
+  assert.equal(list[1].kind, 'missing')
+  assert.equal(parseReview('no json'), null)
+  assert.deepEqual(parseReview('{"differences":[]}'), [])
+})
+
+test('the outline names shapes with their lane, and flows by names', () => {
+  const outline = diagramOutline({
+    shapes: [
+      { id: 'L1', type: 'bpmn:Lane', name: 'Manager' },
+      { id: 'T1', type: 'bpmn:UserTask', name: 'Approve', lane: 'L1' },
+      { id: 'E1', type: 'bpmn:EndEvent', eventDefinition: 'bpmn:ErrorEventDefinition' },
+    ],
+    connections: [{ id: 'F1', type: 'bpmn:SequenceFlow', source: 'T1', target: 'E1', name: 'rejected' }],
+  })
+  assert.match(outline, /T1 \[UserTask\] "Approve" in lane "Manager"/)
+  assert.match(outline, /E1 \[EndEvent, Error\] \(no name\)/)
+  assert.match(outline, /"Approve" -> E1 \[SequenceFlow\] "rejected"/)
+})
+
+test('the review runs only when asked, after a change, on a long request, and leaves a note', async () => {
+  const long = 'x'.repeat(300)
+  const events = []
+  let calls = 0
+  const call = async (system, user) => {
+    calls++
+    assert.match(user, /REQUEST \(word for word\):\nx{300}/)
+    return '{"differences":[{"kind":"missing","quote":"","detail":"No end for a refusal"}]}'
+  }
+  const executeTool = async () => ({ shapes: [], connections: [] })
+  const base = { text: long, executeTool, call, emit: (e) => events.push(e) }
+  await runReview({ ...base, assist: {}, touched: true, conv: {} })
+  await runReview({ ...base, assist: { review: true }, touched: false, conv: {} })
+  await runReview({ ...base, assist: { review: true }, touched: true, text: 'short', conv: {} })
+  assert.equal(calls, 0)
+  const conv = {}
+  await runReview({ ...base, assist: { review: true }, touched: true, conv })
+  assert.equal(calls, 1)
+  assert.equal(events.at(-1).type, 'review')
+  assert.equal(events.at(-1).differences.length, 1)
+  assert.equal(conv.pendingNote, reviewNote(events.at(-1).differences))
+})
+
+test('a failed review call is reported, not thrown', async () => {
+  const events = []
+  await runReview({
+    assist: { review: true }, touched: true, text: 'y'.repeat(300), conv: {},
+    executeTool: async () => ({ shapes: [] }), call: async () => { throw new Error('down') },
+    emit: (e) => events.push(e), log: () => {},
+  })
+  assert.deepEqual(events.at(-1), { type: 'review', differences: [], failed: 'error' })
 })

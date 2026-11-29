@@ -52,7 +52,7 @@
     <button class="btn" id="btn-new" title="Start an empty diagram (replaces the autosave)" data-icon="new">New</button>
     <button class="btn" id="btn-open-menu" title="Open a file, paste XML, build from a table, a grid or Mermaid, or compare with a file" data-icon="open" popovertarget="open-menu" aria-haspopup="menu">Open</button>
     <div id="open-menu" class="menu" popover role="menu">
-      <button class="btn" id="btn-open" title="Open a BPMN 2.0 diagram from your computer, or an encrypted .bpmn.enc file" data-icon="open" role="menuitem">.bpmn, .xml or encrypted file…</button>
+      <button class="btn" id="btn-open" title="Open a BPMN 2.0 diagram from your computer, an encrypted .bpmn.enc file, or a project pack (.zip)" data-icon="open" role="menuitem">.bpmn, .xml or encrypted file…</button>
       <button class="btn dmn-only expert-only" id="btn-open-dmn" title="Add the decisions of a DMN file to the open diagram, to link them to its business rule tasks" data-icon="table" role="menuitem">.dmn file (decisions)…</button>
       <button class="btn" id="btn-import-xml" title="Paste BPMN XML; a process without layout is laid out automatically" data-icon="code" role="menuitem">Paste XML…</button>
       <button class="btn" id="btn-import-table" title="Build a process from a table of steps pasted from Excel, or a .csv or .xlsx file, without AI" data-icon="table" role="menuitem">From a table…</button>
@@ -62,7 +62,7 @@
       <button class="btn" id="btn-compare-file" title="Compare the open diagram with a .bpmn file, side by side" data-icon="compare" role="menuitem">Compare with a file…</button>
     </div>
     <input type="file" id="compare-input" accept=".bpmn,.xml" style="display:none" />
-    <input type="file" id="file-input" accept=".bpmn,.xml,.enc,.mmd,.mermaid" style="display:none" />
+    <input type="file" id="file-input" accept=".bpmn,.xml,.enc,.mmd,.mermaid,.zip" style="display:none" />
     <input type="file" id="dmn-input" accept=".dmn,.xml" style="display:none" />
     <button class="btn" id="btn-export" title="Export as BPMN, XML, SVG, PNG or PDF, procedure sheets (PDF, Word, Markdown), an HTML documentation page, or print" data-icon="save" popovertarget="export-menu" aria-haspopup="menu">Export</button>
     <div id="export-menu" class="menu" popover role="menu">
@@ -72,6 +72,7 @@
           <button class="btn" id="btn-save" title="BPMN 2.0 file, readable by other BPMN tools" data-icon="save" role="menuitem">.bpmn</button>
           <button class="btn" id="btn-save-xml" title="Same content as .bpmn, with the .xml extension" data-icon="save" role="menuitem">.xml</button>
           <button class="btn" id="btn-save-encrypted" title="The .bpmn file encrypted in your browser with a password (AES-256), to send a sensitive process" data-icon="lock" role="menuitem">Encrypted…</button>
+          <button class="btn" id="btn-share-link" title="A link that opens this diagram, with all its information, in BPMN Pilot. The diagram travels inside the link and is never sent to the server. Optional password" data-icon="share" role="menuitem">Link…</button>
         </div>
       </div>
       <button class="btn expert-only mod-forms-only" id="btn-save-forms" title="The task forms of this diagram as form-js files (.form, or a .zip of them), to deploy with the process in Camunda 8" data-icon="form" role="menuitem">Task forms (.form files)</button>
@@ -102,6 +103,7 @@
         </div>
       </div>
       <div class="menu-sep" role="separator"></div>
+      <button class="btn" id="btn-project-pack" title="One .zip with the open diagram and every level of its map, from its top level: .bpmn, decisions, forms, and the documents you choose. Open reopens it" data-icon="library" role="menuitem">Project pack (.zip)…</button>
       <button class="btn" id="btn-doc-html" title="One self-contained web page: the diagram, and the sheet of each element on a click. Opens in any browser, without BPMN Pilot" data-icon="doc" role="menuitem">Documentation page (HTML)</button>
       <button class="btn" id="btn-raci-xlsx" title="Who performs, answers for, is consulted on and informed of each activity, as an Excel workbook" data-icon="table" role="menuitem">RACI matrix (Excel)</button>
       <button class="btn expert-only mod-user-stories-only" id="btn-stories-md" title="The user stories and acceptance criteria of each activity, in the order of the flow, as Markdown" data-icon="code" role="menuitem">User stories (Markdown)</button>

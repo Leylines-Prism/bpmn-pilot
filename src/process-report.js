@@ -12,7 +12,7 @@
 //     couloir, séquence des éléments ;
 //   - après une simulation, les éléments les plus traversés, le passage par branche de
 //     passerelle et ce qui n'est jamais atteint ;
-//   - les six contrôles de qualité (src/diagram-checks.js), calculés dans la page ;
+//   - les sept contrôles de qualité (src/diagram-checks.js), calculés dans la page ;
 //   - les objectifs chiffrés posés sur les fins et les activités (src/goals.js), atteints
 //     ou non d'après la dernière série de jetons ;
 //   - l'analyse du Co-pilote IA, si elle a été enregistrée (src/copilot-analysis.js), et les
@@ -62,6 +62,7 @@ export const CHECK_LABEL = {
   di: () => T('Every element drawn (DI)', 'Chaque élément dessiné (DI)'),
   reimport: () => T('Reimported by bpmn-js', 'Réimport par bpmn-js'),
   lint: () => T('bpmnlint rules', 'Règles bpmnlint'),
+  readability: () => T('Readable drawing', 'Dessin lisible'),
 }
 const COLORS = {
   error: { strong: '#DC2626', soft: '#FEF2F2', text: '#FFFFFF' },
@@ -230,6 +231,9 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
     visited.add(n.id)
     if (!isGateway(n)) order.push(n)
     if (is(n, 'bpmn:SubProcess')) queue.push(...starts(n))
+    // Sous-processus ad hoc (étape d'agent IA, src/agent-step.js) : ses activités s'exécutent
+    // au choix, sans flux d'entrée. L'atteindre, c'est les atteindre toutes.
+    if (is(n, 'bpmn:AdHocSubProcess')) queue.push(...(n.flowElements || []).filter((e) => is(e, 'bpmn:FlowNode') && !incomingOf(e).length))
     queue.push(...(boundaries.get(n.id) || []))
     for (const f of out(n)) if (f.targetRef) queue.push(f.targetRef)
   }
@@ -283,7 +287,7 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
 
   // Éléments d'où aucun chemin ne mène à un événement de fin (boucle sans sortie, impasse).
   for (const container of [...processes, ...nodes.filter((n) => is(n, 'bpmn:SubProcess'))]) {
-    if (container.triggeredByEvent) continue
+    if (container.triggeredByEvent || is(container, 'bpmn:AdHocSubProcess')) continue
     const own = (container.flowElements || []).filter((e) => is(e, 'bpmn:FlowNode'))
     const ends = own.filter((e) => is(e, 'bpmn:EndEvent'))
     if (!ends.length) continue
@@ -558,7 +562,8 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
     ok: !!c.ok,
     skipped: !!c.skipped,
     problems: c.ok || c.skipped ? 0 : (c.problems?.length || 0) + (c.more || 0),
-    first: c.ok || c.skipped ? [] : (c.problems || []).slice(0, 3).map((p) => clean(p.message)),
+    warnings: (c.warnings?.length || 0) + (c.moreWarnings || 0),
+    first: c.skipped ? [] : (c.ok ? c.warnings || [] : c.problems || []).slice(0, 3).map((p) => clean(p.message)),
   }))
 
   // ── Analyse du Co-pilote IA ──
@@ -1081,7 +1086,11 @@ const blockedText = (n, runs) => T(
 const truncatedText = (n) => T(`${num(n)} instance(s) stopped after 5,000 steps: check for a loop without exit.`, `${num(n)} instance(s) arrêtée(s) après 5 000 étapes : vérifiez qu'aucune boucle n'est sans sortie.`)
 const branchText = (b) => [b.branch, b.target].filter(Boolean).join(' → ')
 const probabilityText = (b) => (b.probability === null ? T('shared', 'partagée') : `${num(b.probability)} %${b.ai ? T(' (AI, to review)', ' (IA, à revoir)') : ''}`)
-const checkResult = (c) => (c.skipped ? T('not run', 'non fait') : c.ok ? 'OK' : T(`${c.problems} problem(s)`, `${c.problems} problème(s)`))
+const checkResult = (c) => (c.skipped
+  ? T('not run', 'non fait')
+  : c.ok
+    ? (c.warnings ? T(`OK, ${c.warnings} warning(s)`, `OK, ${c.warnings} avertissement(s)`) : 'OK')
+    : T(`${c.problems} problem(s)`, `${c.problems} problème(s)`))
 
 function dateText(date) {
   return date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

@@ -10,6 +10,7 @@
 
 import { lang, T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { confirmDialog } from './confirm-dialog.js'
 
 const LINK_KEY = 'bpmn-editor-library-link'
 // Le diagramme ouvert n'est plus lié à un enregistrement (Nouveau, fichier, autre diagramme).
@@ -337,7 +338,11 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
 
   async function openRow(row) {
     if (row.kind === 'dmn') return openDecisionRow(row)
-    if (isDirty() && !confirm(T('The current diagram has changes that are not saved in My diagrams. Open the other one anyway?', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes. Ouvrir l\'autre malgré tout ?'))) return false
+    if (isDirty() && !(await confirmDialog({
+      title: T('Open the other diagram?', 'Ouvrir l\'autre diagramme ?'),
+      message: T('The current diagram has changes that are not saved in My diagrams.', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes.'),
+      confirm: T('Open anyway', 'Ouvrir malgré tout'),
+    }))) return false
     say('')
     try {
       const item = await stores[row.place].get(row.id)
@@ -407,7 +412,12 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
   }
 
   async function removeRow(row) {
-    if (!confirm(T(`Delete “${row.name}” from My diagrams? This cannot be undone.`, `Supprimer « ${row.name} » de Mes diagrammes ? C'est définitif.`))) return
+    if (!(await confirmDialog({
+      title: T(`Delete “${row.name}”?`, `Supprimer « ${row.name} » ?`),
+      message: T('It will be removed from My diagrams. This cannot be undone.', 'Il sera retiré de Mes diagrammes. C\'est définitif.'),
+      confirm: T('Delete', 'Supprimer'),
+      danger: true,
+    }))) return
     try {
       await stores[row.place].remove(row.id)
       if (link && link.place === row.place && link.id === row.id) {
@@ -522,6 +532,20 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
       return found.sort((a, b) => a.name.localeCompare(b.name))
     },
     getItem: (row) => stores[row.place].get(row.id),
+    // Pack du projet rouvert (src/project-pack.js) : range des diagrammes dans Mes diagrammes,
+    // sur le serveur s'il répond, sinon dans le navigateur. items : [{ key, name, xml }], key
+    // étant la clé du diagramme dans le pack. rewrite(xml, keys) refait les liens entre niveaux
+    // avec keys = Map(clé du pack → clé dans Mes diagrammes). Renvoie les références, dans l'ordre.
+    async importDiagrams(items, rewrite) {
+      let place = 'browser'
+      if (stores.server) {
+        try { await stores.server.list(); place = 'server' } catch { /* serveur injoignable */ }
+      }
+      const refs = items.map((item) => ({ place, id: newId(), name: cleanName(item.name || '') || T('Diagram', 'Diagramme') }))
+      const keys = new Map(items.map((item, i) => [item.key, `${place}:${refs[i].id}`]))
+      for (let i = 0; i < items.length; i++) await stores[place].put(refs[i].id, refs[i].name, rewrite(items[i].xml, keys))
+      return refs
+    },
     // Enregistre un modèle de décision : met à jour `ref` ({ place, id }) s'il est donné, sinon en
     // crée un, sur le serveur s'il répond, sinon dans le navigateur. Renvoie { place, id, message }.
     async saveDecisionModel({ ref, name, xml }) {

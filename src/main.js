@@ -32,6 +32,7 @@ import { setupHistory } from './history.js'
 import { setupZoomButtons } from './zoom-buttons.js'
 import { setupTouchNavigation } from './touch-navigation.js'
 import { setupDiagramPlan } from './diagram-plan.js'
+import { setupProcessName } from './process-name.js'
 
 import 'bpmn-js/dist/assets/bpmn-js.css'
 import 'bpmn-js/dist/assets/diagram-js.css'
@@ -57,6 +58,7 @@ import { setupPresentation } from './presentation.js'
 import { setupSimulationSpeed } from './simulation-speed.js'
 import { setupSimulationAutopilot } from './simulation-autopilot.js'
 import PaletteProfilesModule from './palette-profiles.js'
+import { PaletteFitModule } from './palette-fit.js'
 import { setupMining } from './mining/mining-ui.js'
 import { setupHeatmap } from './heatmap.js'
 import { setupExpertMode, setExpert, isExpert, EXPERT_EVENT } from './expert-mode.js'
@@ -71,7 +73,10 @@ import { DecisionPanelModule } from './dmn/decision-links.js'
 import { FormPanelModule } from './forms/form-links.js'
 import { setupForms } from './forms/setup.js'
 import { PanelOrderModule } from './panel-order.js'
-import { SubLevelPanelModule, setupSubLevels } from './sub-levels.js'
+import { SubLevelPanelModule, setupSubLevels, mapTop } from './sub-levels.js'
+import { resolveLink } from './level-links.js'
+import { setupPackDialog } from './pack-dialog.js'
+import { collectLevels, levelFolders, packManifest, packReadme, PACK_MANIFEST, readPackManifest, rewriteLinks } from './project-pack.js'
 import { setupDecisions } from './dmn/setup.js'
 import { buildReport, reportToMarkdown, reportToPdf } from './process-report.js'
 import { setupSmallScreenNotice } from './small-screen.js'
@@ -85,7 +90,7 @@ import { MAX_RETURNED_FILE_BYTES } from './ai/file-result.js'
 import { setupActiveAi, setActiveAi } from './active-ai.js'
 import { createHeadlessOffer } from './headless-offer.js'
 import { setupFeedback } from './feedback.js'
-import { setupAnalytics, track } from './analytics.js'
+import { setupAnalytics, track, range } from './analytics.js'
 import { setupUsageEvents } from './usage-events.js'
 import { APP_VERSION, IS_DEV_SITE, OTHER_SITE } from './site-channel.js'
 import { setupDocEditor } from './doc/doc-editor.js'
@@ -96,7 +101,9 @@ import { rowsToXlsx } from './sheet-io.js'
 import { setupGridDialog } from './grid-dialog.js'
 import { setupMermaidDialog, setupMermaidExport } from './mermaid-dialog.js'
 import { looksLikeMermaid } from './mermaid-import.js'
-import { confirmReplace, REPLACE_CANCELLED } from './replace-confirm.js'
+import { confirmReplace, REPLACE_CANCELLED, hasContent } from './replace-confirm.js'
+import { onSharedFragment, readSharedFragment, setupShareDialog, takeSharedFragment } from './share-dialog.js'
+import { confirmDialog } from './confirm-dialog.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -167,6 +174,7 @@ function rememberName() {
 function setBaseName(name) {
   nameInput.value = cleanName(name) || DEFAULT_NAME
   rememberName()
+  nameInput.dispatchEvent(new Event('namechange'))
 }
 nameInput.addEventListener('input', rememberName)
 nameInput.addEventListener('change', () => { nameInput.value = baseName() })
@@ -189,6 +197,7 @@ const modeler = new BpmnModeler({
     TokenSimulationModule,
     CreateAppendAnythingModule,
     PaletteProfilesModule,
+    PaletteFitModule,
     BpmnColorPickerModule,
     CustomColorModule,
     LabelStyleModule,
@@ -220,7 +229,8 @@ setupHistory({
 })
 setupZoomButtons(modeler, document.getElementById('zoom-buttons'))
 setupTouchNavigation(modeler)
-const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan') })
+const processName = setupProcessName(modeler, { getName: baseName, nameInput })
+const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan'), processName })
 
 // Onglet invisible du mode sans navigateur (version Docker) : le serveur l'ouvre avec ?headless=<clé>.
 // Il part d'un diagramme vide, sans reprendre le travail gardé par ce navigateur.
@@ -232,6 +242,11 @@ const HEADLESS_KEY = (() => {
     return null
   }
 })()
+
+// Lien de partage reçu (#share=…) : lu et retiré de l'adresse avant le premier import.
+const SHARED_FRAGMENT = HEADLESS_KEY ? null : takeSharedFragment()
+// Pas de travail gardé dans ce navigateur (premier passage) : le lien s'ouvre sans confirmation.
+const HAD_SAVED_WORK = (() => { try { return !!localStorage.getItem(LS_KEY) } catch { return true } })()
 
 // Toile vraiment vide, pour l'onglet invisible : l'agent part de rien, sans le trio Début, Tâche, Fin.
 const BLANK_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -269,8 +284,12 @@ function setStatus(msg) {
 // navigateur. La sauvegarde automatique reprend au prochain Nouveau ou à la prochaine
 // ouverture d'un fichier non chiffré.
 let sensitive = false
+// Vrai pendant la fabrication du pack du projet (buildPack).
+let packing = false
 
 async function autosave({ quiet = false } = {}) {
+  // Pack du projet en cours : les niveaux passent dans le canevas, rien n'est sauvegardé.
+  if (packing) return
   if (sensitive) {
     localStorage.removeItem(LS_KEY)
     if (!quiet) setStatus(T('off for this encrypted file', 'désactivée pour ce fichier chiffré'))
@@ -293,7 +312,11 @@ modeler.on(['commandStack.changed', 'layout.done', 'history.restored'], () => {
 })
 
 document.getElementById('btn-new').addEventListener('click', async () => {
-  if (!confirm(T('Create a new diagram? The current diagram will be lost if it has not been saved.', 'Créer un nouveau diagramme ? Le diagramme actuel sera perdu si non sauvegardé.'))) return
+  if (!(await confirmDialog({
+    title: T('Create a new diagram?', 'Créer un nouveau diagramme ?'),
+    message: T('The current diagram will be lost if it has not been saved.', 'Le diagramme actuel sera perdu s\'il n\'a pas été sauvegardé.'),
+    confirm: T('New diagram', 'Nouveau diagramme'),
+  }))) return
   localStorage.removeItem(LS_KEY)
   sensitive = false
   library.unlink()
@@ -358,6 +381,8 @@ async function importFile(file) {
       }
     }
   }
+  // Pack du projet (.zip) : ses diagrammes rejoignent Mes diagrammes, liens entre niveaux refaits.
+  if (/\.zip$/i.test(file.name)) return importPack(file)
   // Un .dmn déposé sur l'éditeur rejoint les décisions du diagramme ouvert (mode Expert).
   if (/\.dmn$/i.test(file.name)) return decisions.importDmnFile(file)
   // Un fichier Mermaid (.mmd, .mermaid, ou .md qui contient un bloc mermaid) ouvre la fenêtre Depuis Mermaid.
@@ -395,7 +420,7 @@ setupXmlDialog({
       mermaidDialog.openWith(xml, { message: T('Mermaid text recognized: check the preview, then create the diagram.', 'Texte Mermaid reconnu : vérifiez l\'aperçu, puis créez le diagramme.') })
       return
     }
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, null)
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'xml' } : { source: 'xml' })
     return failure
@@ -408,7 +433,7 @@ const tableDialog = setupTableDialog({
   openButton: document.getElementById('btn-import-table'),
   download: (content, name, ext, type) => download(content, `${name}.${ext}`, type),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the table', 'Diagramme créé depuis le tableau'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'tableau' } : { source: 'tableau' })
@@ -421,7 +446,7 @@ setupGridDialog({
   openButton: document.getElementById('btn-import-grid'),
   openTable: (rows) => tableDialog.openWith(rows),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the grid', 'Diagramme créé depuis la grille'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'grille' } : { source: 'grille' })
@@ -433,7 +458,7 @@ setupGridDialog({
 const mermaidDialog = setupMermaidDialog({
   openButton: document.getElementById('btn-import-mermaid'),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from Mermaid', 'Diagramme créé depuis Mermaid'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'mermaid' } : { source: 'mermaid' })
@@ -633,6 +658,12 @@ async function buildDocument(format, { full = false } = {}) {
     const target = format === 'camunda8' ? 8 : 7
     const [{ toCamunda }, { xml }] = await Promise.all([import('./export-camunda.js'), modeler.saveXML({ format: true })])
     const { xml: out, summary } = await toCamunda(modeler.get('moddle'), xml, target)
+    // Validation du fichier produit par les règles publiées par Camunda (src/camunda-check.js).
+    const { checkCamundaInPage } = await import('./camunda-check.js')
+    summary.validation = await checkCamundaInPage(out, target).catch((err) => {
+      console.warn('Camunda check:', err)
+      return { error: err.message }
+    })
     return { content: out, name: `${baseName()} - Camunda ${target}`, ext: 'bpmn', type: 'application/xml', summary: { target, ...summary } }
   }
   const report = await processReport({ full: full || format === 'stories-md' })
@@ -677,6 +708,20 @@ async function buildDocument(format, { full = false } = {}) {
   throw new Error(`Unknown export format: ${format}`)
 }
 
+// Validation Camunda rendue à un agent : les trois groupes, et ce qu'ils veulent dire.
+function camundaValidationForAgent(v) {
+  if (v.error) return { error: v.error }
+  return {
+    version: v.version,
+    ok: v.ok,
+    readyToDeploy: v.ready,
+    ...(v.counts.unsupported ? { notSupported: v.unsupported } : {}),
+    ...(v.counts.todo ? { toCompleteInCamundaModeler: v.todo } : {}),
+    ...(v.counts.notes ? { warnings: v.notes } : {}),
+    meaning: 'notSupported: Camunda refuses these elements, change them in the diagram. toCompleteInCamundaModeler: engine settings (job type, message…) a documentation model does not carry, normal. warnings: do not block the deployment.',
+  }
+}
+
 // Message d'état après un export pour Camunda : conditions écrites, tâches converties, reste à faire.
 function camundaSummary({ target, conditions, converted, left, forms: linkedForms, decisions = 0, timers = [] }) {
   let msg = T(`Exported for Camunda ${target}: ${conditions} condition(s) written`, `Exporté pour Camunda ${target} : ${conditions} condition(s) écrite(s)`)
@@ -698,7 +743,11 @@ function exportButton(id, format, failure, { expert = false } = {}) {
     try {
       const file = await buildDocument(format)
       await deliver(file.content, file.name, file.ext, file.type)
-      if (file.summary) setStatus(camundaSummary(file.summary))
+      if (file.summary) {
+        const { camundaCheckLine, showCamundaCheck } = await import('./camunda-check-dialog.js')
+        setStatus(`${camundaSummary(file.summary)}. ${camundaCheckLine(file.summary.validation)}`)
+        showCamundaCheck(file.summary.validation)
+      }
       track('export', { format: format.startsWith('camunda') ? `camunda-${format.slice(7)}` : format })
     } catch (err) {
       if (err.notice) {
@@ -729,6 +778,190 @@ document.getElementById('btn-save-encrypted').addEventListener('click', async ()
     alert(T('Encrypted export failed: ', 'Export chiffré impossible : ') + err.message)
   }
 })
+// Exporter > Lien… : le diagramme compressé (et chiffré, au choix) dans l'adresse.
+setupShareDialog({
+  button: document.getElementById('btn-share-link'),
+  getXml: async () => (await modeler.saveXML({ format: false })).xml,
+  getName: baseName,
+  isEmpty: () => !hasContent(modeler),
+  track,
+})
+
+// Ouvre le diagramme d'un lien de partage, après confirmation si un diagramme est ouvert.
+async function openShared(fragment, { ask = true } = {}) {
+  let shared
+  try {
+    shared = await readSharedFragment(fragment)
+  } catch (err) {
+    console.warn('Share link error:', err)
+    track('fichier-invalide', { cause: 'lien' })
+    alert(T('This share link is damaged or incomplete. Ask for it again, or for the .bpmn file.', 'Ce lien de partage est abîmé ou incomplet. Redemandez-le, ou demandez le fichier .bpmn.'))
+    return
+  }
+  if (!shared || (ask && !(await confirmReplace(modeler)))) return
+  const failure = await importAndReport(shared.xml, shared.name, { encrypted: shared.locked })
+  if (failure) {
+    track('fichier-invalide', { cause: 'lien' })
+    alert(T('Import failed: ', 'Import impossible : ') + failure)
+    return
+  }
+  setStatus(shared.locked
+    ? T('Protected shared diagram opened, not kept in the browser', 'Diagramme partagé protégé ouvert, non gardé dans le navigateur')
+    : T('Shared diagram opened', 'Diagramme partagé ouvert'))
+  track('fichier-ouvert', { source: shared.locked ? 'lien-protege' : 'lien' })
+}
+// Exporter > Pack du projet : le diagramme ouvert et tous les niveaux de sa carte, en .zip.
+const PACK_FORMATS = { pdf: null, 'doc-html': null, 'sheets-pdf': null, 'sheets-docx': null, 'sheets-md': null, 'report-pdf': null, 'report-md': null }
+let packLevels = null
+let packCurrentKey = ''
+
+async function collectProject() {
+  const [rows, current, { xml: liveXml }] = await Promise.all([library.listDiagrams(), library.current(), modeler.saveXML({ format: true })])
+  packCurrentKey = current ? `${current.place}:${current.id}` : 'open'
+  const read = async (key) => {
+    if (key === packCurrentKey) return { xml: liveXml, name: baseName() }
+    const row = rows.find((r) => r.key === key)
+    const item = row && await library.getItem(row)
+    return item?.xml ? { xml: item.xml, name: item.name } : null
+  }
+  const resolve = async (link) => {
+    const row = resolveLink(link, rows)
+    return row ? { key: row.key, name: row.name } : null
+  }
+  const top = mapTop()
+  let levels = top ? await collectLevels({ key: `${top.place}:${top.id}`, name: top.name }, { read, resolve }) : []
+  // Haut de la carte introuvable (supprimé, autre navigateur) : le projet part du diagramme ouvert.
+  if (!levels.some((l) => l.key === packCurrentKey)) levels = await collectLevels({ key: packCurrentKey, name: baseName() }, { read, resolve })
+  packLevels = levels
+  return levels
+}
+
+const toBytes = async (content) => (typeof content === 'string' ? content : content instanceof Uint8Array ? content : new Uint8Array(await content.arrayBuffer()))
+const fileSafe = (name) => String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+
+async function buildPack(choices, progress) {
+  const levels = packLevels
+  if (!levels?.length) throw new Error(T('no level found', 'aucun niveau trouvé'))
+  const canvas = modeler.get('canvas')
+  const folders = levelFolders(levels, T('Diagram', 'Diagramme'))
+  const bpmnNames = levels.map((l) => `${fileSafe(l.name) || T('Diagram', 'Diagramme')}.bpmn`)
+  const files = []
+  const listed = levels.map(() => [])
+  const add = async (i, name, content) => {
+    files.push({ name: `${folders[i]}/${name}`, data: await toBytes(content) })
+    listed[i].push(name)
+  }
+  const kept = { name: nameInput.value, dirty, viewbox: canvas.viewbox(), root: canvas.getRootElement()?.id, xml: (await modeler.saveXML({ format: true })).xml }
+  // Le diagramme ouvert d'abord, tel qu'il est dans le canevas ; les autres niveaux ensuite.
+  const order = levels.map((l, i) => i).sort((a, b) => (levels[b].key === packCurrentKey) - (levels[a].key === packCurrentKey))
+  let swapped = false
+  packing = true
+  try {
+    for (const [n, i] of order.entries()) {
+      progress(n + 1, levels.length)
+      const level = levels[i]
+      if (level.key !== packCurrentKey) {
+        await modeler.importXML(level.xml)
+        nameInput.value = level.name
+        swapped = true
+      }
+      const label = fileSafe(level.name) || T('Diagram', 'Diagramme')
+      await add(i, bpmnNames[i], (await modeler.saveXML({ format: true })).xml)
+      if (choices.models) {
+        const dmn = decisions.service.getXml()
+        if (dmn) await add(i, `${label}.dmn`, dmn)
+        const used = new Set()
+        for (const { bo, schema } of forms.service.list()) {
+          let name = `${fileSafe(bo.name || bo.id) || bo.id}.form`
+          if (used.has(name)) name = `${bo.id}.form`
+          used.add(name)
+          await add(i, name, JSON.stringify(schema, null, 2))
+        }
+      }
+      if (!hasShapes(modeler)) continue
+      if (choices.svg) await add(i, `${label}.svg`, (await modeler.saveSVG()).svg)
+      for (const format of Object.keys(PACK_FORMATS)) {
+        if (!choices[format]) continue
+        if (format === 'pdf') { await add(i, `${label}.pdf`, (await renderExport(modeler, 'pdf')).content); continue }
+        try {
+          const doc = await buildDocument(format)
+          await add(i, `${fileSafe(doc.name) || label}.${doc.ext}`, doc.content)
+        } catch (err) {
+          if (!err.notice) throw err // rien à mettre pour ce niveau (module coupé, pas de contenu)
+        }
+      }
+    }
+  } finally {
+    if (swapped) {
+      await modeler.importXML(kept.xml)
+      const root = kept.root && canvas.findRoot?.(kept.root)
+      if (root && canvas.getRootElement() !== root) canvas.setRootElement(root)
+      canvas.viewbox(kept.viewbox)
+    }
+    nameInput.value = kept.name
+    dirty = kept.dirty
+    packing = false
+  }
+  const title = levels[0].name || baseName()
+  const date = new Date().toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US')
+  files.unshift(
+    { name: 'README.md', data: packReadme({ title, levels, folders, files: listed, date, version: APP_VERSION, t: T }) },
+    { name: PACK_MANIFEST, data: packManifest({ title, levels, folders, bpmnNames, version: APP_VERSION }) },
+  )
+  const { zip } = await import('./zip-write.js')
+  const bytes = await zip(files)
+  await deliver(new Blob([bytes], { type: 'application/zip' }), `${fileSafe(title) || DEFAULT_NAME} - ${T('project pack', 'pack du projet')}`, 'zip', 'application/zip')
+  setStatus(T(`Project pack created: ${levels.length} level(s)`, `Pack du projet créé : ${levels.length} niveau(x)`))
+  track('export', { format: 'pack', niveaux: range(levels.length), documents: range(Object.values(choices).filter(Boolean).length) })
+}
+
+setupPackDialog({
+  button: document.getElementById('btn-project-pack'),
+  collect: collectProject,
+  build: buildPack,
+  isExpert,
+  isEmpty: () => !hasContent(modeler),
+})
+
+// Ouvrir > un pack du projet (.zip) : chaque diagramme rejoint Mes diagrammes, les liens entre
+// niveaux sont refaits, puis le niveau le plus haut s'ouvre.
+async function importPack(file) {
+  try {
+    const { openZip } = await import('./ai/text-files.js')
+    const archive = await openZip(new Uint8Array(await file.arrayBuffer()))
+    const manifest = await archive.read(PACK_MANIFEST)
+    if (!manifest) {
+      track('fichier-invalide', { cause: 'pack' })
+      alert(T('This .zip is not a BPMN Pilot project pack (Export > Project pack).', 'Ce .zip n\'est pas un pack du projet BPMN Pilot (Exporter > Pack du projet).'))
+      return
+    }
+    const { title, diagrams } = readPackManifest(manifest)
+    const items = []
+    for (const d of diagrams) {
+      const xml = await archive.read(d.file)
+      if (!xml) throw new Error(T(`${d.file} is missing from the pack`, `${d.file} manque dans le pack`))
+      items.push({ key: d.key, name: d.name, xml })
+    }
+    const message = T(
+      `Its ${items.length} diagram(s) will be added to My diagrams, with the links between levels, and its top level will open.`,
+      `Ses ${items.length} diagramme(s) seront ajoutés à Mes diagrammes, avec les liens entre niveaux, et son niveau le plus haut s'ouvrira.`)
+    const replace = hasContent(modeler) ? T(' The open diagram will be replaced: it is lost if it has not been saved.', ' Le diagramme ouvert sera remplacé : il est perdu s\'il n\'a pas été sauvegardé.') : ''
+    if (!(await confirmDialog({
+      title: T(`Open the project pack “${title}”?`, `Ouvrir le pack du projet « ${title} » ?`),
+      message: message + replace,
+      confirm: T('Open', 'Ouvrir'),
+    }))) return
+    const refs = await library.importDiagrams(items, rewriteLinks)
+    await library.openRef(refs[0])
+    setStatus(T(`Project pack opened: ${refs.length} diagram(s) added to My diagrams`, `Pack du projet ouvert : ${refs.length} diagramme(s) ajoutés à Mes diagrammes`))
+    track('fichier-ouvert', { source: 'pack', niveaux: range(refs.length) })
+  } catch (err) {
+    console.error('Project pack import error:', err)
+    track('fichier-invalide', { cause: 'pack' })
+    alert(T('Import failed: ', 'Import impossible : ') + err.message)
+  }
+}
+
 // BPMN pour Camunda 8 ou 7 (mode Expert) : même diagramme, préparé pour le moteur.
 exportButton('btn-save-forms', 'forms', () => T('Forms export failed: ', 'Export des formulaires impossible : '))
 exportButton('btn-camunda-8', 'camunda8', () => T('Camunda export failed: ', 'Export Camunda impossible : '))
@@ -754,7 +987,36 @@ exportButton('btn-raci-xlsx', 'raci-xlsx', () => T('RACI matrix failed: ', 'Matr
 
 // Entrées du menu Expert qui passent par le Co-pilote IA (visibles quand un modèle est choisi) :
 // une demande toute prête part dans le chat (src/chat-panel.js), dans la langue de l'interface.
-const askCopilot = (text) => window.dispatchEvent(new CustomEvent('bpmn-pilot-copilot-ask', { detail: { text } }))
+// label : ce que la bulle du chat affiche (le libellé du bouton) ; la consigne part sans s'afficher.
+const askCopilot = (text, label = '') => window.dispatchEvent(new CustomEvent('bpmn-pilot-copilot-ask', { detail: { text, label } }))
+
+// Événements du Co-pilote (src/chat-panel.js) : garder le diagramme en vue, montrer un élément
+// cité, ouvrir la table de décision qu'il vient d'écrire.
+// Le diagramme sort-il de la zone visible ? Alors il est recadré (le zoom choisi reste sinon).
+// Un recadrage dû à un panneau élargi est défait quand la place revient (detail.layout).
+let shrunkByPanel = false
+function revealDiagram({ layout = false } = {}) {
+  const canvas = modeler.get('canvas')
+  canvas.resized()
+  const { inner, x, y, width, height } = canvas.viewbox()
+  if (!(inner.width > 0 && inner.height > 0)) return
+  const outside = inner.x < x || inner.y < y || inner.x + inner.width > x + width || inner.y + inner.height > y + height
+  if (outside) {
+    fitView(canvas)
+    if (layout) shrunkByPanel = true
+  } else if (layout && shrunkByPanel) {
+    fitView(canvas)
+    shrunkByPanel = false
+  }
+}
+window.addEventListener('bpmn-pilot-copilot-reveal', ({ detail }) => { if (!modeler.get('toggleMode', false)?._active) revealDiagram(detail || {}) })
+window.addEventListener('bpmn-pilot-copilot-select', ({ detail }) => {
+  const element = modeler.get('elementRegistry').get(detail?.id)
+  if (!element) return
+  modeler.get('selection').select(element)
+  modeler.get('canvas').scrollToElement(element, { top: 80, bottom: 80, left: 120, right: 80 })
+})
+window.addEventListener('bpmn-pilot-open-decision', ({ detail }) => { decisions.open({ decisionId: detail?.decisionId, view: 'table' }) })
 // Tables de décision DMN (mode Expert, interrupteur du menu Expert).
 const decisions = setupDecisions({
   modeler,
@@ -772,6 +1034,7 @@ const forms = setupForms({
   setStatus: (msg) => { document.getElementById('autosave-status').textContent = msg },
   askCopilot,
 })
+const buttonLabel = (id) => document.getElementById(id)?.textContent.trim() || ''
 document.getElementById('btn-ai-probabilities').addEventListener('click', () => {
   setExpert(true)
   const branches = modeler.get('elementRegistry').filter(isBranchFlow)
@@ -780,7 +1043,7 @@ document.getElementById('btn-ai-probabilities').addEventListener('click', () => 
       'Aucune passerelle à plusieurs flux sortants (exclusive, inclusive, complexe ou basée sur les événements) : pas de probabilité à proposer.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.probabilities.en, EXPERT_ASKS.probabilities.fr))
+  askCopilot(T(EXPERT_ASKS.probabilities.en, EXPERT_ASKS.probabilities.fr), buttonLabel('btn-ai-probabilities'))
 })
 document.getElementById('btn-ai-potential').addEventListener('click', () => {
   setExpert(true)
@@ -788,7 +1051,7 @@ document.getElementById('btn-ai-potential').addEventListener('click', () => {
     alert(T('The diagram has no activity to rate.', 'Le diagramme n\'a aucune activité à noter.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.aiPotential.en, EXPERT_ASKS.aiPotential.fr))
+  askCopilot(T(EXPERT_ASKS.aiPotential.en, EXPERT_ASKS.aiPotential.fr), buttonLabel('btn-ai-potential'))
 })
 document.getElementById('btn-ai-stories').addEventListener('click', () => {
   setExpert(true)
@@ -804,7 +1067,7 @@ document.getElementById('btn-ai-stories').addEventListener('click', () => {
     'Rédige les récits utilisateur et les critères d\'acceptation de chaque activité de ce diagramme, d\'après son nom, son couloir, sa documentation, la personne assignée et les systèmes, comme le ferait un product owner pour l\'équipe qui outillera le processus. ' +
       'Enregistre-les avec update_elements : userStories, un par ligne, sous la forme « En tant que <rôle>, je veux <action>, afin de <bénéfice> » ; acceptanceCriteria, un par ligne, vérifiable, sous la forme « Étant donné <contexte>, quand <événement>, alors <résultat> ». ' +
       'Deux ou trois récits et trois à cinq critères par activité au plus, en gardant ceux déjà écrits. Ne change rien d\'autre. ' +
-      'Liste ensuite en trois lignes les activités dont le besoin reste flou et la question à poser.'))
+      'Liste ensuite en trois lignes les activités dont le besoin reste flou et la question à poser.'), buttonLabel('btn-ai-stories'))
 })
 document.getElementById('btn-ai-analysis').addEventListener('click', () => {
   setExpert(true)
@@ -812,7 +1075,7 @@ document.getElementById('btn-ai-analysis').addEventListener('click', () => {
     alert(T('The diagram is empty: nothing to analyze.', 'Le diagramme est vide : rien à analyser.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr))
+  askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr), buttonLabel('btn-ai-analysis'))
 })
 
 // Langue d'un document demandé par un agent : celle qu'il demande, sinon celle de l'interface.
@@ -860,7 +1123,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
   if (format !== 'bpmn' && format !== 'dmn' && !hasShapes(modeler)) throw new Error('The diagram is empty: nothing to export.')
   let file
   try {
-    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format, { full: true }) : renderExport(modeler, format)))
+    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format, { full: true }) : renderExport(modeler, format, { title: (name !== undefined ? cleanName(name) : '') || diagramTitle() })))
   } catch (err) {
     // Rien à exporter (aucun RACI, aucun récit…) : le message dit quoi remplir, tel quel.
     if (err.notice) throw err
@@ -890,7 +1153,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
     format,
     fileName: saved || `${base}.${file.ext}`,
     bytes,
-    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.decisions ? { decisionTasksToDeployWithDmn: file.summary.decisions } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}) } } : {}),
+    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.decisions ? { decisionTasksToDeployWithDmn: file.summary.decisions } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}), ...(file.summary.validation ? { validation: camundaValidationForAgent(file.summary.validation) } : {}) } } : {}),
     ...(saved ? { savedOnServer: `exports/${saved}` } : {}),
     ...(serverError ? { serverSaveFailed: serverError } : {}),
     downloadOffered: true,
@@ -916,7 +1179,11 @@ document.getElementById('btn-print').addEventListener('click', async () => {
 })
 
 document.getElementById('btn-layout').addEventListener('click', async () => {
-  if (!confirm(T('Tidy up the diagram automatically? All positions will be recalculated. Undo (Ctrl+Z) brings back the previous layout.', 'Ranger le diagramme automatiquement ? Toutes les positions seront recalculées. Annuler (Ctrl+Z) ramène la disposition d\'avant.'))) return
+  if (!(await confirmDialog({
+    title: T('Tidy up the diagram automatically?', 'Ranger le diagramme automatiquement ?'),
+    message: T('All positions will be recalculated. Undo (Ctrl+Z) brings back the previous layout.', 'Toutes les positions seront recalculées. Annuler (Ctrl+Z) ramène la disposition d\'avant.'),
+    confirm: T('Tidy up', 'Ranger'),
+  }))) return
   try {
     await autoLayout(modeler)
     setStatus(T('Diagram tidied up', 'Diagramme rangé'))
@@ -1050,7 +1317,11 @@ document.getElementById('btn-search').addEventListener('click', (e) => {
 makeResizable(document.getElementById('properties-panel'), {
   name: 'properties', label: T('Process panel width', 'Largeur du panneau Processus'), min: 240, max: 640, fallback: 300,
 })
-loadInitial().then(() => { dirty = false })
+loadInitial().then(async () => {
+  dirty = false
+  if (SHARED_FRAGMENT) await openShared(SHARED_FRAGMENT, { ask: HAD_SAVED_WORK })
+})
+if (!HEADLESS_KEY) onSharedFragment((fragment) => openShared(fragment))
 
 // Chat intégré, en deux modes :
 //   - en ligne (build « vite build --mode online ») : le chat tourne dans la page et

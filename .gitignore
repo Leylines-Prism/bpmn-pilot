@@ -3,6 +3,8 @@ dist/
 dist-online/
 .env*
 src/packed-lint-config.js
+src/packed-camunda8-lint.js
+src/packed-camunda7-lint.js
 !.env.example
 mcp/data/
 
@@ -12,3 +14,4 @@ design/
 # Dossier de données de la version Docker (diagrammes et exports)
 bpmn-data/
 wiki-out/
+evals/results/

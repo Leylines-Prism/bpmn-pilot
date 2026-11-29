@@ -28,6 +28,8 @@ clé réservée à cet éditeur, qui expire d'elle-même et dont la dépense est
 | Le diagramme ouvert | stockage du navigateur (`localStorage`), enregistré automatiquement | nulle part, sauf chez le fournisseur d'IA quand vous utilisez le co-pilote |
 | « Mes diagrammes » | base de données du navigateur (IndexedDB) | nulle part : l'enregistrement sur serveur est coupé dans la version en ligne |
 | Fichiers ouverts et exports (BPMN, SVG, PNG, PDF) | lus et produits dans la page, téléchargés sur votre ordinateur | nulle part |
+| Lien de partage (Exporter > Lien…) | le diagramme, compressé (et chiffré si vous ajoutez un mot de passe), dans la partie de l'adresse qui suit `#` | là où vous envoyez le lien. Les navigateurs n'envoient jamais cette partie au serveur, ni dans l'en-tête `Referer`, ni à la mesure d'audience ; la page la retire de la barre d'adresse après lecture |
+| Pack du projet (Exporter > Pack du projet) | un .zip produit dans la page et téléchargé sur votre ordinateur | nulle part |
 | Clés API | `sessionStorage` par défaut (effacées à la fermeture de l'onglet), `localStorage` si « Se souvenir des clés API sur votre appareil » est coché | seulement dans les en-têtes des requêtes envoyées au fournisseur choisi |
 | Adresses et modèles des fournisseurs | `localStorage` | nulle part |
 | Conversation avec le co-pilote | mémoire de la page seulement, perdue au rechargement | chez le fournisseur, à chaque message |

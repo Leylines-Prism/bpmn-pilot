@@ -58,7 +58,7 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
       decision: { id: decision.id, name: decision.name },
       rules: decision.rules?.length || 0,
     })
-    askCopilot(T(ask.en, ask.fr))
+    askCopilot(T(ask.en, ask.fr), T(`Fill in the decision table “${decision.name || decision.id}”`, `Remplir la table de décision « ${decision.name || decision.id} »`))
   }
 
   // Exemple « Plat du jour » (src/dmn/example-dish.js), ouvert à part : rien n'est enregistré, et
@@ -165,7 +165,7 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
     copilotReady: () => document.documentElement.classList.contains('copilot-ready'),
     askCopilot: (task) => {
       const ask = decisionTableAsk({ task: { id: task.id, name: nameOf(task) } })
-      askCopilot(T(ask.en, ask.fr))
+      askCopilot(T(ask.en, ask.fr), T(`Draft the decision table of “${nameOf(task)}”`, `Rédiger la table de décision de « ${nameOf(task)} »`))
     },
     fillWithCopilot: (task, decision) => fillWithCopilot(decision, task),
     explainWithCopilot: (task, decision) => askCopilot(T(
@@ -174,7 +174,8 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
         'Report the gaps, overlaps and surprising results, and propose corrections, but do not change the table unless I ask.',
       `Explique en langage courant, en quelques lignes, la table de décision DMN ${decision.id} (« ${decision.name || decision.id} ») appelée par la tâche ${task.id} (« ${nameOf(task)} »). ` +
         'Vérifie-la ensuite avec test_decision : un cas par règle, puis deux ou trois cas limites (bornes des intervalles, valeurs qu\'aucune règle ne couvre). ' +
-        'Signale les trous, les chevauchements et les résultats surprenants, et propose des corrections, sans modifier la table sauf si je le demande.')),
+        'Signale les trous, les chevauchements et les résultats surprenants, et propose des corrections, sans modifier la table sauf si je le demande.'),
+      T(`Explain and test the decision table “${decision.name || decision.id}”`, `Expliquer et tester la table de décision « ${decision.name || decision.id} »`)),
     showPanelGroup: () => {
       const toggle = document.getElementById('btn-properties')
       if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click()

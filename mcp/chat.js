@@ -133,7 +133,7 @@ export class ChatService {
   // custom : fournisseur réglé dans la fenêtre Options de l'éditeur,
   // { format, baseUrl, apiKey, model }. La clé sert à cet appel puis est oubliée.
   //
-  // assist : { critique, autocorrect }, réglés dans Options. rewind : la demande remplace
+  // assist : { critique, autocorrect, review }, réglés dans Options. rewind : la demande remplace
   // le dernier échange (bouton « Relancer depuis la même source »).
   async send({ conversationId, tabId, model: modelKey, custom, text, attachments = [], emit, signal, lang = 'en', assist = {}, rewind = false }) {
     const T = (en, fr) => (lang === 'fr' ? fr : en)
@@ -169,7 +169,7 @@ export class ChatService {
       signal,
       log: this.log,
       lang,
-      assist: { critique: !!assist?.critique, autocorrect: !!assist?.autocorrect },
+      assist: { critique: !!assist?.critique, autocorrect: !!assist?.autocorrect, review: !!assist?.review },
     }
     try {
       if (target.format === 'openai') {

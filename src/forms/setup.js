@@ -87,12 +87,14 @@ export function setupForms({ modeler, download, baseName, setStatus, askCopilot 
       `Rédige le formulaire de ${element.id} (« ${nameOf(element)} »), d'après son libellé, sa documentation, ses récits utilisateur et le reste du processus. ` +
         'Lis d\'abord get_task_forms, ainsi que les conditions des passerelles et les tables de décision qui suivent. Utilise set_task_form : un champ par donnée que la personne saisit, ' +
         'en termes métier, avec la clé de la variable que le processus lit ensuite, le bon type, les valeurs prévues des choix, et obligatoire là où il faut une réponse. ' +
-        'Résume ensuite le formulaire en quelques lignes et dis ce que je dois confirmer.')),
+        'Résume ensuite le formulaire en quelques lignes et dis ce que je dois confirmer.'),
+      T(`Draft the form of “${nameOf(element)}”`, `Rédiger le formulaire de « ${nameOf(element)} »`)),
     reviewWithCopilot: (element) => askCopilot(T(
       `Review the form of ${element.id} ("${nameOf(element)}") with get_task_forms: is any data the process reads later missing, are the types, choices and required fields right, ` +
         'is a field useless? Report what you would change, but do not change the form unless I ask.',
       `Relis le formulaire de ${element.id} (« ${nameOf(element)} ») avec get_task_forms : manque-t-il une donnée que le processus lit plus loin, les types, les choix et les champs obligatoires sont-ils justes, ` +
-        'un champ est-il inutile ? Dis ce que tu changerais, sans modifier le formulaire sauf si je le demande.')),
+        'un champ est-il inutile ? Dis ce que tu changerais, sans modifier le formulaire sauf si je le demande.'),
+      T(`Review the form of “${nameOf(element)}”`, `Relire le formulaire de « ${nameOf(element)} »`)),
     showPanelGroup: () => {
       const toggle = document.getElementById('btn-properties')
       if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click()

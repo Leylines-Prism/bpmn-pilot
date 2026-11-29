@@ -12,7 +12,7 @@ import { INSTRUCTIONS, buildTools } from './tools.js'
 import { imageCaption, isImageResult } from './image-result.js'
 import { isFileResult, withoutFile } from './file-result.js'
 import { anthropicUserContent, openaiUserContent } from './attachments.js'
-import { createAssist, runCritique } from './assist.js'
+import { createAssist, critiqueContext, runCritique, runReview } from './assist.js'
 
 // Après un tour, l'historique est allégé. Les images renvoyées par les outils en sortent : le
 // modèle peut en redemander une à jour. Les pièces jointes de l'utilisateur restent, pour les
@@ -71,7 +71,13 @@ each tool you call changes their diagram before their eyes.
 - Before changing an existing diagram, read it with get_shapes.
 - When you have finished drawing, check it with validate_diagram and fix what can be fixed.
 - For a vague request, draw a reasonable first version rather than asking questions.
-- For a large diagram, work in several calls of 10 to 15 shapes: the user sees the drawing progress.`
+- For a large diagram, work in several calls of 10 to 15 shapes: the user sees the drawing progress.
+
+How your reply reads (the user is not a developer of this editor):
+- Only your final message is the reply. Text written between tool calls is shown as a passing status line: keep it to a few words, or write nothing.
+- Never name the tools (no add_shapes, validate_diagram…) and never say what you did not check: the editor checks the diagram itself after each reply and shows the report under it.
+- Say what changed for the user in business words: "two hours", not PT2H; "orange", not #FFB74D; no pixel sizes, no element ids. Say "lanes" ("couloirs" in French), not "swimlanes".
+- When you list problems (a review, a critique), start each one with its severity in brackets: [To decide], [Important] or [Minor] in English; [À trancher], [Important] or [Mineur] in French.`
 
 // Prépare les outils pour les deux formats d'API, avec le zod fourni.
 export function createToolSet(z) {
@@ -137,7 +143,8 @@ export async function runTool({ toolSet, name, input, executeTool, emit, log = c
         isError: false,
       }
     }
-    emit({ type: 'tool', name, ok: true })
+    // Table de décision écrite : le panneau propose de l'ouvrir sous la réponse.
+    emit({ type: 'tool', name, ok: true, ...(name === 'set_decision_table' && typeof data?.decisionId === 'string' ? { decisionId: data.decisionId } : {}) })
     return { content: typeof data === 'string' ? data : JSON.stringify(data), isError: false }
   } catch (err) {
     return toolError(name, `Erreur : ${err.message}`, emit, log)
@@ -146,7 +153,7 @@ export async function runTool({ toolSet, name, input, executeTool, emit, log = c
 
 // Un tour avec l'API Claude. client : instance du SDK Anthropic ;
 // APIError : sa classe d'erreur (Anthropic.APIError), pour reconnaître les erreurs de l'API.
-// assist : { critique, autocorrect }, réglés dans Options (voir assist.js).
+// assist : { critique, autocorrect, review }, réglés dans Options (voir assist.js).
 export async function runAnthropicTurn({ client, APIError, model, effort = 'medium', conv, text, attachments = [], toolSet, executeTool, emit, signal, log = console.error, lang = 'en', assist = {} }) {
   const T = (en, fr) => (lang === 'fr' ? fr : en)
   // Si le modèle décline une demande, l'API la rejoue sur un modèle de repli.
@@ -157,6 +164,14 @@ export async function runAnthropicTurn({ client, APIError, model, effort = 'medi
   // une interruption ne laisse jamais un appel d'outil sans résultat.
   const before = startTurn(conv)
   const helper = createAssist({ assist, executeTool, emit, log })
+  // Appel sans outils, pour la critique et la relecture : la demande et ses pièces jointes.
+  const sideCall = async (system, userText = text) => {
+    const reply = await client.beta.messages.create(
+      { model, max_tokens: 4000, output_config: { effort: 'low' }, ...fallback, system, messages: [{ role: 'user', content: anthropicUserContent(userText, attachments) }] },
+      { signal },
+    )
+    return reply.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
+  }
   const drawText = await runCritique({
     assist,
     text,
@@ -164,13 +179,8 @@ export async function runAnthropicTurn({ client, APIError, model, effort = 'medi
     emit,
     signal,
     log,
-    call: async (system) => {
-      const reply = await client.beta.messages.create(
-        { model, max_tokens: 4000, output_config: { effort: 'low' }, ...fallback, system, messages: [{ role: 'user', content: anthropicUserContent(text, attachments) }] },
-        { signal },
-      )
-      return reply.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
-    },
+    context: async () => critiqueContext({ shapes: await executeTool('get_shapes', {}), messages: before }),
+    call: sideCall,
   })
   const messages = [...before, { role: 'user', content: anthropicUserContent(withNote(conv, drawText), attachments) }]
   conv.messages = messages.slice()
@@ -246,7 +256,10 @@ export async function runAnthropicTurn({ client, APIError, model, effort = 'medi
         if (message.stop_reason === 'max_tokens') throw new Error(T('Reply cut off: maximum length reached.', 'Réponse interrompue : longueur maximale atteinte.'))
         // Contrôle du diagramme, et tour de correction si besoin.
         const correction = await helper.afterAnswer(conv)
-        if (!correction) return
+        if (!correction) {
+          await runReview({ assist, text, attachments, touched: helper.touched, executeTool, call: sideCall, emit, signal, conv, log })
+          return
+        }
         messages.push({ role: 'user', content: correction })
         conv.messages = messages.slice()
         continue
@@ -274,6 +287,17 @@ export async function runOpenAITurn({ client, model, providerId = null, reasonin
   const T = (en, fr) => (lang === 'fr' ? fr : en)
   const before = startTurn(conv)
   const helper = createAssist({ assist, executeTool, emit, log })
+  const sideCall = async (system, userText = text) => {
+    const reply = await client.stream(
+      {
+        model,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: openaiUserContent(userText, attachments, providerId) }],
+        ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+      },
+      { signal },
+    )
+    return reply.content || ''
+  }
   const drawText = await runCritique({
     assist,
     text,
@@ -281,17 +305,8 @@ export async function runOpenAITurn({ client, model, providerId = null, reasonin
     emit,
     signal,
     log,
-    call: async (system) => {
-      const reply = await client.stream(
-        {
-          model,
-          messages: [{ role: 'system', content: system }, { role: 'user', content: openaiUserContent(text, attachments, providerId) }],
-          ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
-        },
-        { signal },
-      )
-      return reply.content || ''
-    },
+    context: async () => critiqueContext({ shapes: await executeTool('get_shapes', {}), messages: before }),
+    call: sideCall,
   })
   const messages = [...before, { role: 'user', content: openaiUserContent(withNote(conv, drawText), attachments, providerId) }]
   conv.messages = messages.slice()
@@ -358,7 +373,10 @@ export async function runOpenAITurn({ client, model, providerId = null, reasonin
         conv.messages = messages.slice()
         if (result.finishReason === 'length') throw new Error(T('Reply cut off: maximum length reached.', 'Réponse interrompue : longueur maximale atteinte.'))
         const correction = await helper.afterAnswer(conv)
-        if (!correction) return
+        if (!correction) {
+          await runReview({ assist, text, attachments, touched: helper.touched, executeTool, call: sideCall, emit, signal, conv, log })
+          return
+        }
         messages.push({ role: 'user', content: correction })
         conv.messages = messages.slice()
         continue

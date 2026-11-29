@@ -15,6 +15,15 @@ export const CRITIQUE_POINTS = `- who does what: the organizations or actors (po
 - documents, data and messages exchanged;
 - vague or contradictory wording.`
 
+// Relecture d'un dessin par rapport à la demande : commune au prompt MCP review_against_request
+// et à la relecture du chat intégré (src/ai/assist.js, runReview).
+export const REVIEW_POINTS = `- missing: a step, actor or ending the request states, and the diagram does not show;
+- invented: a step or branch drawn that the request never states;
+- decision: a decision whose outcomes differ from those the request gives;
+- lane: a step drawn in the lane of another role than the one the request names.
+Start and end events, a step that only waits for or receives something the request describes, and a reasonable name
+are not differences. Do not restyle, rename or suggest improvements.`
+
 export const CRITIQUE_SEVERITIES = `- blocking: without the answer, the model would probably be wrong;
 - major: an assumption is needed, and it changes the model;
 - minor: a detail, such as a name.`
@@ -228,6 +237,28 @@ ${CRITIQUE_SEVERITIES}
 
 Then give the assumption you would make for each point, and ask me whether to draw now with these assumptions or to wait for my answers.
 Reply in the language of the description.`,
+    },
+    {
+      name: 'review_against_request',
+      title: 'Compare the diagram with the request',
+      description:
+        'After drawing: compares the open diagram with the request, word for word, and lists the steps missing or not requested, the decisions whose outcomes differ and the roles in the wrong lane.',
+      argsSchema: {
+        request: z.string().min(1).describe('The request the diagram was drawn from, word for word, with what I added since. Not a summary'),
+      },
+      text: ({ request }) =>
+        `Compare the BPMN diagram open in the editor with my request, as a second reader who did not draw it.
+
+My request, word for word:
+${request}
+
+If you can start a sub-agent, give it only this request and the result of get_shapes, not our conversation. Otherwise read get_shapes again as if you had never seen the conversation.
+List the real differences:
+${REVIEW_POINTS}
+
+Give them in a table with three columns: kind, the passage of my request concerned (or "none"), what differs. If there are none, say "no differences".
+Then fix the real differences with the editing tools, call validate_diagram, and tell me what you changed. Ask me instead of guessing when my words are unclear.
+Reply in the language of the request.`,
     },
     {
       name: 'propose_probabilities',
