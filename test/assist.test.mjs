@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as z from 'zod'
 import { createToolSet, rewindTurn, runAnthropicTurn, runOpenAITurn } from '../src/ai/chat-loop.js'
-import { CRITIQUE_SYSTEM, parseCritique, wantsCritique } from '../src/ai/assist.js'
+import { CRITIQUE_SYSTEM, critiqueContext, parseCritique, wantsCritique } from '../src/ai/assist.js'
 
 const toolSet = createToolSet(z)
 const LONG = 'A customer orders online, the shop checks the stock, then ships the parcel or cancels the order. '.repeat(3)
@@ -66,8 +66,37 @@ test('with the critique on, a first call without tools reviews the request, then
   const sent = client.requests[1].messages.at(-1).content
   assert.match(sent, /Who ships the parcel\?/)
   assert.match(sent, /assumptions/)
-  // Rien n'a été dessiné : pas de contrôle.
-  assert.deepEqual(editor.calls, [])
+  // La critique a lu le diagramme ouvert ; rien n'a été dessiné : pas de contrôle.
+  assert.deepEqual(editor.calls, ['get_shapes'])
+})
+
+test('the critique knows the open diagram and the earlier conversation, and gives an assumption per point', async () => {
+  const client = fakeClient([
+    { content: '{"issues":[{"severity":"blocking","quote":"","question":"Who approves?","assumption":"The manager approves."}]}' },
+    { content: 'Drawn.' },
+  ])
+  const conv = { messages: [{ role: 'user', content: 'Draw the leave request.' }, { role: 'assistant', content: 'Drawn with 4 tasks.' }] }
+  const shapes = { shapes: [{ id: 'T1', type: 'bpmn:UserTask', name: 'Approve leave' }], connections: [{ id: 'F1' }] }
+  const executeTool = async (name) => (name === 'get_shapes' ? shapes : {})
+  const events = []
+  await runOpenAITurn({ client, model: 'm', conv, text: LONG, toolSet, executeTool, emit: (e) => events.push(e), log: () => {}, assist: { critique: true } })
+  const system = client.requests[0].messages[0].content
+  assert.ok(system.startsWith(CRITIQUE_SYSTEM))
+  assert.match(system, /UserTask: Approve leave/)
+  assert.match(system, /User: Draw the leave request\./)
+  assert.match(system, /Co-pilot: Drawn with 4 tasks\./)
+  assert.equal(events.find((e) => e.type === 'critique').issues[0].assumption, 'The manager approves.')
+  // Le dessin reçoit l'hypothèse, et la consigne de ne pas répéter la liste.
+  const sent = client.requests[1].messages.at(-1).content
+  assert.match(sent, /Assumption: The manager approves\./)
+  assert.match(sent, /Do not list the points or the assumptions again/)
+})
+
+test('the context of the critique leaves out the notes of the editor', () => {
+  const text = critiqueContext({ messages: [{ role: 'user', content: 'Change the color\n\n[A review of this request, shown to the user, found: x]' }] })
+  assert.match(text, /User: Change the color/)
+  assert.doesNotMatch(text, /A review of this request/)
+  assert.equal(critiqueContext({}), '')
 })
 
 test('with the critique off, no extra call is made', async () => {

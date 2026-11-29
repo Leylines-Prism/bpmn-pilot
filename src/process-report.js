@@ -231,6 +231,9 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
     visited.add(n.id)
     if (!isGateway(n)) order.push(n)
     if (is(n, 'bpmn:SubProcess')) queue.push(...starts(n))
+    // Sous-processus ad hoc (étape d'agent IA, src/agent-step.js) : ses activités s'exécutent
+    // au choix, sans flux d'entrée. L'atteindre, c'est les atteindre toutes.
+    if (is(n, 'bpmn:AdHocSubProcess')) queue.push(...(n.flowElements || []).filter((e) => is(e, 'bpmn:FlowNode') && !incomingOf(e).length))
     queue.push(...(boundaries.get(n.id) || []))
     for (const f of out(n)) if (f.targetRef) queue.push(f.targetRef)
   }
@@ -284,7 +287,7 @@ export async function buildReport(modeler, { name = '', simulation = null, lint 
 
   // Éléments d'où aucun chemin ne mène à un événement de fin (boucle sans sortie, impasse).
   for (const container of [...processes, ...nodes.filter((n) => is(n, 'bpmn:SubProcess'))]) {
-    if (container.triggeredByEvent) continue
+    if (container.triggeredByEvent || is(container, 'bpmn:AdHocSubProcess')) continue
     const own = (container.flowElements || []).filter((e) => is(e, 'bpmn:FlowNode'))
     const ends = own.filter((e) => is(e, 'bpmn:EndEvent'))
     if (!ends.length) continue

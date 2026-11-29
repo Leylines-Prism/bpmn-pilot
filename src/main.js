@@ -102,6 +102,7 @@ import { setupMermaidDialog, setupMermaidExport } from './mermaid-dialog.js'
 import { looksLikeMermaid } from './mermaid-import.js'
 import { confirmReplace, REPLACE_CANCELLED, hasContent } from './replace-confirm.js'
 import { onSharedFragment, readSharedFragment, setupShareDialog, takeSharedFragment } from './share-dialog.js'
+import { confirmDialog } from './confirm-dialog.js'
 import { EXPERT_ASKS } from './ai/prompts.js'
 
 const EMPTY_DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -308,7 +309,11 @@ modeler.on(['commandStack.changed', 'layout.done', 'history.restored'], () => {
 })
 
 document.getElementById('btn-new').addEventListener('click', async () => {
-  if (!confirm(T('Create a new diagram? The current diagram will be lost if it has not been saved.', 'Créer un nouveau diagramme ? Le diagramme actuel sera perdu si non sauvegardé.'))) return
+  if (!(await confirmDialog({
+    title: T('Create a new diagram?', 'Créer un nouveau diagramme ?'),
+    message: T('The current diagram will be lost if it has not been saved.', 'Le diagramme actuel sera perdu s\'il n\'a pas été sauvegardé.'),
+    confirm: T('New diagram', 'Nouveau diagramme'),
+  }))) return
   localStorage.removeItem(LS_KEY)
   sensitive = false
   library.unlink()
@@ -412,7 +417,7 @@ setupXmlDialog({
       mermaidDialog.openWith(xml, { message: T('Mermaid text recognized: check the preview, then create the diagram.', 'Texte Mermaid reconnu : vérifiez l\'aperçu, puis créez le diagramme.') })
       return
     }
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, null)
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'xml' } : { source: 'xml' })
     return failure
@@ -425,7 +430,7 @@ const tableDialog = setupTableDialog({
   openButton: document.getElementById('btn-import-table'),
   download: (content, name, ext, type) => download(content, `${name}.${ext}`, type),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the table', 'Diagramme créé depuis le tableau'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'tableau' } : { source: 'tableau' })
@@ -438,7 +443,7 @@ setupGridDialog({
   openButton: document.getElementById('btn-import-grid'),
   openTable: (rows) => tableDialog.openWith(rows),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from the grid', 'Diagramme créé depuis la grille'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'grille' } : { source: 'grille' })
@@ -450,7 +455,7 @@ setupGridDialog({
 const mermaidDialog = setupMermaidDialog({
   openButton: document.getElementById('btn-import-mermaid'),
   onCreate: async (xml, name) => {
-    if (!confirmReplace(modeler)) return REPLACE_CANCELLED
+    if (!(await confirmReplace(modeler))) return REPLACE_CANCELLED
     const failure = await importAndReport(xml, name)
     if (!failure) setStatus(T('Diagram created from Mermaid', 'Diagramme créé depuis Mermaid'))
     track(failure ? 'fichier-invalide' : 'fichier-ouvert', failure ? { cause: 'mermaid' } : { source: 'mermaid' })
@@ -975,7 +980,36 @@ exportButton('btn-raci-xlsx', 'raci-xlsx', () => T('RACI matrix failed: ', 'Matr
 
 // Entrées du menu Expert qui passent par le Co-pilote IA (visibles quand un modèle est choisi) :
 // une demande toute prête part dans le chat (src/chat-panel.js), dans la langue de l'interface.
-const askCopilot = (text) => window.dispatchEvent(new CustomEvent('bpmn-pilot-copilot-ask', { detail: { text } }))
+// label : ce que la bulle du chat affiche (le libellé du bouton) ; la consigne part sans s'afficher.
+const askCopilot = (text, label = '') => window.dispatchEvent(new CustomEvent('bpmn-pilot-copilot-ask', { detail: { text, label } }))
+
+// Événements du Co-pilote (src/chat-panel.js) : garder le diagramme en vue, montrer un élément
+// cité, ouvrir la table de décision qu'il vient d'écrire.
+// Le diagramme sort-il de la zone visible ? Alors il est recadré (le zoom choisi reste sinon).
+// Un recadrage dû à un panneau élargi est défait quand la place revient (detail.layout).
+let shrunkByPanel = false
+function revealDiagram({ layout = false } = {}) {
+  const canvas = modeler.get('canvas')
+  canvas.resized()
+  const { inner, x, y, width, height } = canvas.viewbox()
+  if (!(inner.width > 0 && inner.height > 0)) return
+  const outside = inner.x < x || inner.y < y || inner.x + inner.width > x + width || inner.y + inner.height > y + height
+  if (outside) {
+    fitView(canvas)
+    if (layout) shrunkByPanel = true
+  } else if (layout && shrunkByPanel) {
+    fitView(canvas)
+    shrunkByPanel = false
+  }
+}
+window.addEventListener('bpmn-pilot-copilot-reveal', ({ detail }) => { if (!modeler.get('toggleMode', false)?._active) revealDiagram(detail || {}) })
+window.addEventListener('bpmn-pilot-copilot-select', ({ detail }) => {
+  const element = modeler.get('elementRegistry').get(detail?.id)
+  if (!element) return
+  modeler.get('selection').select(element)
+  modeler.get('canvas').scrollToElement(element, { top: 80, bottom: 80, left: 120, right: 80 })
+})
+window.addEventListener('bpmn-pilot-open-decision', ({ detail }) => { decisions.open({ decisionId: detail?.decisionId, view: 'table' }) })
 // Tables de décision DMN (mode Expert, interrupteur du menu Expert).
 const decisions = setupDecisions({
   modeler,
@@ -993,6 +1027,7 @@ const forms = setupForms({
   setStatus: (msg) => { document.getElementById('autosave-status').textContent = msg },
   askCopilot,
 })
+const buttonLabel = (id) => document.getElementById(id)?.textContent.trim() || ''
 document.getElementById('btn-ai-probabilities').addEventListener('click', () => {
   setExpert(true)
   const branches = modeler.get('elementRegistry').filter(isBranchFlow)
@@ -1001,7 +1036,7 @@ document.getElementById('btn-ai-probabilities').addEventListener('click', () => 
       'Aucune passerelle à plusieurs flux sortants (exclusive, inclusive, complexe ou basée sur les événements) : pas de probabilité à proposer.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.probabilities.en, EXPERT_ASKS.probabilities.fr))
+  askCopilot(T(EXPERT_ASKS.probabilities.en, EXPERT_ASKS.probabilities.fr), buttonLabel('btn-ai-probabilities'))
 })
 document.getElementById('btn-ai-potential').addEventListener('click', () => {
   setExpert(true)
@@ -1009,7 +1044,7 @@ document.getElementById('btn-ai-potential').addEventListener('click', () => {
     alert(T('The diagram has no activity to rate.', 'Le diagramme n\'a aucune activité à noter.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.aiPotential.en, EXPERT_ASKS.aiPotential.fr))
+  askCopilot(T(EXPERT_ASKS.aiPotential.en, EXPERT_ASKS.aiPotential.fr), buttonLabel('btn-ai-potential'))
 })
 document.getElementById('btn-ai-stories').addEventListener('click', () => {
   setExpert(true)
@@ -1025,7 +1060,7 @@ document.getElementById('btn-ai-stories').addEventListener('click', () => {
     'Rédige les récits utilisateur et les critères d\'acceptation de chaque activité de ce diagramme, d\'après son nom, son couloir, sa documentation, la personne assignée et les systèmes, comme le ferait un product owner pour l\'équipe qui outillera le processus. ' +
       'Enregistre-les avec update_elements : userStories, un par ligne, sous la forme « En tant que <rôle>, je veux <action>, afin de <bénéfice> » ; acceptanceCriteria, un par ligne, vérifiable, sous la forme « Étant donné <contexte>, quand <événement>, alors <résultat> ». ' +
       'Deux ou trois récits et trois à cinq critères par activité au plus, en gardant ceux déjà écrits. Ne change rien d\'autre. ' +
-      'Liste ensuite en trois lignes les activités dont le besoin reste flou et la question à poser.'))
+      'Liste ensuite en trois lignes les activités dont le besoin reste flou et la question à poser.'), buttonLabel('btn-ai-stories'))
 })
 document.getElementById('btn-ai-analysis').addEventListener('click', () => {
   setExpert(true)
@@ -1033,7 +1068,7 @@ document.getElementById('btn-ai-analysis').addEventListener('click', () => {
     alert(T('The diagram is empty: nothing to analyze.', 'Le diagramme est vide : rien à analyser.'))
     return
   }
-  askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr))
+  askCopilot(T(EXPERT_ASKS.analysis.en, EXPERT_ASKS.analysis.fr), buttonLabel('btn-ai-analysis'))
 })
 
 // Langue d'un document demandé par un agent : celle qu'il demande, sinon celle de l'interface.
@@ -1081,7 +1116,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
   if (format !== 'bpmn' && format !== 'dmn' && !hasShapes(modeler)) throw new Error('The diagram is empty: nothing to export.')
   let file
   try {
-    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format, { full: true }) : renderExport(modeler, format)))
+    file = await withLang(documentLang(language), () => (isDocument ? buildDocument(format, { full: true }) : renderExport(modeler, format, { title: (name !== undefined ? cleanName(name) : '') || diagramTitle() })))
   } catch (err) {
     // Rien à exporter (aucun RACI, aucun récit…) : le message dit quoi remplir, tel quel.
     if (err.notice) throw err
@@ -1137,7 +1172,11 @@ document.getElementById('btn-print').addEventListener('click', async () => {
 })
 
 document.getElementById('btn-layout').addEventListener('click', async () => {
-  if (!confirm(T('Tidy up the diagram automatically? All positions will be recalculated. Undo (Ctrl+Z) brings back the previous layout.', 'Ranger le diagramme automatiquement ? Toutes les positions seront recalculées. Annuler (Ctrl+Z) ramène la disposition d\'avant.'))) return
+  if (!(await confirmDialog({
+    title: T('Tidy up the diagram automatically?', 'Ranger le diagramme automatiquement ?'),
+    message: T('All positions will be recalculated. Undo (Ctrl+Z) brings back the previous layout.', 'Toutes les positions seront recalculées. Annuler (Ctrl+Z) ramène la disposition d\'avant.'),
+    confirm: T('Tidy up', 'Ranger'),
+  }))) return
   try {
     await autoLayout(modeler)
     setStatus(T('Diagram tidied up', 'Diagramme rangé'))

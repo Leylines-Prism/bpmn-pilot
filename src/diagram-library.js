@@ -10,6 +10,7 @@
 
 import { lang, T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { confirmDialog } from './confirm-dialog.js'
 
 const LINK_KEY = 'bpmn-editor-library-link'
 // Le diagramme ouvert n'est plus lié à un enregistrement (Nouveau, fichier, autre diagramme).
@@ -337,7 +338,11 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
 
   async function openRow(row) {
     if (row.kind === 'dmn') return openDecisionRow(row)
-    if (isDirty() && !confirm(T('The current diagram has changes that are not saved in My diagrams. Open the other one anyway?', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes. Ouvrir l\'autre malgré tout ?'))) return false
+    if (isDirty() && !(await confirmDialog({
+      title: T('Open the other diagram?', 'Ouvrir l\'autre diagramme ?'),
+      message: T('The current diagram has changes that are not saved in My diagrams.', 'Le diagramme actuel a des modifications non enregistrées dans Mes diagrammes.'),
+      confirm: T('Open anyway', 'Ouvrir malgré tout'),
+    }))) return false
     say('')
     try {
       const item = await stores[row.place].get(row.id)
@@ -407,7 +412,12 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
   }
 
   async function removeRow(row) {
-    if (!confirm(T(`Delete “${row.name}” from My diagrams? This cannot be undone.`, `Supprimer « ${row.name} » de Mes diagrammes ? C'est définitif.`))) return
+    if (!(await confirmDialog({
+      title: T(`Delete “${row.name}”?`, `Supprimer « ${row.name} » ?`),
+      message: T('It will be removed from My diagrams. This cannot be undone.', 'Il sera retiré de Mes diagrammes. C\'est définitif.'),
+      confirm: T('Delete', 'Supprimer'),
+      danger: true,
+    }))) return
     try {
       await stores[row.place].remove(row.id)
       if (link && link.place === row.place && link.id === row.id) {
