@@ -612,8 +612,11 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   images, PDF files, office documents (Word, Excel, PowerPoint, OpenDocument) and text files (CSV,
   JSON, XML, Markdown…), whose text is read in the browser. You can also dictate: speech is recognized on the device (Chrome, Edge 139+ or Firefox 160+), and no audio leaves the browser. The model is chosen in Options. What it adds or changes is outlined on the
   canvas, a pill sums up the changes, and one click shows the before and after or undoes the whole
-  answer. Before drawing, it lists what is unclear; after each change, seven checks run without AI and the
-  co-pilot fixes what fails (two rounds at most), then compares the diagram with the request; provider, model and duration are noted under each answer.
+  answer. Before drawing, it lists what is unclear, with the assumption made for each point; after each
+  change, seven checks run without AI and the co-pilot fixes what fails (two rounds at most), then
+  compares the diagram with the request; provider, model and duration are noted under each answer, with
+  **Retry with** another model. The panel widens to two thirds of the screen or detaches into its own
+  window (Chrome and Edge).
 - **API key or MCP agent**: the AI co-pilot works either with an API key or with your own MCP agent,
   picked at the top of its panel. One AI edits the diagram at a time.
 - **Your own AI agent (MCP)**: Claude Desktop, Claude Code, Cursor or GitHub Copilot in VS Code

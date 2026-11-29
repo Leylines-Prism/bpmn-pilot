@@ -541,7 +541,7 @@ body #chat-panel header {
 #chat-panel .ai-source .btn[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 #chat-panel .ai-source .btn[aria-checked="true"]::before { background: currentColor; }
 /* Source MCP : le panneau montre l'état de l'agent, la discussion et ses réglages s'effacent. */
-#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-settings, #chat-reset, #chat-voice-interim, #chat-detach) { display: none !important; }
+#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-settings, #chat-reset, #chat-voice-interim, #chat-widen, #chat-detach, .chat-head-break) { display: none !important; }
 #chat-mcp-view { padding: var(--space-3) var(--space-4); font-size: 14px; line-height: 20px; color: var(--ink); overflow-y: auto; }
 #chat-mcp-view p { margin: 0 0 var(--space-3); }
 #chat-mcp-view .hint { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
@@ -650,7 +650,8 @@ body #chat-form { gap: var(--space-2); padding: var(--space-3); border-top: 1px 
 #chat-panel .chat-actions .btn:not(.primary) { border: 1px solid var(--line-strong); background: var(--surface); }
 /* Agrandir : deux tiers de l'écran. Détacher : le panneau occupe sa fenêtre à part. */
 body #chat-panel.wide { width: min(66vw, calc(100vw - 420px)); }
-#chat-panel header .btn.icon-only { width: 28px; color: var(--ink-muted); }
+#chat-panel header .btn.icon-only { width: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-muted); }
+#chat-panel header .btn.icon-only svg { flex: none; }
 #chat-panel header .btn.icon-only[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 #chat-panel.detached #chat-widen { display: none; }
 body.chat-detached .chat-resizer { display: none !important; }
@@ -1465,8 +1466,15 @@ body.panel-resizing iframe, body.panel-resizing #canvas { pointer-events: none; 
           mask: var(--icon) center / contain no-repeat;
 }
 #chat-panel header .chat-title { flex: 1 0 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-/* Panneau étroit : les boutons passent sur une seconde ligne plutôt que de couper le titre. */
+/* Panneau étroit : Options et Nouvelle discussion passent ensemble sur une seconde ligne, à
+   droite, plutôt que de couper le titre ; Agrandir et Détacher restent à côté du titre. */
+body #chat-panel { container-type: inline-size; }
 body #chat-panel header { flex-wrap: wrap; row-gap: var(--space-2); }
+#chat-panel header .chat-head-break { display: none; }
+@container (max-width: 459px) {
+  #chat-panel header .chat-head-break { display: block; flex-basis: 100%; height: 0; }
+  #chat-panel header #chat-settings { margin-left: auto; }
+}
 body #chat-panel header .chat-title-name { white-space: nowrap; }
 #chat-panel header .chat-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #chat-panel header .chat-title-model { font-size: 11px; font-weight: 500; color: var(--ink-muted); }
