@@ -42,6 +42,12 @@ export function setupForms({ modeler, download, baseName, setStatus, askCopilot 
     if (schema) download(JSON.stringify(schema, null, 2), `${fileName(element)}.form`, 'application/json')
   }
 
+  // Texte d'un formulaire illisible, tel quel, pour le réparer dans un éditeur de texte.
+  const exportRaw = (element) => {
+    const text = service.getUnreadable(element)
+    if (text) download(text, `${fileName(element)}.form`, 'application/json')
+  }
+
   // Import d'un fichier .form sur une tâche.
   const input = document.createElement('input')
   input.type = 'file'
@@ -70,6 +76,7 @@ export function setupForms({ modeler, download, baseName, setStatus, askCopilot 
     service,
     open,
     exportForm,
+    exportRaw,
     importFileFor: (element) => { pending = element; input.click() },
     copilotReady: () => !document.getElementById('btn-ai-probabilities')?.disabled,
     askCopilot: (element) => askCopilot(T(

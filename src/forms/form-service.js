@@ -3,7 +3,7 @@
 // l'interface (pastilles, panneau, fenêtre form-js, simulation) et par les outils du
 // Co-pilote IA et du serveur MCP (src/mcp-bridge.js).
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
-import { canHoldForm, formOf, formProperties, formsOf, checkForm, describeForm, emptySchema, formIdFor } from './form-store.js'
+import { canHoldForm, formOf, unreadableFormOf, formProperties, formsOf, checkForm, describeForm, emptySchema, formIdFor } from './form-store.js'
 import { missingFormData } from '../lint/form-data.js'
 
 export const FORMS_CHANGED = 'bpmnPilot.forms.changed'
@@ -39,6 +39,8 @@ function createFormService(modeler) {
   }
 
   const getForm = (elementOrId) => formOf(getBusinessObject(elementOf(elementOrId)))
+  // Texte d'un formulaire illisible rangé dans l'élément, ou null.
+  const getUnreadable = (elementOrId) => unreadableFormOf(getBusinessObject(elementOf(elementOrId)))
 
   // Range le schéma (null : retire le formulaire). Renvoie l'élément, remplacé s'il l'a fallu.
   function setForm(elementOrId, schema) {
@@ -47,7 +49,7 @@ function createFormService(modeler) {
       run: () => {
         target = schema ? holderOf(elementOrId) : elementOf(elementOrId)
         const bo = getBusinessObject(target)
-        if (!schema && !formOf(bo)) return
+        if (!schema && !formOf(bo) && !unreadableFormOf(bo)) return
         modeling.updateModdleProperties(target, bo, formProperties(moddle, bo, schema ? { ...schema, id: schema.id || formIdFor(bo) } : null))
       },
     })
@@ -95,6 +97,7 @@ function createFormService(modeler) {
 
   return {
     getForm,
+    getUnreadable,
     setForm,
     removeForm: (element) => setForm(element, null),
     createFor,

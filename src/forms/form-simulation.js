@@ -9,10 +9,11 @@
 // habituel de la simulation. Les données repartent de zéro à chaque réinitialisation.
 
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil'
-import { T } from '../i18n/lang.js'
+import { T, lang } from '../i18n/lang.js'
 import { formOf } from './form-store.js'
 import { chooseFlow } from './form-routing.js'
 import { loadFormJs } from './form-editor.js'
+import { localizeFormDom, frenchError } from './form-js-defaults.js'
 
 const TRACE_EVENT = 'tokenSimulation.simulator.trace'
 const TOGGLE_MODE_EVENT = 'tokenSimulation.toggleMode'
@@ -82,6 +83,7 @@ export function setupFormSimulation(modeler, { isShown }) {
         <button type="button" class="btn primary" id="fm-sim-send">${T('Submit and continue', 'Envoyer et continuer')}</button>
       </div>`
     document.body.append(dialog)
+    if (lang === 'fr') localizeFormDom(dialog)
     dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(null) })
     dialog.querySelector('#fm-sim-skip').addEventListener('click', () => finish(null))
     dialog.querySelector('#fm-sim-send').addEventListener('click', () => viewer?.submit())
@@ -111,7 +113,7 @@ export function setupFormSimulation(modeler, { isShown }) {
       await viewer.importSchema(schema, data)
       host.querySelector('input, select, textarea')?.focus()
     } catch (err) {
-      host.textContent = T(`This form cannot be shown: ${err.message}`, `Ce formulaire ne s'affiche pas : ${err.message}`)
+      host.textContent = T(`This form cannot be shown: ${err.message}`, `Ce formulaire ne s'affiche pas : ${frenchError(err.message)}`)
     }
   }
 
