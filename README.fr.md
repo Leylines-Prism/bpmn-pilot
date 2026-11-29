@@ -148,38 +148,6 @@ Sur un processus d'achat interne à quatre couloirs :
 </tr>
 </table>
 
-BPMN 2.0 (Business Process Model and Notation) est la norme internationale ISO/IEC 19510,
-publiée par l'OMG. Un diagramme fait ici se lit de la même façon dans tout éditeur ou moteur conforme,
-et le fichier .bpmn s'y ouvre.
-
-<details>
-<summary><h3>📖 Pourquoi BPMN plutôt qu'un logigramme ?</h3> <kbd>Afficher</kbd></summary>
-
-Les outils de dessin généralistes comme draw.io, Lucidchart ou Visio tracent des boîtes et des flèches.
-Une forme veut dire ce que son auteur a voulu dire, et chaque équipe invente ses conventions. BPMN donne
-à chaque symbole un sens défini :
-
-- **Qui fait quoi** : des pools pour les organisations, des couloirs pour les rôles, des flux de messages
-  pour ce qu'ils échangent.
-- **Ce qui déclenche et ce qui attend** : événements de début, minuteur, message et erreur, et
-  événements accrochés à une tâche pour les délais et les exceptions.
-- **Comment les chemins se séparent et se rejoignent** : passerelles exclusive (une seule branche),
-  parallèle (toutes) et inclusive (certaines), chacune avec sa règle.
-- **Un fichier que les outils comprennent** : le .bpmn décrit le processus lui-même, pas son
-  image. Il se vérifie, se simule, devient un rapport, se lit et s'écrit par un agent IA, et
-  s'exécute dans un moteur de workflow. Une image de logigramme ne permet rien de tout cela.
-- **Pas d'enfermement** : le même fichier s'ouvre dans tout éditeur conforme, aujourd'hui comme dans dix
-  ans.
-
-Pour apprendre la notation :
-
-- [Référence BPMN de Camunda](https://camunda.com/bpmn/reference/) : chaque symbole et son usage (en anglais).
-- [Camunda Academy](https://academy.camunda.com/page/bpmn) : cours en ligne de modélisation BPMN (en anglais).
-- Chaîne YouTube [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603) : cours en vidéo.
-- [Affiche BPMN 2.0](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_FR.pdf) (PDF) : tous les symboles sur une page.
-
-</details>
-
 > [!TIP]
 > **La version en ligne, [bpmn.leylines.fr](https://bpmn.leylines.fr), s'utilise telle quelle, sans risque.**
 > Ce ne sont que des fichiers statiques servis par GitHub Pages : aucun serveur applicatif, aucun compte,
@@ -221,6 +189,35 @@ Les outils s'exécutent dans un onglet de l'éditeur, qui doit seulement rester 
 > privé avec des règles d'accès (ACL) ; pour un accès à distance, un VPN ou un tunnel chiffré limité aux
 > personnes et aux appareils autorisés. Il n'y a pas d'accès invité. Toute exposition sur internet se
 > fait à vos risques.
+
+## Pourquoi BPMN plutôt qu'un logigramme ?
+
+BPMN 2.0 (Business Process Model and Notation) est la norme internationale ISO/IEC 19510,
+publiée par l'OMG. Un diagramme fait ici se lit de la même façon dans tout éditeur ou moteur conforme,
+et le fichier .bpmn s'y ouvre.
+
+Les outils de dessin généralistes comme draw.io, Lucidchart ou Visio tracent des boîtes et des flèches.
+Une forme veut dire ce que son auteur a voulu dire, et chaque équipe invente ses conventions. BPMN donne
+à chaque symbole un sens défini :
+
+- **Qui fait quoi** : des pools pour les organisations, des couloirs pour les rôles, des flux de messages
+  pour ce qu'ils échangent.
+- **Ce qui déclenche et ce qui attend** : événements de début, minuteur, message et erreur, et
+  événements accrochés à une tâche pour les délais et les exceptions.
+- **Comment les chemins se séparent et se rejoignent** : passerelles exclusive (une seule branche),
+  parallèle (toutes) et inclusive (certaines), chacune avec sa règle.
+- **Un fichier que les outils comprennent** : le .bpmn décrit le processus lui-même, pas son
+  image. Il se vérifie, se simule, devient un rapport, se lit et s'écrit par un agent IA, et
+  s'exécute dans un moteur de workflow. Une image de logigramme ne permet rien de tout cela.
+- **Pas d'enfermement** : le même fichier s'ouvre dans tout éditeur conforme, aujourd'hui comme dans dix
+  ans.
+
+Pour apprendre la notation :
+
+- [Référence BPMN de Camunda](https://camunda.com/bpmn/reference/) : chaque symbole et son usage (en anglais).
+- [Camunda Academy](https://academy.camunda.com/page/bpmn) : cours en ligne de modélisation BPMN (en anglais).
+- Chaîne YouTube [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603) : cours en vidéo.
+- [Affiche BPMN 2.0](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_FR.pdf) (PDF) : tous les symboles sur une page.
 
 ## L'utiliser en ligne
 
