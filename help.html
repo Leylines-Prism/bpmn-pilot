@@ -43,6 +43,7 @@
               <li><a href="#colors-text">Colors and text</a></li>
               <li><a href="#checking">Check and tidy up</a></li>
               <li><a href="#saving">Saving</a></li>
+              <li><a href="#browser-storage">Where your work lives</a></li>
               <li><a href="#versions">Named versions</a></li>
               <li><a href="#levels">Multi-level map</a></li>
               <li><a href="#open-export">Open and export</a></li>
@@ -362,14 +363,45 @@
       <section id="saving">
         <h2>Saving and My diagrams</h2>
         <p>Autosave has a single slot: <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>New</span> or opening a file replaces it. To keep several processes, open <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, name your work and click <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> updates the open record.</p>
-        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="460" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
+        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="510" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device. Private browsing or clearing the site data empties it. Export to .bpmn what you want to keep or share.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device, with the named versions. Closing the browser loses nothing, but clearing its cookies and site data erases everything: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Save to</span> chooses <span class="ui">This browser</span> or <span class="ui">Server</span>. A record on the server opens from any browser and also exists as a .bpmn file (see <a href="#docker">Your files in the Docker version</a>).</p>
-        <div class="note warn">This browser means this device only. Private browsing or clearing the site data empties it.</div>
+        <div class="note warn">This browser means this device only. Clearing its cookies and site data erases its diagrams and their versions, not those of the server: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /docker -->
+      </section>
+
+      <section id="browser-storage">
+        <h2>Where your work lives (browser storage)</h2>
+        <!-- online -->
+        <p>BPMN Pilot runs entirely in your browser, and your work is kept there: the autosave, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, the <a href="#versions">named versions</a> and your settings. Nothing goes to a server. You can close the tab or the browser, or turn off the computer: when you open the page again, everything is there.</p>
+        <!-- /online -->
+        <!-- docker -->
+        <p>Diagrams saved in <span class="ui">This browser</span>, their <a href="#versions">named versions</a>, the autosave and your settings live in the browser storage. They stay when you close the tab or the browser. Those saved on the <span class="ui">Server</span> do not depend on it: what follows does not apply to them.</p>
+        <!-- /docker -->
+        <p>This storage belongs to one browser, on one device and in one profile. Another browser, another profile or another computer does not see these diagrams.</p>
+        <h3>What not to clear</h3>
+        <p>Browsers offer to clear several things at once. Only one of them erases your work: site data.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>What you clear</th><th>Your work</th></tr></thead>
+            <tbody>
+              <tr><td>Browsing history, download history</td><td>Kept (except in Safari, see below)</td></tr>
+              <tr><td>Cached images and files, temporary files</td><td>Kept</td></tr>
+              <tr><td>"Cookies and other site data" (Chrome, Edge), "Cookies and site data" (Firefox)</td><td><strong>Erased</strong>: diagrams, versions and settings</td></tr>
+              <tr><td>Safari: "Clear History…", which also clears website data, or Settings &gt; Privacy &gt; "Manage Website Data…" &gt; Remove</td><td><strong>Erased</strong></td></tr>
+              <tr><td>Private browsing window, when it closes</td><td><strong>Erased</strong></td></tr>
+              <tr><td>A setting that clears cookies and site data when the browser closes</td><td><strong>Erased</strong> at every closing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Labels vary a little between browsers and versions. The rule stays the same: untick cookies and site data, or add BPMN Pilot to your browser's exceptions.</p>
+        <div class="note">Safari may also clear the data of a site you have not opened for seven days. In Safari, export your work regularly.</div>
+        <h3>Keep a copy elsewhere</h3>
+        <p>Before cleaning up the browser, moving to another computer, or to share your work, export each diagram as .bpmn, or a whole map with its versions as a <a href="#project-pack">project pack</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> puts them back in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>.</p>
+        <p>With the first save, BPMN Pilot asks the browser for persistent storage: the browser then no longer clears this data to free space when the disk fills up. Firefox may ask for your consent. This protection does not apply when you clear the site data yourself.</p>
       </section>
 
       <section id="versions">
@@ -383,7 +415,7 @@
         <p>On a <a href="#levels">multi-level map</a>, the <span class="ui">Whole map</span> box saves the same version on every level at once. Restoring that version brings the whole map back to that day. The <a href="#project-pack">project pack</a> carries the versions of each level and gives them back when it is reopened.</p>
         <figure><img src="/src/help/img/en-versions.webp" width="860" height="466" alt="Versions window of the Internal purchase diagram: Version name and Note fields, Whole map box, and two versions, one of them saved on the whole map." loading="lazy" /><figcaption>Two milestones, one of them on the whole map.</figcaption></figure>
         <!-- online -->
-        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram. With the first version, the browser is asked not to clear them when the disk fills up (persistent storage). The window shows the space used.</div>
+        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram: see <a href="#browser-storage">Where your work lives</a>. The window shows the space used.</div>
         <!-- /online -->
         <!-- docker -->
         <div class="note">Versions live with their diagram: in this browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>

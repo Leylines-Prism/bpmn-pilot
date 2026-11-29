@@ -43,6 +43,7 @@
               <li><a href="#couleurs-texte">Couleurs et texte</a></li>
               <li><a href="#verifier">Vérifier et ranger</a></li>
               <li><a href="#enregistrer">Enregistrer</a></li>
+              <li><a href="#stockage-navigateur">Où vit votre travail</a></li>
               <li><a href="#versions">Versions nommées</a></li>
               <li><a href="#niveaux">Carte à plusieurs niveaux</a></li>
               <li><a href="#ouvrir-exporter">Ouvrir et exporter</a></li>
@@ -362,14 +363,45 @@
       <section id="enregistrer">
         <h2>Enregistrer et Mes diagrammes</h2>
         <p>La sauvegarde automatique n'a qu'une place : <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>Nouveau</span> ou l'ouverture d'un fichier la remplace. Pour garder plusieurs processus, ouvrez <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, nommez votre travail et cliquez sur <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Enregistrer</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> met à jour l'enregistrement ouvert.</p>
-        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="478" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans le navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans le navigateur.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="510" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans le navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans le navigateur.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans ce navigateur, sur cet appareil. La navigation privée ou un effacement des données du site le vide. Exportez en .bpmn ce que vous voulez garder ou transmettre.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans ce navigateur, sur cet appareil, avec les versions nommées. Fermer le navigateur ne fait rien perdre, mais effacer ses cookies et données de site efface tout : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Enregistrer dans</span> choisit <span class="ui">Ce navigateur</span> ou <span class="ui">Serveur</span>. Un enregistrement sur le serveur s'ouvre depuis tout navigateur et existe aussi en fichier .bpmn (voir <a href="#docker">Vos fichiers dans la version Docker</a>).</p>
-        <div class="note warn">Ce navigateur veut dire cet appareil seulement. La navigation privée ou un effacement des données du site le vide.</div>
+        <div class="note warn">Ce navigateur veut dire cet appareil seulement. Effacer ses cookies et données de site efface ses diagrammes et leurs versions, pas ceux du serveur : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /docker -->
+      </section>
+
+      <section id="stockage-navigateur">
+        <h2>Où vit votre travail (stockage du navigateur)</h2>
+        <!-- online -->
+        <p>BPMN Pilot tourne entièrement dans votre navigateur, et votre travail y est gardé : la sauvegarde automatique, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, les <a href="#versions">versions nommées</a> et vos réglages. Rien ne part sur un serveur. Vous pouvez fermer l'onglet ou le navigateur, éteindre l'ordinateur : à la prochaine ouverture de la page, vous retrouvez tout.</p>
+        <!-- /online -->
+        <!-- docker -->
+        <p>Les diagrammes enregistrés dans <span class="ui">Ce navigateur</span>, leurs <a href="#versions">versions nommées</a>, la sauvegarde automatique et vos réglages vivent dans le stockage du navigateur. Ils restent quand vous fermez l'onglet ou le navigateur. Ceux enregistrés sur le <span class="ui">Serveur</span> n'en dépendent pas : ce qui suit ne les concerne pas.</p>
+        <!-- /docker -->
+        <p>Ce stockage appartient à un navigateur, sur un appareil et dans un profil. Un autre navigateur, un autre profil ou un autre ordinateur ne voit pas ces diagrammes.</p>
+        <h3>Ce qu'il ne faut pas effacer</h3>
+        <p>Les navigateurs proposent d'effacer plusieurs choses à la fois. Une seule efface votre travail : les données de site.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ce que vous effacez</th><th>Votre travail</th></tr></thead>
+            <tbody>
+              <tr><td>Historique de navigation, historique des téléchargements</td><td>Conservé (sauf sous Safari, voir plus bas)</td></tr>
+              <tr><td>Images et fichiers en cache, fichiers temporaires</td><td>Conservé</td></tr>
+              <tr><td>« Cookies et autres données de site » (Chrome, Edge), « Cookies et données de sites » (Firefox)</td><td><strong>Effacé</strong> : diagrammes, versions et réglages</td></tr>
+              <tr><td>Safari : « Effacer l'historique… », qui efface aussi les données des sites, ou Réglages &gt; Confidentialité &gt; « Gérer les données de sites web… » &gt; Supprimer</td><td><strong>Effacé</strong></td></tr>
+              <tr><td>Fenêtre de navigation privée, à sa fermeture</td><td><strong>Effacé</strong></td></tr>
+              <tr><td>Réglage qui efface cookies et données de site à la fermeture du navigateur</td><td><strong>Effacé</strong> à chaque fermeture</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Les libellés changent un peu selon le navigateur et sa version. La règle reste la même : décochez les cookies et données de site, ou ajoutez BPMN Pilot aux exceptions de votre navigateur.</p>
+        <div class="note">Safari peut aussi effacer les données d'un site que vous n'avez pas ouvert depuis sept jours. Sous Safari, exportez votre travail régulièrement.</div>
+        <h3>Garder une copie ailleurs</h3>
+        <p>Avant un nettoyage du navigateur, un changement d'ordinateur ou pour transmettre votre travail, exportez chaque diagramme en .bpmn, ou toute une carte avec ses versions en <a href="#pack-du-projet">pack du projet</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> les remet dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
+        <p>Au premier enregistrement, BPMN Pilot demande au navigateur un stockage persistant : le navigateur n'efface plus ces données pour faire de la place quand le disque se remplit. Firefox peut vous demander votre accord. Cette protection ne joue pas quand c'est vous qui effacez les données de site.</p>
       </section>
 
       <section id="versions">
@@ -383,7 +415,7 @@
         <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau d'un coup. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
         <figure><img src="/src/help/img/fr-versions.webp" width="860" height="466" alt="Fenêtre Versions du diagramme Achat interne : champs Nom de la version et Note, case Toute la carte, et deux versions, dont une enregistrée sur toute la carte." loading="lazy" /><figcaption>Deux jalons, dont un posé sur toute la carte.</figcaption></figure>
         <!-- online -->
-        <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme. À la première version, le navigateur reçoit une demande pour ne pas les effacer quand le disque se remplit (stockage persistant). La fenêtre indique la place occupée.</div>
+        <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme : voir <a href="#stockage-navigateur">Où vit votre travail</a>. La fenêtre indique la place occupée.</div>
         <!-- /online -->
         <!-- docker -->
         <div class="note">Les versions vivent avec leur diagramme : dans ce navigateur, ou sur le serveur pour un diagramme du serveur, dans le dossier caché <code>.versions</code>. 100 au plus par diagramme.</div>

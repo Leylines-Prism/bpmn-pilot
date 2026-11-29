@@ -64,6 +64,7 @@ function browserStore() {
     async put(id, name, xml, kind = 'bpmn') {
       const item = { id, name, kind, xml, updatedAt: new Date().toISOString(), size: new Blob([xml]).size }
       await run('readwrite', (s) => s.put(item))
+      keepBrowserData()
       return item
     },
     async rename(id, name) {
@@ -176,8 +177,8 @@ function readLink() {
   return null
 }
 
-// Demande au navigateur de ne pas effacer ses données quand le disque se remplit : une version
-// nommée est faite pour durer. Une seule demande par page ; le refus ne change rien d'autre.
+// Demande au navigateur de ne pas effacer ses données quand le disque se remplit (stockage
+// persistant), dès le premier enregistrement. Une seule demande par page ; un refus ne change rien d'autre.
 let persistAsked = false
 function keepBrowserData() {
   if (persistAsked || !navigator.storage?.persist) return
@@ -212,6 +213,7 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
     <form method="dialog">
       <h2>${T('My diagrams', 'Mes diagrammes')}</h2>
       <p class="hint" id="library-hint"></p>
+      <p class="library-warn" id="library-warn"></p>
       <div class="library-save">
         <label class="field">${T('Name', 'Nom')}
           <input type="text" id="library-name" maxlength="120" spellcheck="false" autocomplete="off" />
@@ -258,8 +260,21 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
     $('#library-hint').textContent = stores.server
       ? T('This browser: on this device only. Server: available from any browser that reaches the server.',
           'Ce navigateur : sur cet appareil seulement. Serveur : accessible depuis tout navigateur qui joint le serveur.')
-      : T('Diagrams are saved in your browser, on your device only. Export a .bpmn file to keep a copy elsewhere.',
-          'Les diagrammes sont enregistrés dans votre navigateur, sur votre appareil seulement. Exportez un fichier .bpmn pour en garder une copie ailleurs.')
+      : T('Diagrams are saved in your browser, on your device only.',
+          'Les diagrammes sont enregistrés dans votre navigateur, sur votre appareil seulement.')
+    // Rappel discret : effacer les données de site du navigateur efface ce qu'il garde (pas le serveur).
+    // Le lien mène à la section de l'aide qui dit quoi ne pas effacer, navigateur par navigateur.
+    const warn = $('#library-warn')
+    const more = document.createElement('a')
+    more.href = lang === 'fr' ? 'aide.html#stockage-navigateur' : 'help.html#browser-storage'
+    more.target = '_blank'
+    more.rel = 'noopener'
+    more.textContent = T('What not to clear', 'Ce qu\'il ne faut pas effacer')
+    warn.replaceChildren(stores.server
+      ? T('Closing the browser loses nothing. Clearing its cookies and site data erases the diagrams saved in this browser and their versions, not those of the server. Export them first, as .bpmn or as a project pack (.zip). ',
+          'Fermer le navigateur ne fait rien perdre. Effacer ses cookies et données de site efface les diagrammes enregistrés dans ce navigateur et leurs versions, pas ceux du serveur. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). ')
+      : T('Closing the browser loses nothing. Clearing its cookies and site data erases these diagrams and their versions. Export them first, as .bpmn or as a project pack (.zip). ',
+          'Fermer le navigateur ne fait rien perdre. Effacer ses cookies et données de site efface ces diagrammes et leurs versions. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). '), more)
     $('#library-place-field').hidden = !stores.server
     const serverRadio = placeRadios.find((r) => r.value === 'server')
     serverRadio.disabled = !serverOk
