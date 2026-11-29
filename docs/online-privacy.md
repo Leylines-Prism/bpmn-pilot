@@ -27,6 +27,8 @@ this editor, one that expires on its own and has a spending cap (see [Good pract
 | The open diagram | browser storage (`localStorage`), saved automatically | nowhere, except to the AI provider when you use the co-pilot |
 | "My diagrams" | browser database (IndexedDB) | nowhere: server storage is turned off in the online version |
 | Opened files and exports (BPMN, SVG, PNG, PDF) | read and created in the page, downloaded to your computer | nowhere |
+| Share link (Export > Link…) | the diagram, compressed (and encrypted if you set a password), in the part of the address after `#` | wherever you send the link. Browsers never send this part to the server, in the `Referer` header or to the audience measurement; the page removes it from the address bar once read |
+| Project pack (Export > Project pack) | a .zip made in the page and downloaded to your computer | nowhere |
 | API keys | `sessionStorage` by default (gone when the tab closes), `localStorage` if "Remember API keys on your device" is checked | only in the request headers sent to the provider you chose |
 | Provider addresses and models | `localStorage` | nowhere |
 | Conversation with the co-pilot | page memory only, lost on reload | to the provider, with each message |

@@ -7,19 +7,15 @@
 
 import { T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { deriveKey, PASSWORD_ITERATIONS, PASSWORD_MIN_LENGTH } from './password-key.js'
 
 export const ENCRYPTED_EXT = 'bpmn.enc'
 const FORMAT = 'bpmn-pilot-encrypted'
-const ITERATIONS = 600000
-const MIN_LENGTH = 8
+const ITERATIONS = PASSWORD_ITERATIONS
+const MIN_LENGTH = PASSWORD_MIN_LENGTH
 
 const b64 = (bytes) => btoa(String.fromCharCode(...bytes))
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-
-async function deriveKey(password, salt, iterations) {
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
-}
 
 export async function encryptText(text, password) {
   if (String(password).length < MIN_LENGTH) throw new Error('password too short')
@@ -58,29 +54,32 @@ export async function decryptText(content, password) {
   }
 }
 
-// Fenêtre de mot de passe. confirm : demander deux fois (chiffrement).
+// Fenêtre de mot de passe. confirm : demander deux fois (chiffrement). title, hint et ok
+// remplacent les textes du fichier chiffré (lien de partage protégé, src/share-dialog.js).
 // Renvoie le mot de passe, ou null si on annule.
-export function askPassword({ confirm = false, fileName = '' } = {}) {
+export function askPassword({ confirm = false, fileName = '', title = '', hint = '', ok = '', help = ['help.html#encrypted-file', 'aide.html#fichier-chiffre'] } = {}) {
   return new Promise((resolve) => {
     const dialog = document.createElement('dialog')
     dialog.id = 'password-dialog'
     dialog.innerHTML = `
       <form method="dialog">
-        <h2>${confirm ? T('Encrypted .bpmn file', 'Fichier .bpmn chiffré') : T('Open an encrypted file', 'Ouvrir un fichier chiffré')}</h2>
+        <h2></h2>
         <p class="hint"></p>
         <label>${T('Password', 'Mot de passe')}<input type="password" id="pw-1" autocomplete="${confirm ? 'new-password' : 'current-password'}" minlength="${MIN_LENGTH}" required></label>
         ${confirm ? `<label>${T('Confirm the password', 'Confirmer le mot de passe')}<input type="password" id="pw-2" autocomplete="new-password" required></label>` : ''}
         <p class="error" role="alert"></p>
         <div class="actions"><span class="grow"></span>
           <button type="button" class="btn" id="pw-cancel">${T('Cancel', 'Annuler')}</button>
-          <button type="submit" class="btn primary" id="pw-ok">${confirm ? T('Encrypt and save', 'Chiffrer et enregistrer') : T('Open', 'Ouvrir')}</button>
+          <button type="submit" class="btn primary" id="pw-ok"></button>
         </div>
       </form>`
-    dialog.querySelector('.hint').textContent = confirm
+    dialog.querySelector('h2').textContent = title || (confirm ? T('Encrypted .bpmn file', 'Fichier .bpmn chiffré') : T('Open an encrypted file', 'Ouvrir un fichier chiffré'))
+    dialog.querySelector('#pw-ok').textContent = ok || (confirm ? T('Encrypt and save', 'Chiffrer et enregistrer') : T('Open', 'Ouvrir'))
+    dialog.querySelector('.hint').textContent = hint || (confirm
       ? T(`AES-256 encryption in your browser. The password is neither kept nor sent: if lost, the file is unreadable. At least ${MIN_LENGTH} characters. Only BPMN Pilot opens this file.`,
         `Chiffrement AES-256 dans votre navigateur. Le mot de passe n'est ni conservé ni transmis : perdu, le fichier est illisible. ${MIN_LENGTH} caractères minimum. Seul BPMN Pilot ouvre ce fichier.`)
-      : T(`${fileName} is encrypted. The password is used in your browser only. The opened diagram is not kept in the automatic save.`, `${fileName} est chiffré. Le mot de passe n'est utilisé que dans votre navigateur. Le diagramme ouvert n'entre pas dans la sauvegarde automatique.`)
-    addDialogClose(dialog, { help: ['help.html#encrypted-file', 'aide.html#fichier-chiffre'] })
+      : T(`${fileName} is encrypted. The password is used in your browser only. The opened diagram is not kept in the automatic save.`, `${fileName} est chiffré. Le mot de passe n'est utilisé que dans votre navigateur. Le diagramme ouvert n'entre pas dans la sauvegarde automatique.`))
+    addDialogClose(dialog, { help })
     document.body.appendChild(dialog)
     const error = dialog.querySelector('.error')
     const first = dialog.querySelector('#pw-1')
