@@ -9,11 +9,11 @@ import { T } from './i18n/lang.js'
 // Mêmes bornes que le zoom de bpmn-js (molette et Ctrl++/−).
 const MIN = 0.2
 const MAX = 4
-const STEPS = 1000
+export const STEPS = 1000
 // La glissière suit une échelle logarithmique : de 20 % à 100 % prend autant de place
 // que de 100 % à 400 %, à peu près, et chaque cran change le zoom dans la même proportion.
-const toSlider = (zoom) => Math.round((Math.log(zoom / MIN) / Math.log(MAX / MIN)) * STEPS)
-const toZoom = (value) => MIN * Math.pow(MAX / MIN, value / STEPS)
+export const toSlider = (zoom) => Math.round((Math.log(zoom / MIN) / Math.log(MAX / MIN)) * STEPS)
+export const toZoom = (value) => MIN * Math.pow(MAX / MIN, value / STEPS)
 
 export function setupZoomButtons(modeler, group) {
   const canvas = modeler.get('canvas')

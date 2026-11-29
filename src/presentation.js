@@ -10,6 +10,7 @@
 // Le menu Pointeur de la barre (src/presentation-pointer.js) cumule laser, surbrillance,
 // onde au clic et curseur masqué à l'arrêt, avec les touches 1 à 4.
 import { T } from './i18n/lang.js'
+import { STEPS, toSlider, toZoom } from './zoom-buttons.js'
 import { setupPresentationPointer } from './presentation-pointer.js'
 import { setupPresentationDoc } from './doc/presentation-doc.js'
 
@@ -30,6 +31,15 @@ export function setupPresentation({ button, modeler, onExit }) {
   bar.innerHTML = `
     <button type="button" class="btn expert-only mod-simulation-only" data-act="sim" data-icon="play" title="${T('Run tokens through the process', 'Faire circuler des jetons dans le processus')}">Simulation</button>
     <button type="button" class="btn icon-only" data-act="out" title="${T('Zoom out (−)', 'Dézoomer (−)')}" aria-label="${T('Zoom out', 'Dézoomer')}">−</button>
+    <span class="pres-zoom">
+      <button type="button" class="btn pres-zoom-level" data-act="level" aria-expanded="false" title="${T('Zoom level: click for the zoom slider', 'Niveau de zoom : cliquer pour la glissière de zoom')}" aria-label="${T('Zoom level, click for the zoom slider', 'Niveau de zoom, cliquer pour la glissière de zoom')}">100 %</button>
+      <span class="zoom-slider pres-zoom-slider" hidden>
+        <span class="zoom-slider-end" aria-hidden="true">20 %</span>
+        <input type="range" min="0" max="${STEPS}" step="1" aria-label="${T('Zoom level', 'Niveau de zoom')}" />
+        <span class="zoom-slider-end" aria-hidden="true">400 %</span>
+        <button type="button" class="zoom-slider-reset" data-act="reset" title="${T('Back to 100 %', 'Revenir à 100 %')}">100 %</button>
+      </span>
+    </span>
     <button type="button" class="btn icon-only" data-act="in" title="${T('Zoom in (+)', 'Zoomer (+)')}" aria-label="${T('Zoom in', 'Zoomer')}">+</button>
     <button type="button" class="btn icon-only" data-act="fit" data-icon="zoom-fit" title="${T('Fit the diagram to the screen (0)', 'Ajuster le diagramme à l\'écran (0)')}" aria-label="${T('Fit the diagram to the screen', 'Ajuster le diagramme à l\'écran')}"></button>
     <button type="button" class="btn icon-only pres-close" data-act="close" title="${T('Exit (Esc)', 'Quitter (Échap)')}" aria-label="${T('Exit presentation', 'Quitter la présentation')}">×</button>`
@@ -76,6 +86,30 @@ export function setupPresentation({ button, modeler, onExit }) {
     canvas.zoom(canvas.zoom() * factor, { x: container.clientWidth / 2, y: container.clientHeight / 2 })
   }
 
+  // Niveau de zoom entre Dézoomer et Zoomer, comme sur le canevas (src/zoom-buttons.js) :
+  // un clic ouvre la glissière de zoom, avec un bouton pour revenir à 100 %.
+  const level = bar.querySelector('[data-act="level"]')
+  const slider = bar.querySelector('.pres-zoom-slider')
+  const range = slider.querySelector('input')
+  function setSlider(open) {
+    slider.hidden = !open
+    level.setAttribute('aria-expanded', String(open))
+    if (open) { refreshZoom(); range.focus() }
+  }
+  function refreshZoom() {
+    const zoom = canvas.zoom()
+    if (!Number.isFinite(zoom)) return
+    level.textContent = `${Math.round(zoom * 100)} %`
+    if (!slider.hidden && document.activeElement !== range) range.value = String(toSlider(zoom))
+  }
+  range.addEventListener('input', () => {
+    canvas.zoom(toZoom(Number(range.value)), { x: container.clientWidth / 2, y: container.clientHeight / 2 })
+  })
+  eventBus.on('canvas.viewbox.changed', () => { if (active) refreshZoom() })
+  document.addEventListener('pointerdown', (e) => {
+    if (!slider.hidden && !slider.contains(e.target) && !level.contains(e.target)) setSlider(false)
+  })
+
   // Tout geste de souris sur le schéma déplace la vue, comme l'outil Main, sans jamais
   // déplacer un élément. Le clic et le double-clic (sélection, saisie du nom) sont bloqués.
   // Un appui relâché sans déplacement vaut un clic : il ouvre la fiche de l'élément
@@ -108,6 +142,14 @@ export function setupPresentation({ button, modeler, onExit }) {
       e.preventDefault()
       return
     }
+    // Échap referme d'abord la glissière de zoom ; ses flèches la font avancer.
+    if (!slider.hidden && e.key === 'Escape') {
+      e.preventDefault()
+      setSlider(false)
+      level.focus()
+      return
+    }
+    if (e.target === range && /^(Arrow|Page|Home$|End$)/.test(e.key)) return
     if (e.key === 'Escape') {
       e.preventDefault()
       exit()
@@ -151,6 +193,7 @@ export function setupPresentation({ button, modeler, onExit }) {
   function exit() {
     if (!active) return
     active = false
+    setSlider(false)
     document.body.classList.remove('presenting')
     bar.hidden = true
     hint.hidden = true
@@ -177,6 +220,8 @@ export function setupPresentation({ button, modeler, onExit }) {
     if (act === 'in') zoomBy(1.2)
     else if (act === 'out') zoomBy(1 / 1.2)
     else if (act === 'fit') fit()
+    else if (act === 'level') setSlider(slider.hidden)
+    else if (act === 'reset') canvas.zoom(1, { x: container.clientWidth / 2, y: container.clientHeight / 2 })
     else if (act === 'close') exit()
     else if (act === 'sim') modeler.get('toggleMode').toggleMode()
   })

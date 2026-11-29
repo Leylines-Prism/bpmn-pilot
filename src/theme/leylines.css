@@ -1708,21 +1708,21 @@ body #chat-panel header .chat-title-name { white-space: nowrap; }
 /* Canevas étroit : la minicarte occupe le haut à droite, les boutons passent juste en dessous,
    le zoom sous l'historique. */
 /* Glissière de zoom, ouverte par un clic sur le niveau de zoom, sous le groupe. */
-#zoom-slider {
+#zoom-slider, .pres-zoom-slider {
   position: absolute; top: calc(100% + 6px);
   display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px;
   border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); box-shadow: var(--elevation-1);
 }
-#zoom-slider[hidden] { display: none; }
-#zoom-slider input[type=range] { width: 180px; margin: 0; accent-color: var(--leyline-sky-deep); cursor: pointer; }
-#zoom-slider .zoom-slider-end { font: 500 11px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
-#zoom-slider .zoom-slider-reset {
+#zoom-slider[hidden], .pres-zoom-slider[hidden] { display: none; }
+.zoom-slider input[type=range], #zoom-slider input[type=range] { width: 180px; margin: 0; accent-color: var(--leyline-sky-deep); cursor: pointer; }
+.zoom-slider .zoom-slider-end, #zoom-slider .zoom-slider-end { font: 500 11px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+.zoom-slider .zoom-slider-reset, #zoom-slider .zoom-slider-reset {
   height: 27px; padding: 0 8px; border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: none; color: var(--night-800); font: 500 12px/1 var(--font-sans); cursor: pointer; white-space: nowrap;
 }
-#zoom-slider .zoom-slider-reset:hover { color: var(--leyline-sky-deep); background: var(--mist); }
-#zoom-slider .zoom-slider-reset:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: 1px; }
+.zoom-slider .zoom-slider-reset:hover, #zoom-slider .zoom-slider-reset:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+.zoom-slider .zoom-slider-reset:focus-visible, #zoom-slider .zoom-slider-reset:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: 1px; }
 #zoom-buttons .zoom-level[aria-expanded="true"] { color: var(--leyline-sky-deep); background: var(--mist); }
 @container canvas (max-width: 560px) {
   #canvas-tools { left: auto; right: 20px; top: 66px; flex-direction: column; align-items: flex-end; }
@@ -1800,7 +1800,7 @@ body.presenting #canvas .djs-segment-dragger,
 body.presenting #canvas .djs-bendpoint,
 body.presenting #canvas .djs-element.hover .djs-outline { display: none !important; }
 #presentation-bar {
-  position: fixed; top: var(--space-4); right: var(--space-4); z-index: 20;
+  position: fixed; top: var(--space-4); right: var(--space-4); z-index: 21;
   display: flex; gap: var(--space-1); padding: 4px;
   border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--surface-raised); box-shadow: var(--elevation-1);
@@ -1820,6 +1820,11 @@ body.presenting #canvas .djs-element.hover .djs-outline { display: none !importa
 #presentation-bar .btn:not(.pres-close):active { transform: translateY(1px); }
 #presentation-bar .btn.active:not(.pres-close) { border-color: var(--accent); background: var(--accent-soft); }
 #presentation-bar .pres-close { margin-left: 4px; }
+/* Niveau de zoom et sa glissière, comme sur le canevas (#zoom-buttons, #zoom-slider). */
+#presentation-bar .pres-zoom { display: flex; }
+#presentation-bar .pres-zoom-level { min-width: 58px; justify-content: center; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#presentation-bar .pres-zoom-level[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+#presentation-bar .pres-zoom-slider { top: calc(100% + 8px); right: 0; z-index: 22; --white: var(--surface-raised); --mist: var(--line); --night-800: var(--ink); }
 /* Le canevas reste blanc en présentation : la barre, son menu et la bulle d'aide restent
    claires dans tous les thèmes. */
 #presentation-bar, #presentation-hint {
