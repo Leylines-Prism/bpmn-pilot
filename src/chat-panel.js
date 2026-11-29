@@ -264,11 +264,11 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       <form method="dialog">
         <h2>${T('Message to the co-pilot', "Message au co-pilote")}</h2>
         <textarea id="chat-editor-text" placeholder="${T('Paste or write a long message. Ctrl+Enter to send.', 'Collez ou écrivez un long message. Ctrl+Entrée pour envoyer.')}"></textarea>
-        <div id="chat-editor-voice" hidden><div id="chat-editor-voice-meter" hidden></div><div id="chat-editor-voice-interim" aria-live="polite" hidden></div></div>
+        <div id="chat-editor-voice-interim" aria-live="polite" hidden></div>
         <div id="chat-editor-attachments" hidden></div>
         <div class="chat-editor-actions">
           <button class="btn icon-only" type="button" id="chat-editor-attach" title="${T('Attach a file: image, PDF, Word, Excel, PowerPoint, text, CSV, JSON… (you can also paste or drop it)', 'Joindre un fichier : image, PDF, Word, Excel, PowerPoint, texte, CSV, JSON… (il peut aussi être collé ou glissé)')}" aria-label="${T('Attach a file', 'Joindre un fichier')}">${ATTACH_ICON}</button>
-          ${voiceSupported() ? `<button class="btn icon-only" type="button" id="chat-editor-mic">${MIC_ICON}</button>` : ''}
+          ${voiceSupported() ? `<button class="btn icon-only" type="button" id="chat-editor-mic">${MIC_ICON}</button><div id="chat-editor-voice-meter" hidden></div>` : ''}
           <button class="btn" type="button" id="chat-editor-file" title="${T('Insert the text of a file in the message, to trim it before sending. To send the file as it is, attach it instead.', 'Insérer le texte d\'un fichier dans le message, pour l\'élaguer avant l\'envoi. Pour envoyer le fichier tel quel, joignez-le plutôt.')}">${T('Insert text from a file…', 'Insérer le texte d\'un fichier…')}</button>
           <input type="file" id="chat-editor-input" accept="${TEXT_FILE_ACCEPT}" hidden>
           <span class="chat-editor-count" aria-live="polite"></span>
@@ -938,18 +938,11 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     meter: panel.querySelector('#chat-voice-meter'),
   })
   if (micButton) panel.classList.add('has-mic')
-  // Dictée dans le grand éditeur : même reconnaissance, texte ajouté à ce message.
+  // Dictée dans le grand éditeur : même reconnaissance, texte ajouté à ce message, vu-mètre
+  // à côté du micro pendant l'écoute.
   const editorMic = panel.querySelector('#chat-editor-mic')
-  const editorVoiceBox = panel.querySelector('#chat-editor-voice')
   const editorVoiceMeter = panel.querySelector('#chat-editor-voice-meter')
   const editorVoiceInterim = panel.querySelector('#chat-editor-voice-interim')
-  // La ligne de la dictée n'occupe de place que si le vu-mètre ou le texte provisoire s'affiche.
-  const syncEditorVoice = () => {
-    const hide = editorVoiceMeter.hidden && editorVoiceInterim.hidden
-    if (editorVoiceBox.hidden !== hide) editorVoiceBox.hidden = hide
-  }
-  const voiceObserver = new MutationObserver(syncEditorVoice)
-  for (const el of [editorVoiceMeter, editorVoiceInterim]) voiceObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] })
   const editorVoice = editorMic && setupVoiceInput({
     button: editorMic,
     input: editorText,
