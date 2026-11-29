@@ -698,12 +698,13 @@ function camundaValidationForAgent(v) {
 }
 
 // Message d'état après un export pour Camunda : conditions écrites, tâches converties, reste à faire.
-function camundaSummary({ target, conditions, converted, left, forms: linkedForms, timers = [] }) {
+function camundaSummary({ target, conditions, converted, left, forms: linkedForms, decisions = 0, timers = [] }) {
   let msg = T(`Exported for Camunda ${target}: ${conditions} condition(s) written`, `Exporté pour Camunda ${target} : ${conditions} condition(s) écrite(s)`)
   if (converted) msg += T(`, ${converted} assigned task(s) turned into user tasks`, `, ${converted} tâche(s) assignée(s) passée(s) en tâche utilisateur`)
   if (left) msg += T(`, ${left} branch condition(s) to write in Camunda Modeler`, `, ${left} condition(s) de branche à écrire dans Camunda Modeler`)
   if (timers.length) msg += T(`, ${timers.length} timer(s) without a duration to set in Camunda Modeler before deploying`, `, ${timers.length} minuterie(s) sans durée à régler dans Camunda Modeler avant le déploiement`)
   if (linkedForms) msg += T(`, ${linkedForms} linked form(s) to deploy with it (Export > Task forms)`, `, ${linkedForms} formulaire(s) lié(s) à déployer avec lui (Exporter > Formulaires des tâches)`)
+  if (decisions) msg += T(`, ${decisions} task(s) calling a decision table to deploy with it (Export > Decisions (.dmn))`, `, ${decisions} tâche(s) qui appellent une table de décision à déployer avec lui (Exporter > Décisions (.dmn))`)
   return msg
 }
 
@@ -913,7 +914,7 @@ async function exportForAi({ format, name, returnFile = false, language }) {
     format,
     fileName: saved || `${base}.${file.ext}`,
     bytes,
-    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}), ...(file.summary.validation ? { validation: camundaValidationForAgent(file.summary.validation) } : {}) } } : {}),
+    ...(file.summary ? { camunda: { conditionsWritten: file.summary.conditions, tasksTurnedIntoUserTasks: file.summary.converted || 0, conditionsLeftToWrite: file.summary.left || 0, ...(file.summary.forms ? { linkedFormsToDeploy: file.summary.forms } : {}), ...(file.summary.decisions ? { decisionTasksToDeployWithDmn: file.summary.decisions } : {}), ...(file.summary.timers?.length ? { timersWithoutValue: file.summary.timers, warning: 'The engine will refuse to deploy this file: set each timer with update_elements timer (for example P5D), then export again.' } : {}), ...(file.summary.validation ? { validation: camundaValidationForAgent(file.summary.validation) } : {}) } } : {}),
     ...(saved ? { savedOnServer: `exports/${saved}` } : {}),
     ...(serverError ? { serverSaveFailed: serverError } : {}),
     downloadOffered: true,

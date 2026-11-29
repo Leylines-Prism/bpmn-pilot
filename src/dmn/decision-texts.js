@@ -31,3 +31,16 @@ export function describeTable(d) {
   ].join(' · ')
 }
 
+// Messages de lecture d'un document DMN (dmn-model.js, dmn-moddle) dans la langue de l'interface.
+export function dmnErrorText(err) {
+  const msg = String(err?.message || err || '')
+  if (lang !== 'fr') return msg
+  if (/^empty DMN document/.test(msg)) return 'le fichier est vide.'
+  if (/^DMN document too large/.test(msg)) return 'le fichier dépasse 2 Mo.'
+  if (/^no decision in this DMN document/.test(msg)) return 'ce fichier ne contient aucune décision.'
+  if (/^not a DMN document|failed to parse document as/.test(msg)) return 'ce n\'est pas un document DMN.'
+  if (/^unsupported DMN version/.test(msg)) return 'cette version de DMN n\'est pas prise en charge.'
+  const where = /line: (\d+)\s+column: (\d+)/.exec(msg)
+  if (/unparsable content|unclosed tag|unexpected end|missing namespace/.test(msg)) return `le XML est mal formé${where ? ` (ligne ${Number(where[1]) + 1}, colonne ${where[2]})` : ''}.`
+  return msg
+}

@@ -9,6 +9,8 @@ import { setupDmnSwitch, setDmn, isDmnShown } from './dmn-switch.js'
 import { routingHint } from './decision-routing.js'
 import { ruleTasks } from './decision-store.js'
 import { decisionTableAsk } from '../ai/prompts.js'
+import { dmnErrorText } from './decision-texts.js'
+import { summarize } from './dmn-model.js'
 
 export function setupDecisions({ modeler, library, download, baseName, setStatus, askCopilot }) {
   const service = createDecisionService(modeler)
@@ -77,7 +79,15 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
   }
 
   // Ajoute un document DMN au diagramme ; lie la tâche à sa première décision si on en donne une.
+  // Une décision dont le nom existe déjà fait demander confirmation ; refusé, rien n'est ajouté
+  // et la fonction renvoie null.
   async function addToDiagram(xml, task) {
+    const [added, present] = await Promise.all([summarize(xml), service.getSummary()])
+    const names = new Set(present.decisions.map((d) => (d.name || '').trim().toLowerCase()).filter(Boolean))
+    const twins = added.decisions.filter((d) => names.has((d.name || '').trim().toLowerCase())).map((d) => d.name)
+    if (twins.length && !confirm(T(
+      `This diagram already has a decision named ${twins.map((n) => `“${n}”`).join(', ')}. Add a second copy anyway? Its ids get a suffix (_2).`,
+      `Ce diagramme a déjà une décision nommée ${twins.map((n) => `« ${n} »`).join(', ')}. Ajouter quand même une deuxième copie ? Ses id recevront un suffixe (_2).`))) return null
     const merged = await service.importDmn(xml)
     if (task && merged.decisions.length) await service.link(elementRegistry.get(task.id) || task, merged.decisions[0])
     const renamed = Object.keys(merged.renamed).length
@@ -101,19 +111,23 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
 
   async function importDmnFile(file, task = null) {
     try {
-      const { merged, message } = await addToDiagram(await file.text(), task)
+      const added = await addToDiagram(await file.text(), task)
+      if (!added) return
+      const { merged, message } = added
       setDmn(true)
       setStatus(message)
       await open({ decisionId: task ? merged.decisions[0] : undefined, task, view: task ? 'table' : 'drd' })
     } catch (err) {
-      alert(T('This .dmn file cannot be opened: ', 'Ce fichier .dmn ne s\'ouvre pas : ') + err.message)
+      alert(T('This .dmn file cannot be opened: ', 'Ce fichier .dmn ne s\'ouvre pas : ') + dmnErrorText(err))
     }
   }
 
   async function importFromLibrary(row, task) {
     const item = await library.getItem(row)
     if (!item) throw new Error(T('this decision model no longer exists', 'ce modèle de décision n\'existe plus'))
-    const { merged, message } = await addToDiagram(item.xml, task)
+    const added = await addToDiagram(item.xml, task)
+    if (!added) return ''
+    const { merged, message } = added
     if (task && merged.decisions.length) await open({ decisionId: merged.decisions[0], task })
     return message
   }
@@ -135,7 +149,7 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
         ref = { place: saved.place, id: saved.id }
         return saved.message
       },
-      addToDiagram: async (xml) => (await addToDiagram(xml)).message,
+      addToDiagram: async (xml) => (await addToDiagram(xml))?.message || '',
     })
   }
 
@@ -145,7 +159,9 @@ export function setupDecisions({ modeler, library, download, baseName, setStatus
     importFileFor,
     importFromLibrary,
     listLibraryModels: () => library.listDecisionModels(),
-    labels: () => ({ inputLabel: T('Input', 'Entrée'), outputLabel: T('Output', 'Sortie') }),
+    labels: () => ({ inputLabel: T('Input', 'Entrée'), outputLabel: T('Output', 'Sortie'), modelName: T('Decisions', 'Décisions') }),
+    // Modèle illisible : téléchargé tel qu'il est rangé, pour le réparer à la main.
+    exportRaw: () => download(service.getXml(), `${fileName()}.dmn`, 'application/xml'),
     copilotReady: () => document.documentElement.classList.contains('copilot-ready'),
     askCopilot: (task) => {
       const ask = decisionTableAsk({ task: { id: task.id, name: nameOf(task) } })

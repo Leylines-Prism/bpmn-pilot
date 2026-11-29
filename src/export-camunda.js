@@ -19,6 +19,10 @@
 //   src/forms/form-store.js) : le compte rendu dit combien, à déployer avec Exporter > Formulaires.
 //   Camunda 7 : durée de conservation de l'historique (camunda:historyTimeToLive),
 //   exigée par les versions récentes, à 180 jours comme dans Camunda Modeler.
+// - une tâche de règle métier liée à une table (bpmnpilot:decisionRef) appelle la décision :
+//   zeebe:calledDecision pour Camunda 8 (déjà rangé par BPMN Pilot), camunda:decisionRef,
+//   camunda:resultVariable et camunda:mapDecisionResult pour Camunda 7. Le compte rendu dit
+//   combien, à déployer avec Exporter > Décisions (.dmn).
 // Rien n'est inventé au-delà : les types de travail des tâches de service, les messages
 // et les minuteries restent à régler dans Camunda Modeler, qui les signale.
 
@@ -117,7 +121,7 @@ export async function toCamunda(moddle, xml, target) {
   // Une version déjà marquée pour l'autre moteur est remplacée.
   delete defs.$attrs[target === 8 ? 'xmlns:camunda' : 'xmlns:zeebe']
 
-  const summary = { processes: 0, conditions: 0, userTasks: 0, assignees: 0, converted, left: 0, forms: 0, timers: [] }
+  const summary = { processes: 0, conditions: 0, userTasks: 0, assignees: 0, converted, left: 0, forms: 0, decisions: 0, timers: [] }
   const processes = defs.rootElements.filter((e) => e.$type === 'bpmn:Process')
   for (const process of processes) {
     process.isExecutable = true
@@ -156,6 +160,29 @@ export async function toCamunda(moddle, xml, target) {
         }
       }
       if (target === 8 && (el.extensionElements?.values || []).some((v) => /(^|:)formDefinition$/i.test(v.$type) && (v.formId || v.$attrs?.formId))) summary.forms++
+      // Table de décision liée : Camunda 8 lit zeebe:calledDecision, Camunda 7 camunda:decisionRef.
+      const decisionRef = el.$type === 'bpmn:BusinessRuleTask' ? (el.get?.('bpmnpilot:decisionRef') || el.$attrs?.['bpmnpilot:decisionRef'] || '').trim() : ''
+      if (decisionRef) {
+        summary.decisions++
+        const isCalled = (v) => /(^|:)calledDecision$/i.test(v.$type)
+        const called = (el.extensionElements?.values || []).find(isCalled)
+        if (target === 7) {
+          const resultVariable = called?.resultVariable || called?.$attrs?.resultVariable || 'result'
+          el.$attrs['camunda:decisionRef'] = decisionRef
+          el.$attrs['camunda:resultVariable'] = resultVariable
+          // Une règle retenue, ses sorties par nom : le plus proche de la variable de Camunda 8.
+          el.$attrs['camunda:mapDecisionResult'] = 'singleResult'
+          if (called) {
+            el.extensionElements.values = el.extensionElements.values.filter((v) => !isCalled(v))
+            if (!el.extensionElements.values.length) el.extensionElements = undefined
+          }
+        } else if (!called) {
+          const attrs = { decisionId: decisionRef, resultVariable: 'result' }
+          const ext = el.extensionElements || moddle.create('bpmn:ExtensionElements', { values: [] })
+          ext.values = [...(ext.values || []), moddle.getPackage?.('zeebe') ? moddle.create('zeebe:CalledDecision', attrs) : moddle.createAny('zeebe:calledDecision', ZEEBE_NS, attrs)]
+          el.extensionElements = ext
+        }
+      }
       if (el.$type !== 'bpmn:ExclusiveGateway' && el.$type !== 'bpmn:InclusiveGateway') continue
       const outgoing = el.outgoing || []
       if (outgoing.length < 2) continue
