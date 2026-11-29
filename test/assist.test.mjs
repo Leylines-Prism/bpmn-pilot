@@ -260,3 +260,62 @@ test('a failed critique call is reported as such, and the drawing still runs', a
   assert.equal(events.find((e) => e.type === 'critique').failed, 'error')
   assert.equal(calls, 2)
 })
+
+// Relecture du dessin par rapport à la demande.
+import { parseReview, diagramOutline, runReview, reviewNote } from '../src/ai/assist.js'
+
+test('the review reply is read, with unknown kinds folded into missing', () => {
+  const list = parseReview('ok {"differences":[{"kind":"lane","quote":"the manager","detail":"Approve is in the Employee lane"},{"kind":"odd","detail":"x"},{"detail":""}]}')
+  assert.equal(list.length, 2)
+  assert.equal(list[0].kind, 'lane')
+  assert.equal(list[1].kind, 'missing')
+  assert.equal(parseReview('no json'), null)
+  assert.deepEqual(parseReview('{"differences":[]}'), [])
+})
+
+test('the outline names shapes with their lane, and flows by names', () => {
+  const outline = diagramOutline({
+    shapes: [
+      { id: 'L1', type: 'bpmn:Lane', name: 'Manager' },
+      { id: 'T1', type: 'bpmn:UserTask', name: 'Approve', lane: 'L1' },
+      { id: 'E1', type: 'bpmn:EndEvent', eventDefinition: 'bpmn:ErrorEventDefinition' },
+    ],
+    connections: [{ id: 'F1', type: 'bpmn:SequenceFlow', source: 'T1', target: 'E1', name: 'rejected' }],
+  })
+  assert.match(outline, /T1 \[UserTask\] "Approve" in lane "Manager"/)
+  assert.match(outline, /E1 \[EndEvent, Error\] \(no name\)/)
+  assert.match(outline, /"Approve" -> E1 \[SequenceFlow\] "rejected"/)
+})
+
+test('the review runs only when asked, after a change, on a long request, and leaves a note', async () => {
+  const long = 'x'.repeat(250)
+  const events = []
+  let calls = 0
+  const call = async (system, user) => {
+    calls++
+    assert.match(user, /REQUEST \(word for word\):\nx{250}/)
+    return '{"differences":[{"kind":"missing","quote":"","detail":"No end for a refusal"}]}'
+  }
+  const executeTool = async () => ({ shapes: [], connections: [] })
+  const base = { text: long, executeTool, call, emit: (e) => events.push(e) }
+  await runReview({ ...base, assist: {}, touched: true, conv: {} })
+  await runReview({ ...base, assist: { review: true }, touched: false, conv: {} })
+  await runReview({ ...base, assist: { review: true }, touched: true, text: 'short', conv: {} })
+  assert.equal(calls, 0)
+  const conv = {}
+  await runReview({ ...base, assist: { review: true }, touched: true, conv })
+  assert.equal(calls, 1)
+  assert.equal(events.at(-1).type, 'review')
+  assert.equal(events.at(-1).differences.length, 1)
+  assert.equal(conv.pendingNote, reviewNote(events.at(-1).differences))
+})
+
+test('a failed review call is reported, not thrown', async () => {
+  const events = []
+  await runReview({
+    assist: { review: true }, touched: true, text: 'y'.repeat(300), conv: {},
+    executeTool: async () => ({ shapes: [] }), call: async () => { throw new Error('down') },
+    emit: (e) => events.push(e), log: () => {},
+  })
+  assert.deepEqual(events.at(-1), { type: 'review', differences: [], failed: 'error' })
+})

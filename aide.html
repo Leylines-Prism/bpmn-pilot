@@ -662,12 +662,13 @@
         <figure><img src="/src/help/img/fr-ia-controles.webp" width="360" height="1235" alt="Panneau du co-pilote après une demande d'achat : trois points à clarifier marqués Bloquant, Important et Mineur, la réponse avec ses hypothèses, le rapport 6/6 contrôles réussis avec 1 correction demandée et 1 retenue, la ligne fournisseur, modèle, durée et date, le bouton Relancer depuis la même source et la ligne de destination au-dessus du champ." loading="lazy" /><figcaption>Points à clarifier, rapport de contrôle, traçabilité et destination, autour d'une réponse.</figcaption></figure>
         <ul>
           <li><strong>Critique de la demande.</strong> Avant de dessiner une description longue ou un fichier, le modèle relève ce qui est flou ou manque (acteurs, déclencheur, exceptions, délais), avec une gravité et la question à trancher. Il dessine aussitôt, en listant ses hypothèses. Répondez dans le message suivant pour affiner.</li>
-          <li><strong>Rapport de contrôle.</strong> Après chaque modification, l'éditeur vérifie le diagramme lui-même, sans IA, par six contrôles (tableau ci-dessous).</li>
+          <li><strong>Rapport de contrôle.</strong> Après chaque modification, l'éditeur vérifie le diagramme lui-même, sans IA, par sept contrôles (tableau ci-dessous).</li>
           <li><strong>Autocorrection.</strong> Si un contrôle échoue, le modèle corrige, deux tours au plus. Une correction qui n'améliore rien est annulée.</li>
+          <li><strong>Relecture par rapport à la demande.</strong> Une fois le dessin fini, le même modèle relit le diagramme à partir de vos seuls mots, sans le reste de la conversation, et liste les écarts : étape oubliée, étape non demandée, sorties d'une décision, rôle dans le mauvais couloir. Demandez « corrige les écarts » pour les corriger. Mêmes conditions que la critique : un message d'au moins 200 caractères ou un fichier joint.</li>
           <li><strong>Traçabilité.</strong> Fournisseur, modèle, durée, heure et fichiers joints sont notés sous chaque réponse. <span class="uib">Relancer depuis la même source</span> rejoue la demande, par exemple avec un autre modèle.</li>
           <li><strong>Destination.</strong> Une ligne au-dessus du champ dit où part le message.</li>
         </ul>
-        <p>La critique et l'autocorrection coûtent des requêtes en plus. <span class="ui">Critique de la demande et autocorrection</span>, dans <span class="uib">Options</span>, les coupe.</p>
+        <p>La critique, l'autocorrection et la relecture coûtent des requêtes en plus. <span class="ui">Critique de la demande, autocorrection et relecture</span>, dans <span class="uib">Options</span>, les coupe.</p>
         <div class="table-wrap"><table class="checks-table">
           <thead><tr><th>Contrôle</th><th>Signale par exemple</th></tr></thead>
           <tbody>
@@ -677,10 +678,11 @@
             <tr><td>Diagramme (DI)</td><td>élément du modèle jamais dessiné, forme sans dimensions, flux avec moins de deux points, élément dessiné deux fois, dessin qui renvoie à un élément absent</td></tr>
             <tr><td>Réimport bpmn-js</td><td>avertissement de bpmn-js en relisant le document, en plus de ceux déjà relevés par le métamodèle</td></tr>
             <tr><td>bpmnlint</td><td>erreur des règles recommandées : élément isolé, début ou fin manquant, élément sans nom, passerelle superflue… (les avertissements sont comptés sans faire échouer le contrôle)</td></tr>
+            <tr><td>Dessin lisible</td><td>deux formes qui se chevauchent ; en avertissements, sans faire échouer le contrôle : étiquette posée sur une forme ou sur une autre étiquette, flux qui traverse une étiquette</td></tr>
           </tbody>
         </table></div>
         <h3 id="controles-mcp">Avec un agent MCP</h3>
-        <p>En <a href="#docker">version Docker</a><!-- online -->, comme en ligne avec un <a href="#agent-local">agent local</a><!-- /online -->, <code>validate_diagram</code> rend le même rapport à un agent MCP, et le prompt <code>critique_description</code> fait la critique. L'agent n'a pas de boucle d'autocorrection : les règles que lui donne le serveur lui demandent d'appeler <code>validate_diagram</code> en fin de dessin.</p>
+        <p>En <a href="#docker">version Docker</a><!-- online -->, comme en ligne avec un <a href="#agent-local">agent local</a><!-- /online -->, <code>validate_diagram</code> rend le même rapport à un agent MCP, le prompt <code>critique_description</code> fait la critique, et <code>review_against_request</code> la relecture par rapport à la demande. L'agent n'a pas de boucle d'autocorrection : les règles que lui donne le serveur lui demandent d'appeler <code>validate_diagram</code> en fin de dessin.</p>
       </section>
 
       <section id="exemples-prompts">
@@ -890,7 +892,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>les constats : <strong>Erreur</strong> en rouge, <strong>Avertissement</strong> en orange, <strong>À compléter</strong> en jaune, et leur source ;</li>
           <li>les axes d'amélioration par priorité, et les <a href="#objectifs">objectifs</a> atteints ou non ;</li>
           <li>après une simulation, la carte de chaleur et ses chiffres, et les instances bloquées sur une convergence ;</li>
-          <li>les six <a href="#controles-ia">contrôles</a>, les <a href="#decisions-dmn">tables de décision</a>, les activités par couloir et la séquence complète.</li>
+          <li>les sept <a href="#controles-ia">contrôles</a>, les <a href="#decisions-dmn">tables de décision</a>, les activités par couloir et la séquence complète.</li>
         </ul>
         <p>Il signale ce qui manque : passerelles sans question, flux sans réponse, activités sans documentation. Il s'enrichit de ce que vous renseignez, comme la <a href="#fiche-identite">fiche d'identité</a>, le RACI, le potentiel d'IA et les risques. Le document Word se reprend aux couleurs de votre organisation.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Analyse du Co-pilote</span> lui demande une lecture du processus : il lance 100 jetons, lit le rapport et enregistre une synthèse (goulots, chemins rares, risques, pistes), reliée aux éléments. L'analyse est gardée dans le fichier .bpmn, et le rapport la présente signée du modèle et datée, à valider. Il prévient si le diagramme a changé depuis.</p>
@@ -972,6 +974,14 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>une tâche de règle métier liée à une table appelle sa décision (<code>zeebe:calledDecision</code> pour Camunda 8, <code>camunda:decisionRef</code> pour Camunda 7). Le fichier <code>.dmn</code> se déploie avec lui.</li>
         </ul>
         <p>Le diagramme ouvert ne change pas. Formulaires, connecteurs et variables restent à définir dans Camunda.</p>
+        <h3 id="validation-camunda">Validation Camunda</h3>
+        <p>À chaque export, le fichier produit passe par les règles que Camunda publie lui-même (<code>bpmnlint-plugin-camunda-compat</code>, celles de Camunda Modeler), pour Camunda 8.10 ou 7.24. La barre d'état dit « validé pour Camunda 8.10 », ou ce qui reste. S'il y a quelque chose à voir, une fenêtre range les remarques en trois groupes :</p>
+        <ul>
+          <li><strong>Non pris en charge</strong> : un élément ou un réglage que cette version refuse. C'est le diagramme qui doit changer, sinon le déploiement échoue.</li>
+          <li><strong>À compléter dans Camunda Modeler</strong> : un réglage du moteur qu'un modèle de documentation ne porte pas, comme le type de travail d'une tâche de service ou le message d'un événement. Normal avant un déploiement.</li>
+          <li><strong>Avertissements</strong> : ils n'empêchent pas le déploiement.</li>
+        </ul>
+        <p>Les messages sont ceux de Camunda, en anglais. Pour Camunda 7, le jeu de règles publié ne vérifie que la durée de conservation de l'historique, que l'export écrit toujours. Un agent MCP obtient la même validation avec <code>validate_diagram</code> et <code>target</code>, ou dans le résultat de <code>export_diagram</code>.</p>
       </section>
 
       <section id="decisions-dmn" class="expert-part">
@@ -1125,6 +1135,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         </ol>
         <figure><img src="/src/help/img/fr-agent-local.webp" width="720" height="658" alt="Fenêtre Connecter un agent : choix de l'agent (Claude Desktop, Claude Code, VS Code, Cursor), bouton Télécharger bpmn-pilot.mcpb et interrupteur Agent local, qui relie cet onglet au relais de l'ordinateur." loading="lazy" /><figcaption>La fenêtre Connecter un agent de la version en ligne.</figcaption></figure>
         <p>L'agent travaille dans le dernier onglet utilisé : gardez-le ouvert. Un export (BPMN, PNG, SVG, PDF, Word, Excel, rapport…) revient directement à l'agent, ou attend derrière <span class="uib">Télécharger</span>. Safari bloque la connexion d'une page HTTPS vers l'ordinateur : utilisez Chrome, Edge ou Firefox. Ce qui circule : <a href="#confidentialite">Confidentialité</a>. Les assistants utilisés dans un onglet du navigateur (claude.ai, ChatGPT, Le Chat…) s'exécutent sur les serveurs de leur éditeur et ne peuvent pas joindre votre ordinateur : prenez leur application de bureau, ou un agent comme Claude Code.</p>
+        <p>Avec Claude Code, le plugin BPMN Pilot règle la même connexion et ajoute une compétence (skill) de modélisation : elle relit la demande, dessine, contrôle et compare le dessin à la demande. Dans un terminal : <code>claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot</code>. La fenêtre <span class="ui">Connecter un agent</span> donne la commande.</p>
       </section>
       <!-- /online -->
 
@@ -1144,7 +1155,8 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <li>le mode sans écran, où l'agent travaille sans onglet ouvert.</li>
         </ul>
         <p>Le serveur MCP s'adresse aux agents installés sur un poste ou un serveur de votre réseau. Les assistants utilisés dans un onglet du navigateur (claude.ai, ChatGPT, Le Chat…) ne peuvent pas le joindre : voir les <a href="#faq">questions fréquentes</a>.</p>
-        <p>Le serveur MCP donne aussi à l'agent des règles de modélisation et des prompts prêts à l'emploi, dans son menu de prompts ou en commandes (<code>/mcp__bpmn-pilot__review_diagram</code> dans Claude Code) : <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, et pour le <a href="#experts-bpmn">mode Expert</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. Les <a href="#exemples-prompts">exemples de prompts</a> conviennent aussi.</p>
+        <p>Le serveur MCP donne aussi à l'agent des règles de modélisation et des prompts prêts à l'emploi, dans son menu de prompts ou en commandes (<code>/mcp__bpmn-pilot__review_diagram</code> dans Claude Code) : <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>review_against_request</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, et pour le <a href="#experts-bpmn">mode Expert</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. Les <a href="#exemples-prompts">exemples de prompts</a> conviennent aussi.</p>
+        <p>Avec Claude Code, le plugin <code>bpmn-pilot-docker</code> règle la connexion et ajoute une compétence (skill) qui enchaîne ces étapes : relecture de la demande, dessin, contrôle, comparaison du dessin à la demande. La fenêtre <span class="ui">Connecter un agent</span> donne la commande, avec l'adresse du serveur et le jeton.</p>
         <h3 id="sans-navigateur">Sans navigateur ouvert (mode sans écran)</h3>
         <p>Par défaut, l'agent dessine dans un onglet ouvert de l'éditeur. Avec <code>docker-compose.headless.yml</code> à la place de <code>docker-compose.image.yml</code> (voir le README), il n'en a pas besoin : le service <code>renderer</code>, un Chromium sans écran isolé d'Internet et des clés API, ouvre l'éditeur dans un onglet invisible, fermé après 5 minutes sans appel. Le diagramme est enregistré dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, sous un nom comme « Agent 2026-11-28 14h05 », et l'agent le retrouve à l'appel suivant, même après cette fermeture. Sans onglet ouvert, les documents suivent la langue des libellés du diagramme.</p>
         <p>Si vous ouvrez l'éditeur pendant ce temps, un bandeau le signale. <span class="uib">Ouvrir</span> charge le diagramme dans votre onglet, et l'agent y poursuit son travail ; sans ce clic, il ne touche jamais à votre diagramme. Si votre onglet utilise le co-pilote par clé API, l'agent reste dans l'onglet invisible : chaque IA a son diagramme. Avec l'option <code>returnFile</code>, <code>export_diagram</code> renvoie le fichier à l'agent.</p>

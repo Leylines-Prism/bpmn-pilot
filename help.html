@@ -662,12 +662,13 @@
         <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1235" alt="AI co-pilot panel after a purchase request: three points to clarify marked Blocking, Important and Minor, the answer with its assumptions, the report 6/6 checks passed with 1 correction requested and 1 kept, the provider, model, duration and date line, the Retry from the same source button and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
         <ul>
           <li><strong>Request review.</strong> Before drawing a long description or a file, the model lists what is unclear or missing (actors, trigger, exceptions, delays), with a severity and the question to settle. It draws right away, listing its assumptions. Answer in your next message to refine.</li>
-          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through six checks (table below).</li>
+          <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through seven checks (table below).</li>
           <li><strong>Self-correction.</strong> If a check fails, the model fixes it, two rounds at most. A fix that improves nothing is dropped.</li>
+          <li><strong>Comparison with the request.</strong> Once the drawing is done, the same model reads the diagram again from your words only, without the rest of the conversation, and lists the differences: missing step, step not requested, outcomes of a decision, role in the wrong lane. Ask "fix the differences" to correct them. Same conditions as the review: a message of 200 characters or more, or an attached file.</li>
           <li><strong>Traceability.</strong> Provider, model, duration, time and attached files are noted under each answer. <span class="uib">Retry from the same source</span> replays the request, for instance with another model.</li>
           <li><strong>Destination.</strong> A line above the input says where the message goes.</li>
         </ul>
-        <p>Review and self-correction cost extra requests. <span class="ui">Review the request and correct automatically</span>, in <span class="uib">Options</span>, turns them off.</p>
+        <p>Review, self-correction and comparison cost extra requests. <span class="ui">Review the request, correct automatically and compare with the request</span>, in <span class="uib">Options</span>, turns them off.</p>
         <div class="table-wrap"><table class="checks-table">
           <thead><tr><th>Check</th><th>Reports for example</th></tr></thead>
           <tbody>
@@ -677,10 +678,11 @@
             <tr><td>Diagram (DI)</td><td>model element never drawn, shape without bounds, flow with fewer than two points, element drawn twice, drawing pointing to a missing element</td></tr>
             <tr><td>bpmn-js reimport</td><td>bpmn-js warning when reading the document again, beyond those already raised by the metamodel</td></tr>
             <tr><td>bpmnlint</td><td>error from the recommended rules: isolated element, missing start or end, element without a name, superfluous gateway… (warnings are counted without failing the check)</td></tr>
+            <tr><td>Readable drawing</td><td>two shapes that overlap; as warnings, without failing the check: label lying on a shape or on another label, flow crossing a label</td></tr>
           </tbody>
         </table></div>
         <h3 id="checks-mcp">With an MCP agent</h3>
-        <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, <code>validate_diagram</code> returns the same report to an MCP agent, and the <code>critique_description</code> prompt does the review. The agent has no self-correction loop: the rules the server gives it ask it to call <code>validate_diagram</code> when it finishes drawing.</p>
+        <p>In the <a href="#docker">Docker version</a><!-- online -->, and online with a <a href="#local-agent">local agent</a><!-- /online -->, <code>validate_diagram</code> returns the same report to an MCP agent, the <code>critique_description</code> prompt does the review, and <code>review_against_request</code> the comparison with the request. The agent has no self-correction loop: the rules the server gives it ask it to call <code>validate_diagram</code> when it finishes drawing.</p>
       </section>
 
       <section id="prompt-examples">
@@ -890,7 +892,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>findings: <strong>Error</strong> in red, <strong>Warning</strong> in orange, <strong>To complete</strong> in yellow, with their source;</li>
           <li>improvement areas by priority, and <a href="#process-goals">goals</a> met or not;</li>
           <li>after a simulation, the heatmap and its figures, and the instances blocked on a merge;</li>
-          <li>the six <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
+          <li>the seven <a href="#ai-checks">checks</a>, the <a href="#dmn-decisions">decision tables</a>, activities by lane and the full sequence.</li>
         </ul>
         <p>It flags what is missing: gateways without a question, flows without an answer, activities without documentation. It grows with what you fill in, such as the <a href="#process-identity">process identity</a>, RACI, AI potential and risks. The Word document can be restyled in your organization's colors.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilot analysis</span> asks it for a reading of the process: it runs 100 tokens, reads the report and saves a summary (bottlenecks, rare paths, risks, ideas), linked to the elements. The analysis is kept in the .bpmn file, and the report shows it signed with the model and date, for review. It warns you if the diagram changed since.</p>
@@ -972,6 +974,14 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>a business rule task linked to a table calls its decision (<code>zeebe:calledDecision</code> for Camunda 8, <code>camunda:decisionRef</code> for Camunda 7). The <code>.dmn</code> file is deployed with it.</li>
         </ul>
         <p>The open diagram does not change. Forms, connectors and variables are still to be defined in Camunda.</p>
+        <h3 id="camunda-check">Camunda check</h3>
+        <p>On every export, the file goes through the rules Camunda publishes itself (<code>bpmnlint-plugin-camunda-compat</code>, those of Camunda Modeler), for Camunda 8.10 or 7.24. The status bar says "validated for Camunda 8.10", or what remains. When there is something to see, a window sorts the findings into three groups:</p>
+        <ul>
+          <li><strong>Not supported</strong>: an element or setting this version refuses. The diagram must change, or the deployment fails.</li>
+          <li><strong>To complete in Camunda Modeler</strong>: an engine setting a documentation model does not carry, such as the job type of a service task or the message of an event. Normal before a deployment.</li>
+          <li><strong>Warnings</strong>: they do not prevent the deployment.</li>
+        </ul>
+        <p>The messages are Camunda's, in English. For Camunda 7, the published rule set only checks the history time to live, which the export always writes. An MCP agent gets the same check with <code>validate_diagram</code> and <code>target</code>, or in the result of <code>export_diagram</code>.</p>
       </section>
 
       <section id="dmn-decisions" class="expert-part">
@@ -1125,6 +1135,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         </ol>
         <figure><img src="/src/help/img/en-agent-local.webp" width="720" height="622" alt="Connect an agent window: agent choice (Claude Desktop, Claude Code, VS Code, Cursor), Download bpmn-pilot.mcpb button and Local agent switch, which connects this tab to the computer's relay." loading="lazy" /><figcaption>The Connect an agent window of the online version.</figcaption></figure>
         <p>The agent works in the tab used last: keep it open. An export (BPMN, PNG, SVG, PDF, Word, Excel, report…) comes back to the agent directly, or waits behind <span class="uib">Download</span>. Safari blocks the connection from an HTTPS page to the computer: use Chrome, Edge or Firefox. What goes where: <a href="#privacy">Privacy</a>. Assistants used in a browser tab (claude.ai, ChatGPT, Le Chat…) run on their vendor's servers and cannot reach your computer: use their desktop app, or an agent such as Claude Code.</p>
+        <p>With Claude Code, the BPMN Pilot plugin sets up the same connection and adds a modeling skill: it reviews the request, draws, checks and compares the drawing with the request. In a terminal: <code>claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot</code>. The <span class="ui">Connect an agent</span> window gives the command.</p>
       </section>
       <!-- /online -->
 
@@ -1144,7 +1155,8 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li>the headless mode, where the agent works with no tab open.</li>
         </ul>
         <p>The MCP server is meant for agents installed on a computer or a server of your network. Assistants used in a browser tab (claude.ai, ChatGPT, Le Chat…) cannot reach it: see the <a href="#faq">FAQ</a>.</p>
-        <p>The MCP server also gives the agent modeling rules and ready-made prompts, in the agent's prompt menu or as commands (<code>/mcp__bpmn-pilot__review_diagram</code> in Claude Code): <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, and for <a href="#bpmn-experts">Expert mode</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. The <a href="#prompt-examples">prompt examples</a> work too.</p>
+        <p>The MCP server also gives the agent modeling rules and ready-made prompts, in the agent's prompt menu or as commands (<code>/mcp__bpmn-pilot__review_diagram</code> in Claude Code): <code>model_process</code>, <code>model_collaboration</code>, <code>review_diagram</code>, <code>tidy_diagram</code>, <code>critique_description</code>, <code>review_against_request</code>, <code>add_agent_step</code>, <code>write_user_stories</code>, and for <a href="#bpmn-experts">Expert mode</a> <code>propose_probabilities</code>, <code>rate_ai_potential</code>, <code>analyze_process</code>, <code>assess_compliance</code>, <code>model_from_event_log</code>, <code>fill_decision_table</code>. The <a href="#prompt-examples">prompt examples</a> work too.</p>
+        <p>With Claude Code, the <code>bpmn-pilot-docker</code> plugin sets up the connection and adds a skill that chains these steps: review of the request, drawing, checks, comparison of the drawing with the request. The <span class="ui">Connect an agent</span> window gives the command, with the server address and the token.</p>
         <h3 id="without-browser">Without an open browser (headless mode)</h3>
         <p>By default, the agent draws in an open editor tab. With <code>docker-compose.headless.yml</code> instead of <code>docker-compose.image.yml</code> (see the README), it needs no tab: the <code>renderer</code> service, a headless Chromium cut off from the internet and the API keys, opens the editor in an invisible tab, closed after 5 minutes without a call. The diagram is saved in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, under a name such as "Agent 2026-11-28 14h05", and the agent finds it again on the next call, even after that closing. With no tab open, documents follow the language of the diagram's labels.</p>
         <p>If you open the editor meanwhile, a banner says so. <span class="uib">Open</span> loads the diagram in your tab, and the agent carries on there; without that click, it never touches your diagram. If your tab uses the co-pilot with an API key, the agent stays in the invisible tab: each AI has its own diagram. With the <code>returnFile</code> option, <code>export_diagram</code> returns the file to the agent.</p>

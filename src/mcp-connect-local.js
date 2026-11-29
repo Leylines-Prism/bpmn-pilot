@@ -71,6 +71,11 @@ export function setupLocalMcpConnect({ badge, onChange }) {
       <div class="agent-panel" data-agent="code">
         <p class="hint">${T('In a terminal, paste this command and press Enter (needs Node.js 20 or later):', 'Dans un terminal, collez cette commande et appuyez sur Entrée (Node.js 20 ou plus requis) :')}</p>
         ${code('mcp-local-code')}
+        <p class="hint">${T(
+          'Or install the BPMN Pilot plugin: the same connection, plus a skill that reviews the request, draws, checks and compares the drawing with the request.',
+          'Ou installez le plugin BPMN Pilot : la même connexion, plus une compétence (skill) qui relit la demande, dessine, contrôle et compare le dessin à la demande.',
+        )}</p>
+        ${code('mcp-local-plugin')}
       </div>
       <div class="agent-panel" data-agent="vscode">
         <p class="hint">${T(
@@ -114,6 +119,7 @@ export function setupLocalMcpConnect({ badge, onChange }) {
   const $ = (sel) => dialog.querySelector(sel)
   const set = (id, text) => { $(`#${id} code`).textContent = text }
   set('mcp-local-code', `claude mcp add bpmn-pilot -- npx ${NPX.join(' ')}`)
+  set('mcp-local-plugin', 'claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot')
   set('mcp-local-vscode', compact({ servers: { 'bpmn-pilot': { command: 'npx', args: NPX } } }))
   set('mcp-local-generic', compact({ mcpServers: { 'bpmn-pilot': { command: 'npx', args: NPX } } }))
 

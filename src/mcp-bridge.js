@@ -336,6 +336,21 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     return notes
   }
 
+  // Validation Camunda du fichier que produirait Exporter > BPMN pour Camunda (src/camunda-check.js).
+  async function camundaCheckOf(engine) {
+    const [{ toCamunda }, { checkCamundaInPage }, { xml }] = await Promise.all([import('./export-camunda.js'), import('./camunda-check.js'), modeler.saveXML({ format: true })])
+    const { xml: out } = await toCamunda(modeler.get('moddle'), xml, engine)
+    const v = await checkCamundaInPage(out, engine)
+    return {
+      version: v.version,
+      ok: v.ok,
+      readyToDeploy: v.ready,
+      ...(v.counts.unsupported ? { notSupported: v.unsupported } : {}),
+      ...(v.counts.todo ? { toCompleteInCamundaModeler: v.todo } : {}),
+      ...(v.counts.notes ? { warnings: v.notes } : {}),
+    }
+  }
+
   function describe(element) {
     const bo = getBusinessObject(element)
     const out = { id: element.id, type: element.type }
@@ -938,8 +953,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       return stepHistory('redo', steps)
     },
 
-    // Rapport complet (src/diagram-checks.js) : compteurs, six contrôles, et le détail de bpmnlint.
-    async validate_diagram() {
+    // Rapport complet (src/diagram-checks.js) : compteurs, sept contrôles, et le détail de bpmnlint.
+    async validate_diagram({ target } = {}) {
       const report = await checkDiagram(modeler)
       const decisionFindings = decisions ? (await decisions.check()).map(({ fr, ...f }) => f) : []
       const issues = (report.lint?.issues || []).map((issue) => {
@@ -949,16 +964,24 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       })
       // Erreurs : celles de bpmnlint, plus chaque problème des autres contrôles.
       const structural = report.checks.filter((c) => c.id !== 'lint' && !c.ok).reduce((n, c) => n + c.problems.length + (c.more || 0), 0)
+      // Avertissements de lisibilité : comptés sans faire échouer le contrôle.
+      const readability = report.checks.reduce((n, c) => n + (c.warnings?.length || 0) + (c.moreWarnings || 0), 0)
       return {
         errors: (report.lint?.errors || 0) + structural + decisionFindings.filter((f) => f.level === 'error').length,
-        warnings: (report.lint?.warnings || 0) + decisionFindings.filter((f) => f.level === 'warning').length,
+        warnings: (report.lint?.warnings || 0) + readability + decisionFindings.filter((f) => f.level === 'warning').length,
         infos: report.lint?.infos || 0,
         counts: report.counts,
         checks: report.checks
           .filter((c) => !c.skipped)
-          .map((c) => (c.ok ? { check: c.id, ok: true } : { check: c.id, ok: false, problems: c.problems, ...(c.more ? { more: c.more } : {}) })),
+          .map((c) => ({
+            check: c.id,
+            ok: c.ok,
+            ...(c.ok ? {} : { problems: c.problems, ...(c.more ? { more: c.more } : {}) }),
+            ...(c.warnings?.length ? { warnings: c.warnings, ...(c.moreWarnings ? { moreWarnings: c.moreWarnings } : {}) } : {}),
+          })),
         issues,
         ...(decisionFindings.length ? { decisions: decisionFindings } : {}),
+        ...(target ? { camunda: await camundaCheckOf(target === 'camunda7' ? 7 : 8) } : {}),
       }
     },
 

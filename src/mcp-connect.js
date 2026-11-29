@@ -43,6 +43,11 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
       <div class="agent-panel" data-agent="code">
         <p class="hint">${T('In a terminal, paste this command and press Enter:', 'Dans un terminal, collez cette commande et appuyez sur Entrée :')}</p>
         ${code('mcp-claude-code')}
+        <p class="hint">${T(
+          'Or install the BPMN Pilot plugin: the same connection, plus a skill that reviews the request, draws, checks and compares the drawing with the request.',
+          'Ou installez le plugin BPMN Pilot : la même connexion, plus une compétence (skill) qui relit la demande, dessine, contrôle et compare le dessin à la demande.',
+        )}</p>
+        ${code('mcp-claude-plugin')}
       </div>
       <div class="agent-panel" data-agent="desktop">
         <ol class="steps">
@@ -150,6 +155,11 @@ export function setupMcpConnect({ badge, mcpUrl, infoUrl }) {
     set(
       'mcp-claude-code',
       `claude mcp add --transport http bpmn-pilot ${mcpUrl}` + (auth ? ` --header "Authorization: Bearer ${value}"` : ''),
+    )
+    set(
+      'mcp-claude-plugin',
+      'claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot-docker@bpmn-pilot' +
+        ` --config url=${mcpUrl}` + (auth ? ` --config token=${value}` : ''),
     )
     set(
       'mcp-claude-desktop',

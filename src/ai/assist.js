@@ -4,11 +4,14 @@
 //   - rapport de contrôle après chaque réponse qui a modifié le diagramme (validate_diagram) ;
 //   - autocorrection : si un contrôle échoue, le problème repart au modèle, deux tours au plus.
 //     Un tour qui ne fait pas baisser le nombre de problèmes est annulé (« non retenu »).
-// La critique et l'autocorrection se coupent dans Options ; le rapport reste toujours.
+//   - relecture du dessin par rapport à la demande, une fois le tour fini : un appel sans
+//     outils, qui ne reçoit que les mots de l'utilisateur et le plan du diagramme, et relève
+//     les étapes oubliées ou inventées, les sorties de décision et les couloirs qui diffèrent.
+// La critique, l'autocorrection et la relecture se coupent dans Options ; le rapport reste toujours.
 //
 // Ce module n'importe que des modules sans dépendance : il tourne dans la page et sur le serveur.
 
-import { CRITIQUE_POINTS, CRITIQUE_SEVERITIES } from './prompts.js'
+import { CRITIQUE_POINTS, CRITIQUE_SEVERITIES, REVIEW_POINTS } from './prompts.js'
 
 export const CRITIQUE_MIN_CHARS = 200 // en dessous, sans pièce jointe : une consigne, pas une description
 export const MAX_CORRECTIONS = 2
@@ -27,6 +30,69 @@ Answer with JSON only, no other text:
 {"issues":[{"severity":"blocking","quote":"exact short passage of the request, or empty when the point is about something missing","question":"the question to ask the author"}]}
 At most ${MAX_ISSUES} issues, most severe first. Write the questions in the language of the request.
 If the request is clear enough to model, or is not about a process, answer {"issues":[]}.`
+
+// Relecture après le dessin. Les mots de l'utilisateur seuls, sans la conversation ni le
+// raisonnement du modèle qui a dessiné : un résumé porterait la même erreur que le dessin.
+export const REVIEW_KINDS = ['missing', 'invented', 'decision', 'lane']
+export const REVIEW_SYSTEM = `You check a BPMN diagram against the request it was drawn from. You did not draw it.
+You receive the request, word for word, and the outline of the diagram (shapes with their type, name and lane, then the flows).
+List only real differences between what the request says and what is drawn:
+${REVIEW_POINTS}
+
+Answer with JSON only, no other text:
+{"differences":[{"kind":"missing","quote":"exact short passage of the request, or empty","detail":"what differs, in one sentence"}]}
+At most ${MAX_ISSUES} differences, most important first. Write the details in the language of the request.
+If the diagram matches the request, answer {"differences":[]}.`
+
+// Plan du diagramme pour la relecture, tiré de get_shapes : une ligne par forme, une par flux.
+export function diagramOutline(shapes) {
+  const list = shapes?.shapes || []
+  const byId = new Map(list.map((s) => [s.id, s]))
+  const label = (s) => (s ? `${s.name ? `"${s.name}"` : s.id}` : '?')
+  const type = (t) => String(t || '').replace(/^bpmn:/, '')
+  const lines = ['Shapes:']
+  for (const s of list) {
+    if (s.type === 'label') continue
+    const lane = s.lane && byId.get(s.lane)
+    lines.push(`- ${s.id} [${type(s.type)}${s.eventDefinition ? `, ${type(s.eventDefinition).replace(/EventDefinition$/, '')}` : ''}] ${s.name ? `"${s.name}"` : '(no name)'}` +
+      (lane ? ` in lane ${label(lane)}` : '') + (s.attachedTo ? ` on ${label(byId.get(s.attachedTo))}` : ''))
+  }
+  lines.push('Flows:')
+  for (const c of shapes?.connections || []) {
+    lines.push(`- ${label(byId.get(c.source))} -> ${label(byId.get(c.target))} [${type(c.type)}]${c.name ? ` "${c.name}"` : ''}${c.condition ? ` if ${c.condition}` : ''}`)
+  }
+  return lines.join('\n').slice(0, 30000)
+}
+
+export function parseReview(reply) {
+  const text = String(reply || '')
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+  let data
+  try {
+    data = JSON.parse(text.slice(start, end + 1))
+  } catch {
+    return null
+  }
+  if (!Array.isArray(data?.differences)) return null
+  return data.differences
+    .filter((d) => d && typeof d.detail === 'string' && d.detail.trim())
+    .slice(0, MAX_ISSUES)
+    .map((d) => ({
+      kind: REVIEW_KINDS.includes(d.kind) ? d.kind : 'missing',
+      quote: typeof d.quote === 'string' ? d.quote.trim().slice(0, 300) : '',
+      detail: d.detail.trim().slice(0, 500),
+    }))
+}
+
+// Gardé pour le message suivant : si l'utilisateur demande de corriger, le modèle sait quoi.
+export function reviewNote(differences) {
+  const lines = differences.map((d) => `- [${d.kind}] ${d.quote ? `"${d.quote}": ` : ''}${d.detail}`)
+  return `[After your last reply, a review compared the diagram with the user's request and showed the user these differences:
+${lines.join('\n')}
+If the user asks to fix them, fix these. Otherwise ignore this note.]`
+}
 
 export const wantsCritique = (text, attachments = []) => attachments.length > 0 || String(text || '').trim().length >= CRITIQUE_MIN_CHARS
 
@@ -68,6 +134,7 @@ const CHECK_NAMES = {
   di: 'diagram interchange',
   reimport: 'bpmn-js reimport',
   lint: 'bpmnlint',
+  readability: 'readability',
 }
 
 // Problèmes d'un rapport de validate_diagram : ceux des contrôles échoués.
@@ -95,6 +162,7 @@ export function createAssist({ assist = {}, executeTool, emit, log = console.err
   let asked = 0
   let kept = 0
   let pending = null // tour de correction en cours : { before, xml }
+  let touched = false // le tour a modifié le diagramme (pour la relecture)
 
   async function check() {
     try {
@@ -108,7 +176,11 @@ export function createAssist({ assist = {}, executeTool, emit, log = console.err
   return {
     // Après chaque outil : un outil d'écriture réussi déclenchera le contrôle.
     toolDone(name, isError) {
-      if (!isError && WRITE_TOOLS.includes(name)) wrote = true
+      if (!isError && WRITE_TOOLS.includes(name)) wrote = touched = true
+    },
+
+    get touched() {
+      return touched
     },
 
     // À la réponse finale. Renvoie le message de correction à envoyer au modèle, ou null
@@ -170,4 +242,25 @@ export async function runCritique({ assist = {}, text, attachments = [], call, e
   }
   emit({ type: 'critique', issues: issues || [], ...(failed ? { failed } : {}) })
   return issues?.length ? `${text}\n\n${critiqueNote(issues)}` : text
+}
+
+// Relecture du dessin par rapport à la demande, à la fin du tour. Mêmes conditions que la
+// critique : un message long ou une pièce jointe, et le tour a modifié le diagramme.
+// call(system, userText) renvoie le texte de la réponse du modèle, avec les pièces jointes.
+export async function runReview({ assist = {}, text, attachments = [], touched, executeTool, call, emit, signal, conv, log = console.error }) {
+  if (!assist.review || !touched || !wantsCritique(text, attachments)) return
+  emit({ type: 'status', phase: 'review' })
+  let differences = null
+  let failed = null
+  try {
+    const outline = diagramOutline(await executeTool('get_shapes', {}))
+    differences = parseReview(await call(REVIEW_SYSTEM, `REQUEST (word for word):\n${text}\n\nDIAGRAM OUTLINE:\n${outline}`))
+    if (!differences) failed = 'unreadable'
+  } catch (err) {
+    if (signal?.aborted) throw err
+    log(`[chat] relecture impossible : ${err.message}`)
+    failed = 'error'
+  }
+  emit({ type: 'review', differences: differences || [], ...(failed ? { failed } : {}) })
+  if (differences?.length && conv) conv.pendingNote = conv.pendingNote ? `${conv.pendingNote}\n\n${reviewNote(differences)}` : reviewNote(differences)
 }

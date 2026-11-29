@@ -21,7 +21,7 @@ const byId = (report) => Object.fromEntries(report.checks.map((c) => [c.id, c]))
 test('a clean diagram passes every check that can run, and is counted', async () => {
   const report = await checkXml(SIMPLE, { moddle })
   assert.deepEqual(report.failed, [])
-  assert.equal(report.total, 4) // réimport et bpmnlint ne tournent pas sans éditeur
+  assert.equal(report.total, 5) // réimport et bpmnlint ne tournent pas sans éditeur
   assert.equal(byId(report).reimport.skipped, true)
   assert.equal(report.counts.activities, 1)
   assert.equal(report.counts.events, 2)
@@ -93,9 +93,53 @@ test('reimport and lint results are used when given', async () => {
     }),
   })
   assert.deepEqual(report.failed, ['reimport', 'lint'])
-  assert.equal(report.total, 6)
+  assert.equal(report.total, 7)
   assert.equal(report.lint.errors, 1)
   assert.equal(report.lint.warnings, 1)
   assert.equal(byId(report).lint.problems.length, 1)
   assert.equal(problemCount(report), 2)
+})
+
+// Lisibilité : formes qui se chevauchent (erreur), étiquettes et flux (avertissements).
+const box = (id, x, y, w = 100, h = 80, label = '') =>
+  `<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="${x}" y="${y}" width="${w}" height="${h}" />${label}</bpmndi:BPMNShape>`
+const labelAt = (x, y, w = 60, h = 14) => `<bpmndi:BPMNLabel><dc:Bounds x="${x}" y="${y}" width="${w}" height="${h}" /></bpmndi:BPMNLabel>`
+const path = (id, points, label = '') =>
+  `<bpmndi:BPMNEdge id="${id}_di" bpmnElement="${id}">${points.map(([x, y]) => `<di:waypoint x="${x}" y="${y}" />`).join('')}${label}</bpmndi:BPMNEdge>`
+
+test('overlapping shapes fail the readability check, touching ones do not', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:task id="A" name="One" /><bpmn:task id="B" name="Two" /><bpmn:task id="C" name="Three" /></bpmn:process>`
+  const report = await checkXml(doc(semantic, box('A', 100, 100) + box('B', 150, 120) + box('C', 250, 100)), { moddle })
+  const r = byId(report).readability
+  assert.equal(r.ok, false)
+  assert.equal(r.problems.length, 1)
+  assert.match(r.problems[0].message, /A "One" and B "Two" overlap/)
+  assert.ok(report.failed.includes('readability'))
+})
+
+test('a boundary event on its task, and shapes inside an expanded subprocess, are not overlaps', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:subProcess id="SP" name="Sub"><bpmn:task id="A" name="One" /></bpmn:subProcess>` +
+    `<bpmn:boundaryEvent id="BE" attachedToRef="SP" /></bpmn:process>`
+  const di = `<bpmndi:BPMNShape id="SP_di" bpmnElement="SP" isExpanded="true"><dc:Bounds x="0" y="0" width="400" height="200" /></bpmndi:BPMNShape>` +
+    box('A', 50, 50) + box('BE', 380, 180, 36, 36)
+  const r = byId(await checkXml(doc(semantic, di), { moddle })).readability
+  assert.equal(r.ok, true)
+  assert.equal(r.warnings, undefined)
+})
+
+test('labels on shapes or on each other, and flows through labels, are warnings only', async () => {
+  const semantic = `<bpmn:process id="P"><bpmn:exclusiveGateway id="G" name="Approved?" /><bpmn:task id="T" name="Pay" />` +
+    `<bpmn:endEvent id="E" name="Done" /><bpmn:task id="U" name="Ship" />` +
+    `<bpmn:sequenceFlow id="F" name="yes" sourceRef="G" targetRef="T" /><bpmn:sequenceFlow id="F2" sourceRef="T" targetRef="U" /></bpmn:process>`
+  const di = box('G', 100, 100, 50, 50, labelAt(210, 110)) + // étiquette sur la tâche T
+    box('T', 200, 100) + box('E', 500, 100, 36, 36, labelAt(490, 300)) + box('U', 700, 100) +
+    path('F', [[150, 125], [200, 125]], labelAt(495, 305)) + // étiquette sur celle de E
+    path('F2', [[300, 140], [520, 140], [520, 310], [700, 310]]) // traverse les étiquettes
+  const report = await checkXml(doc(semantic, di), { moddle })
+  const r = byId(report).readability
+  assert.equal(r.ok, true)
+  assert.ok(r.warnings.some((w) => /label of G "Approved\?" lies on T "Pay"/.test(w.message)))
+  assert.ok(r.warnings.some((w) => /labels of E "Done" and F "yes" overlap/.test(w.message)))
+  assert.ok(r.warnings.some((w) => /F2 crosses the label of E "Done"/.test(w.message)))
+  assert.equal(problemCount(report), 0)
 })
