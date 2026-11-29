@@ -88,19 +88,43 @@ export function packReadme({ title, levels, folders, files, date, version, t }) 
     for (const f of files[i]) lines.push(`  - ${f}`)
   })
   lines.push('', `## ${t('Reopen the pack', 'Rouvrir le pack')}`, '',
-    t('In BPMN Pilot, Open > choose this .zip: every diagram goes to My diagrams, the links between levels are restored, and the top level opens. Each .bpmn file also opens on its own in any BPMN 2.0 tool.',
-      'Dans BPMN Pilot, Ouvrir > choisissez ce .zip : chaque diagramme rejoint Mes diagrammes, les liens entre niveaux sont refaits et le niveau le plus haut s\'ouvre. Chaque fichier .bpmn s\'ouvre aussi seul dans tout outil BPMN 2.0.'), '')
+    t('In BPMN Pilot, Open > choose this .zip: every diagram goes to My diagrams with its named versions, the links between levels are restored, and the top level opens. Each .bpmn file also opens on its own in any BPMN 2.0 tool.',
+      'Dans BPMN Pilot, Ouvrir > choisissez ce .zip : chaque diagramme rejoint Mes diagrammes avec ses versions nommées, les liens entre niveaux sont refaits et le niveau le plus haut s\'ouvre. Chaque fichier .bpmn s\'ouvre aussi seul dans tout outil BPMN 2.0.'), '')
   return lines.join('\n')
 }
 
-export function packManifest({ title, levels, folders, bpmnNames, version }) {
+// versions (facultatif) : pour chaque niveau, ses versions nommées
+// [{ name, note, group, map, createdAt, file }], file étant relatif au dossier du niveau.
+export function packManifest({ title, levels, folders, bpmnNames, version, versions = [] }) {
   return JSON.stringify({
     format: PACK_FORMAT,
     version: 1,
     app: `BPMN Pilot ${version}`,
     title,
-    diagrams: levels.map((l, i) => ({ key: l.key, name: l.name, file: `${folders[i]}/${bpmnNames[i]}`, parent: l.parent })),
+    diagrams: levels.map((l, i) => ({
+      key: l.key,
+      name: l.name,
+      file: `${folders[i]}/${bpmnNames[i]}`,
+      parent: l.parent,
+      ...(versions[i]?.length ? { versions: versions[i].map((v) => ({ ...v, file: `${folders[i]}/${v.file}` })) } : {}),
+    })),
   }, null, 2) + '\n'
+}
+
+// Noms des fichiers des versions d'un niveau, dans son sous-dossier versions/ :
+// « 2026-11-29 14h05 v1 validée.bpmn », sans doublon. list : [{ name, createdAt }].
+export function versionFiles(list) {
+  const two = (n) => String(n).padStart(2, '0')
+  const used = new Set()
+  return list.map((v) => {
+    const d = new Date(v.createdAt)
+    const stamp = Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}h${two(d.getMinutes())} `
+    const base = `versions/${stamp}${safe(v.name) || 'version'}`
+    let file = `${base}.bpmn`
+    for (let n = 2; used.has(file.toLowerCase()); n++) file = `${base} (${n}).bpmn`
+    used.add(file.toLowerCase())
+    return file
+  })
 }
 
 // Manifeste lu dans un pack : { title, diagrams: [{ key, name, file }] }. Lève une erreur sinon.
@@ -111,9 +135,29 @@ export function readPackManifest(text) {
   if (data.diagrams.length > MAX_PACK_LEVELS) throw new Error('too many diagrams in the pack')
   const diagrams = data.diagrams.map((d) => {
     if (typeof d?.key !== 'string' || typeof d.file !== 'string' || !d.file.endsWith('.bpmn')) throw new Error('not a BPMN Pilot pack')
-    return { key: d.key, name: typeof d.name === 'string' ? d.name.slice(0, 120) : '', file: d.file }
+    return { key: d.key, name: typeof d.name === 'string' ? d.name.slice(0, 120) : '', file: d.file, versions: readVersions(d.versions) }
   })
   return { title: typeof data.title === 'string' ? data.title.slice(0, 120) : '', diagrams }
+}
+
+// Versions nommées d'un niveau, lues dans le manifeste : on garde ce qui est bien formé, au plus
+// MAX_VERSIONS. Une version mal décrite est laissée de côté sans bloquer le pack.
+const MAX_VERSIONS = 100
+function readVersions(list) {
+  if (!Array.isArray(list)) return []
+  const out = []
+  for (const v of list.slice(0, MAX_VERSIONS)) {
+    if (typeof v?.file !== 'string' || !v.file.endsWith('.bpmn') || typeof v.name !== 'string' || !v.name.trim()) continue
+    const date = typeof v.createdAt === 'string' ? new Date(v.createdAt) : null
+    out.push({
+      name: v.name.slice(0, 120),
+      note: typeof v.note === 'string' ? v.note.slice(0, 1000) : '',
+      createdAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : undefined,
+      ...(typeof v.group === 'string' && v.group ? { group: v.group.slice(0, 64), map: Array.isArray(v.map) ? v.map.filter((k) => typeof k === 'string').slice(0, MAX_PACK_LEVELS) : [] } : {}),
+      file: v.file,
+    })
+  }
+  return out
 }
 
 // Remplace les liens entre niveaux d'un .bpmn : keys = Map(ancienne clé → nouvelle clé).
