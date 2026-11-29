@@ -155,6 +155,13 @@ export function setupPresentation({ button, modeler, onExit }) {
       exit()
       return
     }
+    // Tab parcourt la barre, Entrée et Espace y actionnent le bouton atteint : le geste du
+    // navigateur reste permis, sans que l'éditeur reçoive la touche.
+    const inBar = bar.contains(document.activeElement) || !!document.activeElement?.closest?.('[popover]')
+    if (e.key === 'Tab' || (inBar && (e.key === 'Enter' || e.key === ' '))) {
+      e.stopImmediatePropagation()
+      return
+    }
     if (e.key === '+' || e.key === '=') zoomBy(1.2)
     else if (e.key === '-') zoomBy(1 / 1.2)
     else if (e.key === '0') fit()
