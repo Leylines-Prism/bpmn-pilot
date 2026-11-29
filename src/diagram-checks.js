@@ -14,7 +14,9 @@
 //               une forme qui n'est ni leur source ni leur cible, deux flux superposés,
 //               un tronçon en biais, deux flux qui partent ou arrivent au même point
 //               d'une forme, un flux de séquence vers la gauche qui ne revient pas en
-//               arrière, et un niveau de plus de 50 éléments
+//               arrière, une étiquette coupée par le bord d'un pool, d'un couloir ou
+//               d'un sous-processus déplié, une étiquette traversée par son propre flux,
+//               et un niveau de plus de 50 éléments
 //
 // checkXml() ne dépend de rien : l'appelant fournit le moddle (avec ses extensions),
 // et, s'il les a, de quoi réimporter dans bpmn-js et lancer bpmnlint. Le rapport sert
@@ -315,6 +317,9 @@ function flowRouteWarnings(edges, shapes, warnings) {
   }
 }
 
+// b tient dans a, à PAD près.
+const contains = (a, b) => b.x >= a.x - PAD && b.y >= a.y - PAD && b.x + b.w <= a.x + a.w + PAD && b.y + b.h <= a.y + a.h + PAD
+
 const named = (el) => (el?.name ? `${el.id} "${String(el.name).replace(/\s+/g, ' ').trim()}"` : el?.id)
 
 function readabilityProblems(definitions) {
@@ -324,12 +329,14 @@ function readabilityProblems(definitions) {
     const shapes = []
     const labels = []
     const edges = []
+    const containers = []
     for (const di of diagram.plane?.planeElement || []) {
       const el = di.bpmnElement
       if (!el) continue
       if (isA(di, 'bpmndi:BPMNShape') && di.bounds) {
         const expanded = isA(el, 'bpmn:SubProcess') && di.isExpanded
         if (!isAny(el, CONTAINER_TYPES) && !expanded) shapes.push({ el, box: boxOf(di.bounds) })
+        else if (!isA(el, 'bpmn:Group')) containers.push({ el, box: boxOf(di.bounds) })
       } else if (isA(di, 'bpmndi:BPMNEdge') && (di.waypoint || []).length >= 2) {
         edges.push({ el, points: di.waypoint })
       }
@@ -357,6 +364,15 @@ function readabilityProblems(definitions) {
         if (intersects(labels[i].box, labels[j].box)) warnings.push({ id: labels[i].el.id, message: `the labels of ${named(labels[i].el)} and ${named(labels[j].el)} overlap` })
       }
     }
+    // Étiquette à cheval sur le bord d'un pool, d'un couloir ou d'un sous-processus déplié :
+    // le trait la coupe. Celle du conteneur lui-même est dans son bandeau.
+    for (const l of labels) {
+      for (const c of containers) {
+        if (c.el === l.el || !intersects(l.box, c.box) || contains(c.box, l.box)) continue
+        warnings.push({ id: l.el.id, message: `the label of ${named(l.el)} is cut by the border of ${named(c.el)}: move it inside or outside` })
+        break
+      }
+    }
     flowRouteWarnings(edges, shapes, warnings)
     const nodes = (diagram.plane?.planeElement || []).filter((di) => isA(di.bpmnElement, 'bpmn:FlowNode')).length
     if (nodes > MAX_LEVEL_ELEMENTS) {
@@ -364,11 +380,12 @@ function readabilityProblems(definitions) {
     }
     for (const e of edges) {
       for (const l of labels) {
-        if (l.el === e.el) continue
         const points = e.points
         for (let k = 1; k < points.length; k++) {
           if (segmentCrosses(points[k - 1], points[k], l.box)) {
-            warnings.push({ id: e.el.id, message: `${named(e.el)} crosses the label of ${named(l.el)}` })
+            warnings.push({ id: e.el.id, message: l.el === e.el
+              ? `${named(e.el)} runs through its own label: move the label beside the line`
+              : `${named(e.el)} crosses the label of ${named(l.el)}` })
             break
           }
         }

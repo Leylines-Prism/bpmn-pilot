@@ -144,6 +144,25 @@ test('labels on shapes or on each other, and flows through labels, are warnings 
   assert.equal(problemCount(report), 0)
 })
 
+test('a label cut by a pool or lane border, or crossed by its own flow, is a warning', async () => {
+  const semantic = `<bpmn:collaboration id="C"><bpmn:participant id="PA" name="Shop" processRef="P" /></bpmn:collaboration>` +
+    `<bpmn:process id="P"><bpmn:laneSet id="LS"><bpmn:lane id="L1" name="Desk"><bpmn:flowNodeRef>T</bpmn:flowNodeRef></bpmn:lane>` +
+    `<bpmn:lane id="L2" name="Store"><bpmn:flowNodeRef>E</bpmn:flowNodeRef><bpmn:flowNodeRef>S</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>` +
+    `<bpmn:startEvent id="S" name="Begin" /><bpmn:task id="T" name="Pay" /><bpmn:endEvent id="E" name="Done" />` +
+    `<bpmn:sequenceFlow id="F" name="paid" sourceRef="T" targetRef="E" /></bpmn:process>`
+  const di = `<bpmndi:BPMNShape id="PA_di" bpmnElement="PA" isHorizontal="true"><dc:Bounds x="0" y="0" width="800" height="400" /></bpmndi:BPMNShape>` +
+    `<bpmndi:BPMNShape id="L1_di" bpmnElement="L1" isHorizontal="true"><dc:Bounds x="30" y="0" width="770" height="200" /></bpmndi:BPMNShape>` +
+    `<bpmndi:BPMNShape id="L2_di" bpmnElement="L2" isHorizontal="true"><dc:Bounds x="30" y="200" width="770" height="200" /></bpmndi:BPMNShape>` +
+    box('S', 100, 300, 36, 36, labelAt(90, 340)) + // étiquette dans son couloir : rien
+    box('T', 200, 60) + box('E', 600, 260, 36, 36, labelAt(590, 192)) + // coupée par le bord L1/L2
+    path('F', [[300, 100], [500, 100], [500, 278], [600, 278]], labelAt(470, 150)) // traversée par son flux
+  const r = byId(await checkXml(doc(semantic, di, 'C'), { moddle })).readability
+  assert.equal(r.ok, true)
+  assert.ok(r.warnings.some((w) => /label of E "Done" is cut by the border of L1 "Desk"/.test(w.message)))
+  assert.ok(r.warnings.some((w) => /F "paid" runs through its own label/.test(w.message)))
+  assert.ok(!r.warnings.some((w) => /label of S "Begin"/.test(w.message)))
+})
+
 // Tracés des flux (règles de connecteurs reprises de diagram-design) et taille d'un niveau.
 test('a flow under another shape, a slanted segment, stacked flows and a shared point are warnings', async () => {
   const semantic = `<bpmn:process id="P"><bpmn:task id="A" name="One" /><bpmn:task id="B" name="Two" /><bpmn:task id="C" name="Three" />` +
