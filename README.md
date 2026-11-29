@@ -164,6 +164,13 @@ author meant, and every team invents its own conventions. BPMN gives each symbol
   engine. A flowchart image allows none of this.
 - **No lock-in**: the same file opens in any compliant editor, today and in ten years.
 
+To learn the notation:
+
+- [Camunda BPMN reference](https://camunda.com/bpmn/reference/): each symbol and its use.
+- [Camunda Academy](https://academy.camunda.com/page/bpmn): online courses on BPMN modeling.
+- [BPMN 2.0 poster](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_EN.pdf) (PDF): every symbol on one page.
+- YouTube channel [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603): video lessons (in French).
+
 </details>
 
 > [!TIP]
