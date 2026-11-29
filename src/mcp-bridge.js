@@ -1000,8 +1000,28 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
             : { x: Math.round(spec.dx || 0), y: Math.round(spec.dy || 0) }
           return { element, delta }
         })
+        // Les formes qui partent du même décalage bougent ensemble : les flux entre elles suivent
+        // intacts. Les autres flux touchés sont retracés une fois toutes les formes en place, sinon
+        // un flux entre deux formes déplacées l'une après l'autre garde un détour.
+        const groups = new Map()
         for (const { element, delta } of plan) {
-          if (delta.x || delta.y) modeling.moveElements([element], delta)
+          if (!delta.x && !delta.y) continue
+          const key = `${delta.x},${delta.y}`
+          if (!groups.has(key)) groups.set(key, { delta, elements: [] })
+          groups.get(key).elements.push(element)
+        }
+        const groupOf = new Map()
+        for (const [key, { delta, elements: group }] of groups) {
+          for (const e of group) groupOf.set(e, key)
+          modeling.moveElements(group, delta)
+        }
+        if (groups.size) {
+          const touched = new Set()
+          for (const e of groupOf.keys()) for (const c of [...(e.incoming || []), ...(e.outgoing || [])]) touched.add(c)
+          for (const c of touched) {
+            const sameGroup = groupOf.has(c.source) && groupOf.get(c.source) === groupOf.get(c.target)
+            if (!sameGroup && c.parent) modeling.layoutConnection(c)
+          }
         }
         return {
           moved: plan.map(({ element }) => ({ id: element.id, x: Math.round(element.x + element.width / 2), y: Math.round(element.y + element.height / 2) })),
