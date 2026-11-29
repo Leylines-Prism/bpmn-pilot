@@ -70,7 +70,7 @@ const FR = {
   '#help-ai-stories': { 'aria-label': "Connectez un modèle d'IA au Co-pilote pour utiliser cette fonction" },
   '#btn-stories-md': { text: 'Récits utilisateur (Markdown)', title: 'Les récits utilisateur et critères d\'acceptation de chaque activité, dans l\'ordre du flux, en Markdown' },
   '#btn-doc-html': { text: 'Page de documentation (HTML)', title: 'Une page web autonome : le diagramme, et la fiche de chaque élément au clic. Elle s\'ouvre dans n\'importe quel navigateur, sans BPMN Pilot' },
-  '#btn-ai-analysis': { text: 'Analyse du Co-pilote', title: 'Le Co-pilote IA lance 100 jetons, lit le rapport et y écrit son analyse' },
+  '#btn-ai-analysis': { text: 'Analyse du Co-pilote', title: 'Le Co-pilote IA lance 100 instances, lit le rapport et y écrit son analyse' },
   '#btn-print': { text: 'Imprimer…', title: 'Imprimer, ou enregistrer en PDF depuis la fenêtre du navigateur' },
   '#btn-library': { text: 'Mes diagrammes', title: 'Enregistrer, rouvrir, renommer ou supprimer des diagrammes (Ctrl+S enregistre)' },
   '#btn-layout': { text: 'Ranger', title: 'Ranger la disposition' },

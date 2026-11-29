@@ -139,7 +139,7 @@ On an internal purchase process with four lanes:
 <th width="50%">Process report</th>
 </tr>
 <tr>
-<td><img src="docs/heatmap.gif" alt="The branch probability in the Process panel, then the heatmap after 200 tokens" width="100%"></td>
+<td><img src="docs/heatmap.gif" alt="The branch probability in the Process panel, then the heatmap after 200 instances" width="100%"></td>
 <td><img src="docs/process-report.gif" alt="The process report in PDF from the Expert menu, then its four pages" width="100%"></td>
 </tr>
 </table>
@@ -663,7 +663,7 @@ Each function is turned on separately in **Expert** > **Choose modules…**.
 - **DMN decision tables**: link business rule tasks to decision tables edited with dmn-js, with the DRD,
   .dmn import and export, Excel and CSV import and export of a table, decision models in My diagrams, `zeebe:calledDecision` for Camunda 8, table checks
   (overlaps under Unique, uncovered values, unquoted text), a test bench (rules that apply, one case per rule), a comparison of two versions,
-  computed tokens that follow the tables at gateways, and the MCP tools `get_decisions`, `set_decision_table`, `link_decision`, `test_decision`.
+  computed instances that follow the tables at gateways, and the MCP tools `get_decisions`, `set_decision_table`, `link_decision`, `test_decision`.
 - **Task forms**: forms on user tasks and start events, edited with form-js (palette, preview with the data sent),
   .form import and export (a .zip when there are several), `zeebe:formDefinition` for Camunda 8, a data check
   (a gateway or decision table reads a variable no earlier form fills in), forms answered during the token

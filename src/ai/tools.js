@@ -654,7 +654,7 @@ export function buildTools(z) {
         simulate: z
           .boolean()
           .optional()
-          .describe('Compute 100 tokens first, following the gateway probabilities, to add instance counts, rework and the share of each end event'),
+          .describe('Compute 100 instances first, following the gateway probabilities, to add instance counts, rework and the share of each end event'),
         language: z
           .enum(['en', 'fr'])
           .optional()

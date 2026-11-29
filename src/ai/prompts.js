@@ -285,7 +285,7 @@ ${OPEN_DIAGRAM}`,
       name: 'analyze_process',
       title: 'Analyze the process for its report',
       description:
-        'Runs 100 simulated tokens, reads the process report and saves an analysis (summary, bottlenecks, rare paths, risks, improvements) that the report shows. Same request as the Expert menu command "Co-pilot analysis".',
+        'Runs 100 simulated instances, reads the process report and saves an analysis (summary, bottlenecks, rare paths, risks, improvements) that the report shows. Same request as the Expert menu command "Co-pilot analysis".',
       argsSchema: {},
       text: () => `${EXPERT_ASKS.analysis.en}
 ${OPEN_DIAGRAM}`,

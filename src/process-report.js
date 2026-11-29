@@ -712,7 +712,7 @@ const measuredText = (bo, value) => (is(bo, 'bpmn:EndEvent') ? `${fmt(value)} %`
 const GOAL_STATUS = {
   met: () => T('Reached', 'Atteint'),
   missed: () => T('Not reached', 'Non atteint'),
-  unmeasured: () => T('Not measured: run N tokens', 'Non mesuré : lancez N jetons'),
+  unmeasured: () => T('Not measured: run N instances', 'Non mesuré : lancez N instances'),
 }
 const quote = (text) => (lang === 'fr' ? `« ${text} »` : `"${text}"`)
 // « A », « B » et « C »
@@ -781,7 +781,7 @@ function axisFor(kind, list, elements, { quoted, simulation }) {
       title: n === 1 ? T(`Reach the goal on ${quoted(elements)}`, `Atteindre l'objectif sur ${quoted(elements)}`) : T('Reach the process goals', 'Atteindre les objectifs du processus'),
       change: T(`Review the paths leading to ${quoted(elements)}: checks upstream, branch probabilities, or the goal itself.`,
         `Revoir les chemins qui mènent à ${quoted(elements)} : contrôles en amont, probabilités des branches, ou l'objectif lui-même.`),
-      effect: T(`${n} goal(s) reached at the next run of tokens.`, `${n} objectif(s) atteint(s) à la prochaine série de jetons.`),
+      effect: T(`${n} goal(s) reached at the next simulation run.`, `${n} objectif(s) atteint(s) à la prochaine simulation.`),
     }
   }
   if (kind === 'ai-probability') {
@@ -1042,7 +1042,7 @@ export function reportToMarkdown(r) {
     const doc = s.documentation || (s.needsDoc ? `*${T('to complete', 'à compléter')}*` : '')
     lines.push(`| ${s.number} | ${mdCell(s.name)}${flag} | ${mdCell(s.type)} | ${mdCell(laneCell(s))} | ${mdCell(doc)} | ${mdCell(s.next)} |${r.simulation ? ` ${s.count} |` : ''}`)
   }
-  if (r.simulation) lines.push('', T(`Instances: tokens counted at the last simulation (${num(r.simulation.runs)} instances).`, `Instances : jetons comptés lors de la dernière simulation (${num(r.simulation.runs)} instances).`))
+  if (r.simulation) lines.push('', T(`Instances: passes counted at the last simulation (${num(r.simulation.runs)} instances).`, `Instances : passages comptés lors de la dernière simulation (${num(r.simulation.runs)} instances).`))
   // La documentation entière, mise en forme : le tableau n'en montre qu'une ligne.
   const documented = r.sequence.filter((s) => s.docMarkdown)
   if (r.processDocs.length || documented.length) {
@@ -1068,8 +1068,8 @@ const analysisByline = (a) => {
 const staleText = () => T('The diagram has changed since this analysis: run it again for an up-to-date reading.',
   'Le diagramme a changé depuis cette analyse : relancez-la pour une lecture à jour.')
 const heatIntro = (sim) => sim.source === 'batch'
-  ? T(`${num(sim.runs)} tokens computed from the gateway probabilities.`, `${num(sim.runs)} jetons calculés selon les probabilités des passerelles.`)
-  : T(`${num(sim.runs)} token(s) played during the simulation.`, `${num(sim.runs)} jeton(s) joué(s) pendant la simulation.`)
+  ? T(`${num(sim.runs)} instances computed from the gateway probabilities.`, `${num(sim.runs)} instances calculées selon les probabilités des passerelles.`)
+  : T(`${num(sim.runs)} instance(s) played during the simulation.`, `${num(sim.runs)} instance(s) jouée(s) pendant la simulation.`)
 const realLifeIntro = (m) => T(
   `From the event log ${m.source}: ${num(m.cases)} cases, ${num(m.events)} events, ${formatDate(m.from)} to ${formatDate(m.to)}${m.cycle !== null ? `, median case ${formatDuration(m.cycle)}` : ''}.${m.saved ? ' Totals saved in the diagram file.' : ''}`,
   `D'après le journal d'événements ${m.source} : ${num(m.cases)} dossiers, ${num(m.events)} événements, du ${formatDate(m.from)} au ${formatDate(m.to)}${m.cycle !== null ? `, durée médiane d'un dossier ${formatDuration(m.cycle)}` : ''}.${m.saved ? ' Totaux enregistrés dans le fichier du diagramme.' : ''}`)
@@ -1652,7 +1652,7 @@ export async function reportToPdf(modeler, r) {
       doc.rect(d.cell.x, d.cell.y, 1.2, d.cell.height, 'F')
     },
   })
-  if (r.simulation) note(T(`Instances: tokens counted at the last simulation (${num(r.simulation.runs)} instances).`, `Instances : jetons comptés lors de la dernière simulation (${num(r.simulation.runs)} instances).`))
+  if (r.simulation) note(T(`Instances: passes counted at the last simulation (${num(r.simulation.runs)} instances).`, `Instances : passages comptés lors de la dernière simulation (${num(r.simulation.runs)} instances).`))
 
   // Pied de page : numéro de page.
   const pages = doc.getNumberOfPages()
