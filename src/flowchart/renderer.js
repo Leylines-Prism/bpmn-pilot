@@ -16,6 +16,7 @@ import { fontOf, styleOf } from '../label-style.js'
 // Au-dessus de bpmn-js (1000), sous le style de texte (1500) et l'icône des tâches (1600).
 const PRIORITY = 1400
 const HIDDEN = 'bpmn-pilot-fc-hidden-label'
+const EMPTY_TEXT = 'bpmn-pilot-fc-empty-text'
 
 // Forme de logigramme d'un élément ou de l'hôte d'un libellé.
 export function flowchartShape(element) {
@@ -58,6 +59,14 @@ export default function FlowchartRenderer(eventBus, textRenderer, config, canvas
       svgAppend(parentGfx, svgCreate('path', { d, fill: 'none', stroke, 'stroke-width': 2 }))
     }
     const name = element.businessObject.name ?? element.businessObject.text ?? ''
+    if (!name && shape === 'text') {
+      // Texte libre encore vide : un cadre pointillé le garde visible sur le canevas. Son trait
+      // vient seulement de leylines.css (#canvas) ; sans elle, le trait d'un SVG est nul, donc
+      // l'export SVG, PNG ou PDF et l'impression, qui partent de saveSVG, ne le montrent pas.
+      const frame = svgCreate('path', { d: geo.path, fill: 'none' })
+      svgClasses(frame).add(EMPTY_TEXT)
+      svgAppend(parentGfx, frame)
+    }
     if (name) {
       const text = textRenderer.createText(name, {
         box: { width: geo.text.width, height: geo.text.height },

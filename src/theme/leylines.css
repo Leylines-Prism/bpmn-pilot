@@ -2294,5 +2294,7 @@ dialog .dlg-close:focus-visible,
 /* Logigramme (src/flowchart/) : libellé externe masqué des débuts, fins et décisions,
    icônes des formes dans la palette et le menu contextuel. */
 #canvas .djs-element.bpmn-pilot-fc-hidden-label { display: none; pointer-events: none; }
+/* Texte libre vide (src/flowchart/renderer.js) : cadre pointillé sur le canevas seulement. */
+#canvas .bpmn-pilot-fc-empty-text { stroke: #7A869A; stroke-width: 1px; stroke-dasharray: 4 3; pointer-events: none; }
 #canvas .entry.bpmn-pilot-fc-entry { display: flex; align-items: center; justify-content: center; color: var(--night-800, currentColor); }
 #canvas .entry.bpmn-pilot-fc-more { font-size: 18px; font-weight: 600; line-height: 1; }
