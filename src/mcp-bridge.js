@@ -319,6 +319,27 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
     return { [direction === 'undo' ? 'undone' : 'redone']: done, canUndo, canRedo }
   }
 
+  // Identifiant lisible (Task_CheckInvoice) : même commande que le champ ID du panneau, qui
+  // garde le dessin et les références à jour. Sur la racine, c'est le processus ; sur un pool
+  // (collaboration), c'est son processus qui est renommé, l'identifiant que lit un moteur.
+  function renameId(element, newId) {
+    const id = String(newId || '').trim()
+    if (!/^[A-Za-z_][\w.-]{0,254}$/.test(id)) throw new Error(`newId must start with a letter or _ and hold only letters, digits, _ - or ., at most 255 characters: "${newId}"`)
+    const bo = getBusinessObject(element)
+    if (is(element, 'bpmn:Collaboration')) throw new Error(`With pools, rename each process with newId on its pool, not on the diagram root ${element.id}`)
+    const target = is(element, 'bpmn:Participant') ? bo.processRef : bo
+    if (!target) throw new Error(`${element.id} has no process to rename`)
+    if (target.id === id) return
+    const ids = modeler.get('moddle').ids
+    if (ids.assigned(id)) throw new Error(`The id ${id} is already used in the diagram`)
+    if (target === bo) modeling.updateProperties(element, { id })
+    else {
+      ids.unclaim(target.id)
+      modeling.updateModdleProperties(element, target, { id })
+      ids.claim(id, target)
+    }
+  }
+
   function getElement(id) {
     const element = elementRegistry.get(id)
     if (!element || element.type === 'label' || element === canvas.getRootElement()) {
@@ -844,16 +865,19 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
       return atomic(() => {
         const updated = []
         for (const spec of elements) {
-          // La racine du diagramme ne porte que la fiche d'identité du processus.
+          // La racine du diagramme ne porte que la fiche d'identité du processus, et son identifiant.
           const root = canvas.getRootElement()
           if (spec.id === root.id) {
             const fields = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
-            const other = Object.keys(spec).filter((k) => k !== 'id' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
-            if (other.length || !fields.length) throw new Error(`The diagram root ${spec.id} takes only the process identity: ${IDENTITY_FIELDS.join(', ')}`)
-            const props = {}
-            for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
-            modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
-            updated.push({ previousId: spec.id, id: root.id, type: root.type, identity: fields })
+            const other = Object.keys(spec).filter((k) => k !== 'id' && k !== 'newId' && !IDENTITY_FIELDS.includes(k) && spec[k] !== undefined)
+            if (other.length || (!fields.length && spec.newId === undefined)) throw new Error(`The diagram root ${spec.id} takes only the process identity (${IDENTITY_FIELDS.join(', ')}) and newId`)
+            if (fields.length) {
+              const props = {}
+              for (const k of fields) props[`bpmnpilot:${k}`] = typeof spec[k] === 'string' ? spec[k].trim() || undefined : spec[k] ?? undefined
+              modeling.updateModdleProperties(root, identityHolder(getBusinessObject(root)), props)
+            }
+            if (spec.newId !== undefined) renameId(root, spec.newId)
+            updated.push({ previousId: spec.id, id: root.id, type: root.type, ...(fields.length ? { identity: fields } : {}) })
             continue
           }
           const misplaced = IDENTITY_FIELDS.filter((k) => spec[k] !== undefined)
@@ -913,7 +937,8 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
             modeling.updateModdleProperties(element, bo, props)
           }
           finishElement(element, spec)
-          updated.push({ previousId: spec.id, ...describe(element) })
+          if (spec.newId !== undefined) renameId(element, spec.newId)
+          updated.push({ previousId: spec.id, ...describe(element), ...(is(element, 'bpmn:Participant') && spec.newId !== undefined ? { processId: getBusinessObject(element).processRef?.id } : {}) })
         }
         return { updated }
       })

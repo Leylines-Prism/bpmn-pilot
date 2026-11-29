@@ -78,7 +78,7 @@ The editor generates ids such as Activity_0x1y2z3. Before engine work starts, gi
 | boundary event, and its error | BoundaryEvent_InvoiceDuplicated, Error_InvoiceDuplicated |
 | end event | EndEvent_InvoicePaid |
 
-- Change ids in the ID field of the properties panel, which keeps the drawing in sync. The MCP tools cannot rename ids: propose the list and let the user apply it.
+- Rename ids with update_elements newId, or in the ID field of the properties panel: both keep the drawing and the references in sync. Propose the list first on a diagram the user already uses.
 - Inside an AI agent step, a tool's id is the name the model sees: describe what it does ("Lookup_CustomerOrders") rather than its type.
 - Stay under 256 characters.
 

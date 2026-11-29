@@ -7,9 +7,9 @@
 // Relevé à 14 650 pour get_share_link (environ 150 jetons), au-dessus des versions nommées, le 2026-11-29.
 // Relevé à 14 750 pour trois règles de modélisation (test de suppression, plus de 50 éléments par niveau,
 // couleur sur un ou deux éléments) et les nouveaux avertissements de lisibilité, le 2026-11-29.
-// Relevé à 14 860 pour les bonnes pratiques de modélisation (une question par passerelle, issues
+// Relevé à 14 890 pour les bonnes pratiques de modélisation (une question par passerelle, issues
 // négatives sous la ligne, règles métier en DMN, politiques DMN que Camunda exécute, flux vers la
-// gauche, readableIds), le 2026-11-29 : le guide complet reste dans le prompt apply_modeling_practices.
+// gauche, readableIds, newId de update_elements), le 2026-11-29 : le guide complet reste dans le prompt apply_modeling_practices.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -24,7 +24,7 @@ const z = await import(require.resolve('zod/v4'))
 
 // Environ 3,6 caractères par jeton pour ce texte anglais et ce JSON.
 const CHARS_PER_TOKEN = 3.6
-export const CEILING_TOKENS = 14860
+export const CEILING_TOKENS = 14890
 
 export async function measure() {
   const server = buildMcpServer({ bridge: { noteMcpCall() {}, call: async () => ({}) }, tools: buildTools(z), prompts: buildPrompts(z), version: '0', log: () => {} })

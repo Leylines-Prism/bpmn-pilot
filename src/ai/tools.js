@@ -343,6 +343,7 @@ export function buildTools(z) {
           .array(
             z.object({
               id: elementId,
+              newId: z.string().optional().describe('Readable id (Task_CheckInvoice); on the root or a pool, its process id'),
               name: z.string().optional().describe('New label'),
               type: z.string().min(1).optional().describe('New BPMN type, same values as in add_shapes'),
               shape: z.string().nullable().optional().describe('Same as in add_shapes, null removes it'),
@@ -494,7 +495,7 @@ export function buildTools(z) {
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
         'readable drawing (overlapping shapes are errors; warnings: labels on a shape or label; flows crossing a label or a shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
-        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename in the properties panel). ' +
+        'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename with update_elements newId). ' +
         'Read-only: fix with the editing tools, then validate again.',
       inputSchema: {
         target: z.enum(['camunda8', 'camunda7']).optional().describe('Also check the Camunda 8.10 or 7.24 export of the diagram'),

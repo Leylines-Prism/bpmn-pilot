@@ -73,14 +73,14 @@ export function generatedIdNotes(definitions) {
   for (const root of definitions.rootElements || []) {
     if (root.$instanceOf?.('bpmn:Process')) {
       if (GENERATED_ID.test(root.id || '')) {
-        notes.push({ id: root.id, rule: 'readable-ids', message: `The process id ${root.id} is generated: give it a readable id such as InvoiceApprovalProcess before deploying, and keep it stable` })
+        notes.push({ id: root.id, rule: 'readable-ids', message: `The process id ${root.id} is generated: give it a readable id such as InvoiceApprovalProcess (update_elements newId on the diagram root) before deploying, and keep it stable` })
       }
       visit(root)
     } else if ((root.$instanceOf?.('bpmn:Message') || root.$instanceOf?.('bpmn:Error')) && GENERATED_ID.test(root.id || '')) others.push(root.id)
   }
   if (others.length) {
     const listed = others.slice(0, MAX_LISTED_IDS).join(', ') + (others.length > MAX_LISTED_IDS ? `… (${others.length})` : '')
-    notes.push({ rule: 'readable-ids', message: `Generated ids on activities, events or gateways: ${listed}. Readable ids (Task_CheckInvoice) are easier to use in tests and monitoring` })
+    notes.push({ rule: 'readable-ids', message: `Generated ids on activities, events or gateways: ${listed}. Readable ids (Task_CheckInvoice, set with update_elements newId) are easier to use in tests and monitoring` })
   }
   return notes
 }
