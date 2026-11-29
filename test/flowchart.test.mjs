@@ -228,6 +228,12 @@ test('draw.io: what cannot be read says so', async () => {
   assert.match((await drawioToBpmn('<mxGraphModel><root><mxCell id="0"/></root></mxGraphModel>', { T: FR })).errors[0], /aucune forme/)
 })
 
+test('draw.io cell text: nested tags leave no tag behind', () => {
+  assert.ok(!cellText('<scr<b>ipt>alert(1)</script>Go', true).includes('<'))
+  assert.ok(!cellText('<<b>script>x', true).includes('<'))
+  assert.equal(cellText('a<br>b', true), 'a\nb')
+})
+
 test('draw.io styles map to the flowchart shapes', () => {
   const cases = {
     'shape=mxgraph.flowchart.terminator;': 'terminator', 'ellipse;whiteSpace=wrap;': 'terminator', 'rounded=1;arcSize=50;': 'terminator',

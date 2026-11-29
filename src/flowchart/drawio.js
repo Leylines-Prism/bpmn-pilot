@@ -147,7 +147,10 @@ export function classify(style) {
 export function cellText(value, html) {
   let s = String(value ?? '')
   if (html) {
-    s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+    s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li)>/gi, '\n')
+    // Balises retirées jusqu'à ce qu'il n'en reste plus (« <scr<b>ipt> » n'en laisse pas une).
+    // Le texte obtenu n'est jamais injecté en HTML : il est échappé à l'écriture du BPMN.
+    for (let prev = ''; prev !== s;) { prev = s; s = s.replace(/<[^>]*>/g, '') }
     s = decodeEntities(s)
   }
   return s.replace(/\u00a0/g, ' ').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n')
