@@ -12,6 +12,7 @@ import { keepEntry, PROFILES } from '../src/palette-profiles.js'
 import { importMermaid, mermaidToDiagram } from '../src/mermaid-import.js'
 import { bpmnToMermaid } from '../src/mermaid-export.js'
 import { drawioToBpmn, bpmnToDrawio, classify, cellText, looksLikeDrawio, parseXml, routeEdge } from '../src/flowchart/drawio.js'
+import { bpmnInfo, drawioBpmnStyle } from '../src/flowchart/drawio-bpmn.js'
 import { embedInPng, extractFromPng, embedInSvg, extractFromSvg } from '../src/embedded-diagram.js'
 import { crc32 } from '../src/zip-write.js'
 
@@ -270,7 +271,7 @@ test('the diagram exported to draw.io reopens the same, swimlanes included', asy
   await checkOrder(again.xml)
 })
 
-test('a BPMN diagram without flowchart shapes exports to draw.io with the nearest styles', async () => {
+test('a BPMN diagram without flowchart shapes exports to draw.io with the shapes of its BPMN palette', async () => {
   const defs = await read(`<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="D" targetNamespace="http://example.com">
   <bpmn:process id="P"><bpmn:startEvent id="S" /><bpmn:userTask id="T" name="Check &lt;all&gt;" /><bpmn:sequenceFlow id="F" sourceRef="S" targetRef="T" /></bpmn:process>
@@ -281,9 +282,142 @@ test('a BPMN diagram without flowchart shapes exports to draw.io with the neares
   </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
 </bpmn:definitions>`)
   const drawio = bpmnToDrawio(defs, { shapeOf: shapeOfBo })
-  assert.match(drawio, /style="ellipse;aspect=fixed;/)
-  assert.match(drawio, /value="Check &amp;lt;all&amp;gt;"/)
+  assert.match(drawio, /style="shape=mxgraph\.bpmn\.event;[^"]*outline=standard;symbol=general;/)
+  assert.match(drawio, /value="Check &amp;lt;all&amp;gt;" style="shape=mxgraph\.bpmn\.task2;[^"]*taskMarker=user;/)
   assert.match(drawio, /edge="1" parent="1" source="c2" target="c3"/)
+})
+
+// ── Palette BPMN de draw.io ──
+
+const BPMN_DRAWIO = readFileSync(new URL('./fixtures/drawio-bpmn-palette.drawio', import.meta.url), 'utf8')
+const signature = (defs) => {
+  const out = []
+  const walk = (e) => {
+    for (const f of [...(e.flowElements || []), ...(e.artifacts || [])]) {
+      out.push([f.$type, f.name || '', (f.eventDefinitions || []).map((x) => x.$type).join('+'), f.attachedToRef?.name || '', f.cancelActivity === false ? 'non-interrupting' : '', f.loopCharacteristics?.$type || '', f.default ? 'default' : ''].join('|'))
+      walk(f)
+    }
+  }
+  defs.rootElements.filter((r) => r.$type === 'bpmn:Process').forEach(walk)
+  return out.sort()
+}
+
+test('the styles of the draw.io BPMN palette are read as BPMN elements', () => {
+  const ev = (outline, symbol) => bpmnInfo(`shape=mxgraph.bpmn.event;outline=${outline};symbol=${symbol};`)
+  assert.deepEqual([ev('standard', 'general').tag, ev('eventNonint', 'message').interrupting, ev('catching', 'timer').tag, ev('throwing', 'signal').tag, ev('end', 'terminate2').defs, ev('end', 'error').defs], ['startEvent', false, 'intermediateCatchEvent', 'intermediateThrowEvent', [], ['error']])
+  assert.deepEqual(ev('boundInt', 'escalation'), { defs: ['escalation'], parallelMultiple: false, tag: 'boundaryEvent', cancelActivity: true })
+  assert.equal(ev('catching', 'parallelMultiple').parallelMultiple, true)
+  const gw = (rest) => bpmnInfo(`shape=mxgraph.bpmn.gateway2;${rest}`).tag
+  assert.deepEqual(
+    [gw('outline=none;symbol=none;'), gw('outline=none;symbol=none;gwType=exclusive;'), gw('outline=none;symbol=none;gwType=parallel;'), gw('outline=end;symbol=general;'), gw('outline=none;symbol=none;gwType=complex;'), gw('outline=catching;symbol=multiple;')],
+    ['exclusiveGateway', 'exclusiveGateway', 'parallelGateway', 'inclusiveGateway', 'complexGateway', 'eventBasedGateway'])
+  assert.deepEqual(bpmnInfo('shape=mxgraph.bpmn.gateway2;outline=standard;symbol=parallelMultiple;'), { tag: 'eventBasedGateway', instantiate: true, gatewayType: 'Parallel' })
+  // Ancienne forme mxgraph.bpmn.shape des fichiers draw.io d'avant la palette BPMN 2.0.
+  assert.equal(bpmnInfo('shape=mxgraph.bpmn.shape;perimeter=rhombusPerimeter;outline=none;symbol=parallelGw;').tag, 'parallelGateway')
+  assert.equal(bpmnInfo('shape=mxgraph.bpmn.shape;perimeter=ellipsePerimeter;outline=end;symbol=general;').tag, 'endEvent')
+  const task = (rest) => bpmnInfo(`shape=mxgraph.bpmn.task2;${rest}`)
+  assert.deepEqual(['service', 'send', 'receive', 'user', 'manual', 'businessRule', 'script', 'abstract'].map((m) => task(`taskMarker=${m};`).tag),
+    ['serviceTask', 'sendTask', 'receiveTask', 'userTask', 'manualTask', 'businessRuleTask', 'scriptTask', 'task'])
+  assert.equal(task('taskMarker=abstract;isLoopSub=1;').tag, 'subProcess')
+  assert.equal(task('bpmnShapeType=call;').tag, 'callActivity')
+  assert.equal(task('taskMarker=abstract;bpmnShapeType=transaction;').tag, 'transaction')
+  assert.equal(task('taskMarker=abstract;isAdHoc=1;').tag, 'adHocSubProcess')
+  assert.equal(task('taskMarker=abstract;bpmnShapeType=subprocess;isLoopSub=1;outline=eventInt;symbol=message;').triggeredByEvent, true)
+  assert.deepEqual([task('isLoopStandard=1;').loop, task('isLoopMultiSeq=1;').sequential, task('isLoopComp=1;').compensation], ['standard', true, true])
+  assert.equal(bpmnInfo('shape=mxgraph.bpmn.data2;isCollection=1;').collection, true)
+  assert.equal(bpmnInfo('shape=datastore;html=1;').tag, 'dataStoreReference')
+  assert.equal(bpmnInfo('rounded=1;whiteSpace=wrap;'), null)
+  assert.equal(classify('shape=mxgraph.bpmn.swimlane;horizontal=0;'), 'lane')
+})
+
+test('a draw.io file drawn with the BPMN palette opens as a real BPMN diagram', async () => {
+  const r = await drawioToBpmn(BPMN_DRAWIO, { name: 'Order', T: FR })
+  assert.deepEqual(r.errors, [])
+  assert.deepEqual(r.warnings, [])
+  assert.equal(r.mode, 'bpmn')
+  assert.deepEqual(r.counts, { shapes: 12, events: 5, gateways: 2, activities: 4, texts: 0, arrows: 9, pools: 2, lanes: 2 })
+  assert.doesNotMatch(r.xml, /bpmnpilot:shape/)
+  const defs = await read(r.xml)
+  const collab = defs.rootElements.find((e) => e.$type === 'bpmn:Collaboration')
+  assert.deepEqual(collab.participants.map((p) => p.name), ['Shop', 'Customer'])
+  assert.deepEqual(collab.messageFlows.map((m) => [m.name, m.sourceRef.name, m.targetRef.name]), [['invoice', 'Pay', 'Order received']])
+  const shop = collab.participants[0].processRef
+  assert.deepEqual(shop.laneSets[0].lanes.map((l) => [l.name, l.flowNodeRef.length]), [['Sales', 5], ['Warehouse', 2]])
+  const byName = (name) => flowElements(defs).find((e) => e.name === name)
+  assert.equal(byName('Order received').eventDefinitions[0].$type, 'bpmn:MessageEventDefinition')
+  assert.equal(byName('Check order').$type, 'bpmn:UserTask')
+  const timer = byName('2 days')
+  assert.deepEqual([timer.$type, timer.attachedToRef.name, timer.cancelActivity, timer.eventDefinitions[0].$type], ['bpmn:BoundaryEvent', 'Check order', false, 'bpmn:TimerEventDefinition'])
+  const ok = byName('OK?')
+  assert.deepEqual([ok.$type, ok.default.name], ['bpmn:ExclusiveGateway', 'yes'])
+  const pack = byName('Pack')
+  assert.equal(pack.$type, 'bpmn:SubProcess')
+  assert.deepEqual(pack.flowElements.map((e) => e.$type).sort(), ['bpmn:EndEvent', 'bpmn:ManualTask', 'bpmn:SequenceFlow', 'bpmn:SequenceFlow', 'bpmn:StartEvent'])
+  assert.equal(pack.flowElements.find((e) => e.name === 'Box items').loopCharacteristics.$type, 'bpmn:MultiInstanceLoopCharacteristics')
+  const invoice = byName('Invoice')
+  assert.deepEqual([invoice.$type, invoice.dataObjectRef.isCollection], ['bpmn:DataObjectReference', true])
+  assert.equal(byName('Check order').dataOutputAssociations[0].targetRef, invoice)
+  const shapes = defs.diagrams[0].plane.planeElement
+  assert.equal(shapes.find((d) => d.bpmnElement === pack).isExpanded, true)
+})
+
+test('a BPMN diagram exported to draw.io reopens with the same elements, pools and lanes', async () => {
+  const first = await drawioToBpmn(BPMN_DRAWIO, { name: 'Order' })
+  const defs = await read(first.xml)
+  const drawio = bpmnToDrawio(defs, { shapeOf: shapeOfBo, name: 'Order' })
+  assert.match(drawio, /shape=mxgraph\.bpmn\.gateway2;[^"]*gwType=parallel;/)
+  assert.match(drawio, /outline=boundNonint;symbol=timer;/)
+  assert.match(drawio, /startArrow=dash;/)
+  assert.match(drawio, /dashPattern=8 4;endArrow=blockThin;endFill=1;startArrow=oval;/)
+  const again = await drawioToBpmn(drawio, { name: 'Order' })
+  assert.deepEqual(again.warnings, [])
+  assert.deepEqual(again.counts, first.counts)
+  assert.deepEqual(signature(await read(again.xml)), signature(defs))
+})
+
+test('every BPMN event, gateway and activity gets the matching draw.io shape', async () => {
+  const defs = await read(`<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="http://example.com">
+  <bpmn:process id="P">
+    <bpmn:startEvent id="s1" isInterrupting="false"><bpmn:signalEventDefinition /></bpmn:startEvent>
+    <bpmn:endEvent id="e1"><bpmn:errorEventDefinition /></bpmn:endEvent>
+    <bpmn:endEvent id="e2"><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="c1" parallelMultiple="true"><bpmn:messageEventDefinition /><bpmn:timerEventDefinition /></bpmn:intermediateCatchEvent>
+    <bpmn:inclusiveGateway id="g1" />
+    <bpmn:eventBasedGateway id="g2" />
+    <bpmn:complexGateway id="g3" />
+    <bpmn:scriptTask id="t1"><bpmn:standardLoopCharacteristics /></bpmn:scriptTask>
+    <bpmn:callActivity id="a1" />
+    <bpmn:transaction id="x1" />
+    <bpmn:dataStoreReference id="ds" />
+  </bpmn:process>
+</bpmn:definitions>`)
+  const style = (id) => drawioBpmnStyle(defs.rootElements[0].flowElements.find((e) => e.id === id), { isExpanded: false })
+  assert.match(style('s1'), /outline=eventNonint;symbol=signal;/)
+  assert.match(style('e1'), /outline=end;symbol=error;/)
+  assert.match(style('e2'), /outline=end;symbol=terminate;/)
+  assert.match(style('c1'), /outline=catching;symbol=parallelMultiple;/)
+  assert.match(style('g1'), /gateway2;[^]*outline=end;symbol=general;/)
+  assert.match(style('g2'), /outline=catching;symbol=multiple;/)
+  assert.match(style('g3'), /gwType=complex;/)
+  assert.match(style('t1'), /taskMarker=script;isLoopStandard=1;/)
+  assert.match(style('a1'), /bpmnShapeType=call;/)
+  assert.match(style('x1'), /bpmnShapeType=transaction;isLoopSub=1;/)
+  assert.match(style('ds'), /^shape=datastore;/)
+  for (const id of ['s1', 'e1', 'e2', 'c1', 'g1', 'g2', 'g3', 't1', 'a1', 'x1', 'ds']) assert.equal(bpmnInfo(style(id)).tag[0], defs.rootElements[0].flowElements.find((e) => e.id === id).$type.slice(5)[0].toLowerCase())
+})
+
+test('flowchart shapes in a draw.io BPMN file keep their shape', async () => {
+  const r = await drawioToBpmn(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="a" style="shape=mxgraph.bpmn.event;outline=standard;symbol=general;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="40" height="40" as="geometry"/></mxCell>
+    <mxCell id="b" value="Report" style="shape=document;" vertex="1" parent="1"><mxGeometry x="100" y="0" width="100" height="60" as="geometry"/></mxCell>
+    <mxCell id="c" value="Done" style="ellipse;" vertex="1" parent="1"><mxGeometry x="250" y="0" width="40" height="40" as="geometry"/></mxCell>
+    <mxCell id="e1" edge="1" source="a" target="b" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="e2" edge="1" source="b" target="c" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+  </root></mxGraphModel>`)
+  assert.equal(r.mode, 'bpmn')
+  const defs = await read(r.xml)
+  assert.deepEqual(flowElements(defs).filter((e) => !e.$type.endsWith('Flow')).map((e) => [e.$type, e.get('bpmnpilot:shape') || '']), [['bpmn:StartEvent', ''], ['bpmn:Task', 'document'], ['bpmn:EndEvent', '']])
 })
 
 // ── Images qui portent le diagramme ──

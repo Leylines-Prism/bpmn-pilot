@@ -36,6 +36,10 @@ import { isTimerDefinition, timerKind, timerOf } from './timer-definition.js'
 import { hasTaskIcon } from './task-icon-label.js'
 import { FONTS, applyFont, applyTextColor, fillOf, fontOf, hasText, luminance, resetText, textColorOf } from './label-style.js'
 import { miningTools } from './mining/mining-tools.js'
+import { repairBpmnXml } from './ai/repair-xml.js'
+import { encodeShare, shareUrl, shareSupported, MAX_LINK_LENGTH, LONG_LINK_LENGTH } from './share-link.js'
+import { PASSWORD_MIN_LENGTH } from './password-key.js'
+import { hasContent } from './replace-confirm.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
 const DIAGRAM_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio', 'camunda8', 'camunda7']
@@ -245,8 +249,8 @@ function setBadge(badge, state, client = null) {
 // options.mining : l'analyse de journal d'événements de l'éditeur (src/mining/mining-ui.js).
 // options.versions : les versions nommées de Mes diagrammes (src/versions-dialog.js), pour
 // save_version et list_versions. Elles ne changent pas le diagramme : hors du suivi de l'IA.
-export function createTools(modeler, { exportDiagram, processReport, decisions, mining, versions } = {}) {
-  return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions), ...miningTools(mining) }), ...versionTools(versions) }
+export function createTools(modeler, { exportDiagram, processReport, decisions, mining, versions, getName } = {}) {
+  return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
 }
 
 function versionTools(versions) {
@@ -260,7 +264,7 @@ function versionTools(versions) {
   }
 }
 
-function buildTools(modeler, exportDiagram, processReport, decisions) {
+function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
   const canvas = modeler.get('canvas')
   const elementRegistry = modeler.get('elementRegistry')
   const elementFactory = modeler.get('elementFactory')
@@ -652,6 +656,26 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
       return xml
     },
 
+    // Lien de partage (Exporter > Lien…), fabriqué dans l'onglet : le diagramme compressé, et
+    // chiffré si un mot de passe est donné, dans le fragment de l'adresse de l'éditeur.
+    async get_share_link({ password, readOnly } = {}) {
+      if (!shareSupported()) throw new Error('This browser cannot compress a share link.')
+      if (!hasContent(modeler)) throw new Error('The diagram is empty: nothing to share.')
+      if (password && password.length < PASSWORD_MIN_LENGTH) throw new Error(`The password needs at least ${PASSWORD_MIN_LENGTH} characters.`)
+      const { xml } = await modeler.saveXML({ format: false })
+      const url = shareUrl(await encodeShare({ name: getName?.() || '', xml, readOnly: !!readOnly }, password || ''), location.href)
+      if (url.length > MAX_LINK_LENGTH) {
+        throw new Error(`Too long for a link (${url.length} characters, at most ${MAX_LINK_LENGTH}): export the .bpmn file instead (export_diagram).`)
+      }
+      return {
+        url,
+        length: url.length,
+        protected: !!password,
+        readOnly: !!readOnly,
+        ...(url.length > LONG_LINK_LENGTH ? { note: 'Long link: fine in a browser or an email, some messaging apps cut it.' } : {}),
+      }
+    },
+
     // { image: { mediaType, data (base64), width, height } }
     get_diagram_image() {
       return renderDiagramPng(modeler)
@@ -670,6 +694,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
     async set_diagram_xml({ xml }) {
       // bpmn-js reste inutilisable après l'import d'un XML lisible mais sans
       // partie graphique : on vérifie donc le document avant de l'importer.
+      // Le texte qu'un modèle laisse autour du document (bloc de code, phrase, balise
+      // de fin répétée) est retiré d'abord.
+      const { xml: cleaned, repairs } = repairBpmnXml(xml)
+      xml = cleaned
       let definitions
       try {
         ;({ rootElement: definitions } = await modeler.get('moddle').fromXML(xml, 'bpmn:Definitions'))
@@ -685,6 +713,7 @@ function buildTools(modeler, exportDiagram, processReport, decisions) {
         imported: true,
         elements: elementRegistry.filter((e) => e.type !== 'label').length,
         warnings: warnings.map((w) => w.message),
+        ...(repairs.length ? { repaired: repairs } : {}),
       }
     },
 

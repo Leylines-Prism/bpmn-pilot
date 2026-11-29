@@ -477,7 +477,7 @@ shapes (`move_elements`, `duplicate_elements`), and backs out of a wrong call wi
 Ctrl+Z and Ctrl+Y. Before a large rework, it can save a named version (`save_version`). It sets timers in ISO 8601 and gets documents in English or French. It fills in the expert fields (RACI, AI potential, risks and controls, user stories, process
 identity), and `export_diagram` produces every file of the Export menu: report, procedure sheets, HTML
 documentation page, RACI matrix, user stories, decisions and BPMN for Camunda. Twelve MCP prompts, five of them
-for Expert mode, are ready to pick in the agent. The full list of the 33 tools is in [mcp/README.md](mcp/README.md).
+for Expert mode, are ready to pick in the agent. The full list of the 34 tools is in [mcp/README.md](mcp/README.md).
 
 A token protects this access: the same window generates one and tells you where to put it. It is
 optional on `localhost`, and required as soon as the editor is served under another name (see
@@ -594,8 +594,10 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
   for a README or a wiki.
 - **Flowchart**: a palette profile with the classic flowchart shapes (ISO 5807: terminator, step,
   decision, input / output, document, database, manual input, preparation, subroutine) drawn on BPMN
-  elements, so the file stays BPMN. Import and export of draw.io files (.drawio), and Mermaid flowcharts
-  converted shape for shape.
+  elements, so the file stays BPMN. Mermaid flowcharts converted shape for shape.
+- **draw.io files (.drawio)**: a diagram drawn with the draw.io BPMN 2.0 palette opens as real BPMN
+  (typed events and tasks, gateways, attached events, sub-processes, pools, lanes, message flows, data),
+  a flowchart opens as a flowchart. Export gives draw.io its own BPMN shapes, markers included.
 - **Responsibilities**: assignee, systems used and RACI for each activity, plain-words conditions on
   decision branches. Procedure sheets in PDF, Markdown or Word, RACI matrix in Excel, and a single-file
   HTML documentation page: the read-only diagram, where a click on an element opens its sheet.
@@ -672,7 +674,8 @@ Each function is turned on separately in **Expert** > **Choose modules…**.
 They are great for drawing almost anything, as a team. This editor only does BPMN 2.0, on top of
 [bpmn-js](https://github.com/bpmn-io/bpmn-js): a diagram is a real BPMN model, so the .bpmn file
 opens in other BPMN tools, can be checked and simulated, and what the AI draws is valid BPMN too. It
-has no real-time collaboration, share link or templates, though.
+has no real-time collaboration or templates, though. A process drawn with the draw.io BPMN palette opens
+here as real BPMN, and exports back to draw.io with its BPMN shapes.
 
 ## Development
 

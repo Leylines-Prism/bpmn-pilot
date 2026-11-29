@@ -839,6 +839,7 @@ body #chat-input:focus-visible { outline: 2px solid var(--focus-ring); outline-o
 #password-dialog .error:empty { display: none; }
 #share-dialog, #pack-dialog { width: min(560px, calc(100vw - 32px)); }
 #share-dialog form, #pack-dialog form, #share-dialog .share-password { display: flex; flex-direction: column; gap: var(--space-3); }
+#share-dialog .share-password[hidden] { display: none; }
 #share-dialog h2, #pack-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 #share-dialog .hint, #share-dialog .share-size, #pack-dialog .hint { color: var(--ink-muted); font-size: 13px; }
 #share-dialog .share-size:empty, #share-dialog .error:empty, #pack-dialog .error:empty { display: none; }

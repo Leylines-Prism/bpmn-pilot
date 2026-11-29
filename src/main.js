@@ -434,8 +434,9 @@ async function importFile(file) {
   } else track('fichier-ouvert', { source: 'fichier' })
 }
 
-// Fichier draw.io : converti en BPMN avec les formes du logigramme, aux positions du fichier,
-// et la palette passe au profil Logigramme pour continuer le dessin.
+// Fichier draw.io : converti en BPMN aux positions du fichier. Dessiné avec la palette BPMN de
+// draw.io, il devient un vrai diagramme BPMN. Sinon, c'est un logigramme : ses formes sont
+// gardées et la palette passe au profil Logigramme pour continuer le dessin.
 async function importDrawio(text, name) {
   const r = await drawioToBpmn(text, { name: name || T('Process', 'Processus'), T })
   if (r.errors.length) {
@@ -448,9 +449,13 @@ async function importDrawio(text, name) {
     alert(T('Import failed: ', 'Import impossible : ') + failure)
     return failure
   }
-  modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
   const note = r.warnings.length ? ` ${r.warnings.join(' ')}` : ''
-  setStatus(T(`draw.io file opened as a flowchart.${note}`, `Fichier draw.io ouvert en logigramme.${note}`))
+  if (r.mode === 'bpmn') {
+    setStatus(T(`draw.io file opened as a BPMN diagram.${note}`, `Fichier draw.io ouvert en diagramme BPMN.${note}`))
+  } else {
+    modeler.get('paletteProfiles').set(FLOWCHART_PROFILE)
+    setStatus(T(`draw.io file opened as a flowchart.${note}`, `Fichier draw.io ouvert en logigramme.${note}`))
+  }
   track('fichier-ouvert', { source: 'drawio' })
 }
 
@@ -883,7 +888,9 @@ async function openShared(fragment, { ask = true } = {}) {
   setStatus(shared.locked
     ? T('Protected shared diagram opened, not kept in the browser', 'Diagramme partagé protégé ouvert, non gardé dans le navigateur')
     : T('Shared diagram opened', 'Diagramme partagé ouvert'))
-  track('fichier-ouvert', { source: shared.locked ? 'lien-protege' : 'lien' })
+  // Lien en lecture seule : le diagramme s'ouvre en présentation, Échap passe à l'édition.
+  if (shared.readOnly) presentation.enter()
+  track('fichier-ouvert', { source: shared.locked ? 'lien-protege' : 'lien', ...(shared.readOnly ? { lecture: 'seule' } : {}) })
 }
 // Exporter > Pack du projet : le diagramme ouvert et tous les niveaux de sa carte, en .zip.
 const PACK_FORMATS = { pdf: null, 'doc-html': null, 'sheets-pdf': null, 'sheets-docx': null, 'sheets-md': null, 'report-pdf': null, 'report-md': null }
@@ -1386,7 +1393,7 @@ setupPanelToggle({
 setupSmallScreenNotice({ before: document.getElementById('main'), canvas: modeler.get('canvas') })
 setupPwa({ before: document.getElementById('main'), canvas: modeler.get('canvas'), save: () => autosave({ quiet: true }) })
 setupInstallButton(document.getElementById('btn-install'))
-setupPresentation({ button: document.getElementById('btn-present'), modeler })
+const presentation = setupPresentation({ button: document.getElementById('btn-present'), modeler })
 // Présentation et Ranger sont sur le canevas, à droite de la minicarte : la minicarte se cale sur
 // leur largeur, qui change avec la langue.
 {
@@ -1495,7 +1502,7 @@ if (import.meta.env.MODE === 'online') {
   // relais lancé par l'agent sur l'ordinateur, voir src/mcp-connect-local.js).
   Promise.all([import('./mcp-bridge.js'), import('./chat-panel.js'), import('./mcp-connect-local.js')]).then(
     ([{ createTools, connectMcpBridge, createBadge, setBadge }, { createChatPanel }, { setupLocalMcpConnect, localMcpWanted }]) => {
-      const tools = createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi, versions })
+      const tools = createTools(modeler, { exportDiagram: exportForAi, processReport: processReportForAi, decisions: decisions.service, mining: mining.toolApi, versions, getName: baseName })
       createChatPanel({ mode: 'online', tools })
       const badge = createBadge()
       setBadge(badge, 'off')
@@ -1529,6 +1536,7 @@ if (import.meta.env.MODE === 'online') {
         decisions: decisions.service,
         mining: mining.toolApi,
         versions,
+        getName: baseName,
         headlessKey: HEADLESS_KEY,
         onHeadlessDiagram: (item) => headlessOffer?.show(item),
       })

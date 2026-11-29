@@ -41,6 +41,13 @@ test('a protected link needs the right password', async () => {
   assert.notEqual(fragment, await encodeShare({ name: 'Secret', xml: example }, 'correct horse'))
 })
 
+test('a read-only link says so, with or without a password, and older links stay editable', async () => {
+  assert.equal((await decodeShare(await encodeShare({ name: 'x', xml: example }))).readOnly, false)
+  assert.equal((await decodeShare(await encodeShare({ name: 'x', xml: example, readOnly: true }))).readOnly, true)
+  const locked = await encodeShare({ name: 'x', xml: example, readOnly: true }, 'correct horse')
+  assert.equal((await decodeShare(locked, 'correct horse')).readOnly, true)
+})
+
 test('a damaged or forged link is refused cleanly', async () => {
   const good = await encodeShare({ name: 'x', xml: example })
   for (const bad of ['', 'share=', 'share=v2.AAAA', 'share=v1.', 'share=v1.@@@', good.slice(0, good.length - 40), 'share=v1.' + 'A'.repeat(200), 'share=v1e.AAAA']) {

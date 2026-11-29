@@ -37,6 +37,7 @@ const TOOL_LABELS = {
   set_diagram_xml: T('drawing the diagram', 'dessin du diagramme'),
   import_mermaid: T('overall drawing', "dessin d'ensemble"),
   get_diagram_mermaid: T('reading as Mermaid', 'lecture en Mermaid'),
+  get_share_link: T('share link', 'lien de partage'),
   export_diagram: 'export',
   save_version: T('named version', 'version nommée'),
   list_versions: T('named versions', 'versions nommées'),

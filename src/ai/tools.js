@@ -241,6 +241,17 @@ export function buildTools(z) {
       inputSchema: {},
     },
     {
+      name: 'get_share_link',
+      title: 'Share by link',
+      description:
+        'Only when the user asks for a link: a BPMN Pilot address carrying the diagram in its # fragment, never sent to a server.',
+      annotations: READ,
+      inputSchema: {
+        password: z.string().min(8).optional().describe('Encrypts the link; to send apart from it'),
+        readOnly: z.boolean().optional().describe('Opens in presentation mode'),
+      },
+    },
+    {
       name: 'add_shapes',
       title: 'Add shapes',
       description:
