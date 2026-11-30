@@ -5,6 +5,11 @@
 // ou sur l'appareil si « Se souvenir sur cet appareil » est coché.
 // Rien de tout cela ne part ailleurs que chez le fournisseur choisi
 // (ou, en version docker, vers le serveur qui relaie l'appel).
+// Ce stockage n'est pas chiffré : tout script de la page peut le lire.
+//
+// Chaque clé est liée à l'origine de l'adresse pour laquelle elle a été saisie
+// (https://api.openai.com). Si l'adresse change ensuite, la clé n'y part pas sans
+// confirmation dans la fenêtre Options (voir keyMismatch).
 
 import { PROVIDERS, providerBaseUrl } from './ai/providers.js'
 import { T } from './i18n/lang.js'
@@ -41,7 +46,7 @@ function defaultSettings() {
     providers: Object.fromEntries(
       PROVIDERS.map((p) => [
         p.id,
-        { verified: false, baseUrl: p.baseUrl, label: p.customLabel ? '' : p.label, models: p.models.map((m) => ({ ...m, on: true })), apiKey: '' },
+        { verified: false, baseUrl: p.baseUrl, label: p.customLabel ? '' : p.label, models: p.models.map((m) => ({ ...m, on: true })), apiKey: '', keyOrigin: null },
       ]),
     ),
   }
@@ -71,9 +76,47 @@ export function loadSettings() {
   }
   const keys = read(settings.remember ? localStorage : sessionStorage, KEYS_KEY) || {}
   for (const p of PROVIDERS) {
-    if (typeof keys[p.id] === 'string') settings.providers[p.id].apiKey = keys[p.id]
+    const target = settings.providers[p.id]
+    const entry = keys[p.id]
+    if (entry && typeof entry === 'object' && typeof entry.key === 'string' && entry.key) {
+      target.apiKey = entry.key
+      target.keyOrigin = typeof entry.origin === 'string' && entry.origin ? entry.origin : endpointOrigin(target.baseUrl) || null
+    } else if (typeof entry === 'string' && entry) {
+      // Clé gardée avant la liaison à l'adresse : liée à l'adresse enregistrée,
+      // celle où elle partait déjà.
+      target.apiKey = entry
+      target.keyOrigin = endpointOrigin(target.baseUrl) || null
+    }
   }
   return settings
+}
+
+// Origine normalisée d'une adresse (schéma, nom d'hôte en minuscules, port s'il n'est
+// pas celui par défaut) : https://api.openai.com. Chaîne vide si l'adresse n'est pas valide.
+export function endpointOrigin(url) {
+  try {
+    const parsed = new URL(String(url ?? '').trim())
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
+    return parsed.origin
+  } catch {
+    return ''
+  }
+}
+
+// Une clé saisie sans adresse valide, ou effacée puis saisie de nouveau, n'est liée à
+// rien (keyOrigin null) : elle se lie à l'adresse du premier envoi.
+export function bindKey(providerId, settings) {
+  const s = settings.providers[providerId]
+  if (s.apiKey && !s.keyOrigin) s.keyOrigin = endpointOrigin(s.baseUrl) || null
+}
+
+// Clé liée à une autre adresse que celle du fournisseur : { from, to } (origines), sinon null.
+export function keyMismatch(providerId, settings) {
+  const s = settings.providers[providerId]
+  if (!s?.apiKey || !s.keyOrigin) return null
+  const to = endpointOrigin(s.baseUrl)
+  if (!to || to === s.keyOrigin) return null
+  return { from: s.keyOrigin, to }
 }
 
 // Réglages enregistrés avant le choix unique, où plusieurs fournisseurs pouvaient être
@@ -90,9 +133,12 @@ export function saveSettings(settings) {
   const providers = {}
   const keys = {}
   for (const p of PROVIDERS) {
+    bindKey(p.id, settings)
     const { apiKey, ...rest } = settings.providers[p.id]
     providers[p.id] = rest
-    if (apiKey) keys[p.id] = apiKey
+    // L'origine liée est gardée avec la clé, au même endroit qu'elle.
+    delete rest.keyOrigin
+    if (apiKey) keys[p.id] = { key: apiKey, origin: settings.providers[p.id].keyOrigin || '' }
   }
   write(localStorage, SETTINGS_KEY, { remember: settings.remember, assist: settings.assist !== false, active: settings.active, defaultModel: settings.defaultModel, providers })
   // Les clés ne sont écrites qu'à un seul endroit : on efface l'autre.
@@ -103,7 +149,10 @@ export function saveSettings(settings) {
 
 // Efface toutes les clés, des deux emplacements.
 export function forgetKeys(settings) {
-  for (const p of PROVIDERS) settings.providers[p.id].apiKey = ''
+  for (const p of PROVIDERS) {
+    settings.providers[p.id].apiKey = ''
+    settings.providers[p.id].keyOrigin = null
+  }
   write(localStorage, KEYS_KEY, null)
   write(sessionStorage, KEYS_KEY, null)
 }
@@ -144,15 +193,18 @@ export function userModels(settings) {
   return list
 }
 
-// Ce qu'il faut pour appeler le fournisseur d'un modèle du menu.
+// Ce qu'il faut pour appeler le fournisseur d'un modèle du menu. Une clé liée à une
+// autre adresse n'est pas jointe : keyMismatch le signale, et l'envoi s'arrête.
 export function connectionFor(model, settings) {
   const s = settings.providers[model.providerId]
+  const mismatch = keyMismatch(model.providerId, settings)
   return {
     provider: model.providerId,
     label: providerLabel(model.providerId, settings),
     format: model.format,
     baseUrl: providerBaseUrl(model.providerId, s.baseUrl),
-    apiKey: s.apiKey.trim() || null,
+    apiKey: mismatch ? null : s.apiKey.trim() || null,
     model: model.modelId,
+    ...(mismatch ? { keyMismatch: mismatch } : {}),
   }
 }

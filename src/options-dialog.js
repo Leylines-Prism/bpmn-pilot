@@ -4,7 +4,9 @@
 // Même fenêtre en ligne et en version docker ; seul le texte sur la vie privée change.
 
 import { PROVIDERS, providerBaseUrl } from './ai/providers.js'
-import { forgetKeys, providerLabel, saveSettings, userModels } from './ai-settings.js'
+import { bindKey, endpointOrigin, forgetKeys, keyMismatch, providerLabel, saveSettings, userModels } from './ai-settings.js'
+import { isLocalAddress } from './ai/local-address.js'
+import { confirmDialog } from './confirm-dialog.js'
 import { T } from './i18n/lang.js'
 import { trackOnce } from './analytics.js'
 import { addDialogClose } from './dialog-close.js'
@@ -84,6 +86,17 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
         </div>`,
         ).join('')}
       </div>
+      <section class="destination" aria-labelledby="options-dest-title">
+        <h3 id="options-dest-title">${T('Where requests go', 'Destination des requêtes')}</h3>
+        <dl>
+          <dt>${T('Provider', 'Fournisseur')}</dt><dd class="d-provider"></dd>
+          <dt>${T('Address', 'Adresse')}</dt><dd class="d-address"></dd>
+          <dt>${T('Transport', 'Transport')}</dt><dd class="d-transport"></dd>
+          <dt>${T('Route', 'Trajet')}</dt><dd class="d-route"></dd>
+          <dt>${T('API key', 'Clé API')}</dt><dd class="d-key"></dd>
+        </dl>
+        <p class="hint">${T('Each request to the co-pilot sends your messages, the diagram and the attached files to this address.', 'Chaque demande au co-pilote envoie vos messages, le diagramme et les fichiers joints à cette adresse.')}</p>
+      </section>
       <label class="field default-model"><span>${T('Co-pilot model', 'Modèle du co-pilote')}</span><select id="options-default"></select></label>
       <div class="assist-row">
         <label><input type="checkbox" id="options-assist" /> ${T('Review the request, correct automatically and compare with the request', 'Critique de la demande, autocorrection et relecture')}</label>
@@ -94,7 +107,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
         <span class="grow"></span>
         <button type="button" class="btn" id="options-forget" title="${T('Remove every API key stored in your browser', 'Supprimer toutes les clés API gardées dans votre navigateur')}">${T('Clear API keys', 'Effacer les clés API')}</button>
       </div>
-      <p class="hint privacy">${esc(PRIVACY[mode])} ${T('Without the box above, keys are forgotten when the tab is closed.', "Sans la case ci-dessus, les clés sont oubliées à la fermeture de l'onglet.")}</p>
+      <p class="hint privacy">${esc(PRIVACY[mode])} ${T('Without the box above, keys are forgotten when the tab is closed. Either way they are stored unencrypted, readable by any script running on this page: use dedicated keys with a spending cap.', "Sans la case ci-dessus, les clés sont oubliées à la fermeture de l'onglet. Dans les deux cas, elles sont gardées sans chiffrement, lisibles par tout script exécuté sur cette page : utilisez des clés dédiées, avec un plafond de dépense.")}</p>
       <div class="actions">
         <span class="grow"></span>
         <button type="button" class="btn" id="options-cancel">${T('Cancel', 'Annuler')}</button>
@@ -114,6 +127,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
   const serverOption = new Option(T('Server models', 'Modèles du serveur'), 'server')
   const defaultSelect = dialog.querySelector('#options-default')
   const remember = dialog.querySelector('#options-remember')
+  const dest = dialog.querySelector('.destination')
   const assist = dialog.querySelector('#options-assist')
 
   const read = (id) => {
@@ -190,6 +204,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
     const def = PROVIDERS.find((p) => p.id === id)
     if (!conn.baseUrl) return showResult(result, false, T('Enter the address first.', "Indiquez d'abord l'adresse."))
     if (def.needsKey && !conn.apiKey) return showResult(result, false, T('Paste the API key first.', "Collez d'abord la clé API."))
+    if (!(await confirmKeyDestination(id))) return showResult(result, false, T('Test cancelled: the key was not sent.', "Test annulé : la clé n'a pas été envoyée."))
     const buttons = el.querySelectorAll('.p-test, .p-list')
     buttons.forEach((b) => (b.disabled = true))
     showResult(result, null, T('Connecting…', 'Connexion…'))
@@ -221,6 +236,76 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
     }
   }
 
+  // Clé saisie pour une autre adresse que celle du bloc : elle n'y part qu'après
+  // confirmation. Une clé neuve se lie à l'adresse de son premier envoi.
+  async function confirmKeyDestination(id) {
+    bindKey(id, draft)
+    const mismatch = keyMismatch(id, draft)
+    if (!mismatch) {
+      renderDestination()
+      return true
+    }
+    const label = providerLabel(id, draft)
+    const ok = await confirmDialog({
+      title: T('Send the API key to a new address?', "Envoyer la clé API à une nouvelle adresse ?"),
+      message: T(
+        `The ${label} key was entered for ${hostOf(mismatch.from)}. The address is now ${mismatch.to}. This server will receive the key, your messages and the diagram. Confirm only if you trust it.`,
+        `La clé ${label} a été saisie pour ${hostOf(mismatch.from)}. L'adresse est maintenant ${mismatch.to}. Ce serveur recevra la clé, vos messages et le diagramme. Ne confirmez que si vous lui faites confiance.`,
+      ),
+      confirm: T('Send the key there', "Y envoyer la clé"),
+    })
+    if (ok) draft.providers[id].keyOrigin = mismatch.to
+    renderDestination()
+    return ok
+  }
+
+  const hostOf = (origin) => {
+    try {
+      return new URL(origin).host
+    } catch {
+      return origin
+    }
+  }
+
+  // Encadré « Destination des requêtes » : fournisseur, adresse, transport, trajet et clé
+  // du fournisseur affiché, mis à jour à chaque frappe.
+  function renderDestination() {
+    const set = (cls, text, warn = false) => {
+      const dd = dest.querySelector(cls)
+      dd.textContent = text
+      dd.classList.toggle('warn', warn)
+    }
+    if (draft.active === 'server') {
+      set('.d-provider', T('Server models', 'Modèles du serveur'))
+      set('.d-address', T('Set on your server', 'Réglée sur votre serveur'))
+      dest.querySelector('.d-address').title = ''
+      set('.d-transport', T('Set on your server', 'Réglé sur votre serveur'))
+      set('.d-route', T('Your server calls the provider', 'Votre serveur appelle le fournisseur'))
+      set('.d-key', T('Held by the server, never sent to your browser', "Gardée par le serveur, jamais envoyée à votre navigateur"))
+      return
+    }
+    const id = draft.active
+    const s = draft.providers[id]
+    const def = PROVIDERS.find((p) => p.id === id)
+    const origin = endpointOrigin(s.baseUrl)
+    set('.d-provider', providerLabel(id, draft))
+    set('.d-address', origin ? hostOf(origin) : T('Not set yet', 'Pas encore indiquée'))
+    dest.querySelector('.d-address').title = s.baseUrl || ''
+    const local = origin && isLocalAddress(origin)
+    if (!origin) set('.d-transport', '…')
+    else if (origin.startsWith('https:')) set('.d-transport', T('HTTPS, encrypted', 'HTTPS, chiffré'))
+    else if (local) set('.d-transport', T('HTTP, unencrypted, on your local network', 'HTTP, non chiffré, sur votre réseau local'))
+    else set('.d-transport', T('HTTP, unencrypted: the key and your messages travel in clear text', 'HTTP, non chiffré : la clé et vos messages circulent en clair'), true)
+    set('.d-route', mode === 'online'
+      ? T('Straight from your browser', 'Directement depuis votre navigateur')
+      : T('Through your server, which passes the call on without storing the key', "Par votre serveur, qui relaie l'appel sans garder la clé"))
+    const mismatch = keyMismatch(id, draft)
+    if (!s.apiKey) set('.d-key', def.needsKey ? T('Not entered yet', 'Pas encore saisie') : T('None', 'Aucune'))
+    else if (mismatch) set('.d-key', T(`Entered for ${hostOf(mismatch.from)}: you will be asked before it is sent to ${hostOf(mismatch.to)}`, `Saisie pour ${hostOf(mismatch.from)} : confirmation demandée avant tout envoi à ${hostOf(mismatch.to)}`), true)
+    else if (s.keyOrigin) set('.d-key', T(`Tied to ${hostOf(s.keyOrigin)}`, `Liée à ${hostOf(s.keyOrigin)}`))
+    else set('.d-key', T('Tied to this address at the first test', "Liée à cette adresse au premier test"))
+  }
+
   // État d'un bloc : connexion déjà testée, ou test à faire avant que ses modèles
   // soient proposés.
   function showStatus(id) {
@@ -241,6 +326,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
     providerSelect.value = draft.active
     serverBlock.hidden = draft.active !== 'server'
     for (const [id, el] of blocks) el.hidden = id !== draft.active
+    renderDestination()
   }
 
   providerSelect.addEventListener('change', () => {
@@ -253,12 +339,15 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
     for (const input of el.querySelectorAll('.p-url, .p-key, .p-label')) {
       input.addEventListener('input', () => {
         read(id)
+        // Clé saisie de nouveau : elle se liera à l'adresse de son premier envoi.
+        if (input.classList.contains('p-key')) draft.providers[id].keyOrigin = null
         // Autre adresse ou autre clé : la connexion est à tester de nouveau.
         if (!input.classList.contains('p-label') && draft.providers[id].verified) {
           draft.providers[id].verified = false
           showStatus(id)
         }
         renderDefault()
+        renderDestination()
       })
     }
     // « Tester » remplit aussi la liste tant qu'elle est vide.
@@ -292,11 +381,26 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
     if (live) forgetKeys(live)
     for (const el of blocks.values()) el.querySelector('.p-key').value = ''
     renderDefault()
+    renderDestination()
     onForget?.()
   })
   dialog.querySelector('#options-cancel').addEventListener('click', () => dialog.close())
-  dialog.querySelector('#options-save').addEventListener('click', () => {
+  dialog.querySelector('#options-save').addEventListener('click', async () => {
     for (const id of blocks.keys()) read(id)
+    // Une clé liée à une autre adresse n'est enregistrée qu'après confirmation.
+    for (const id of blocks.keys()) {
+      if (!keyMismatch(id, draft)) continue
+      if (draft.active !== id) {
+        draft.active = id
+        showActive()
+        renderDefault()
+      }
+      if (!(await confirmKeyDestination(id))) {
+        showResult(blocks.get(id).querySelector('.p-result'), false, T('Not saved: confirm the new address, or enter the key again.', 'Rien enregistré : confirmez la nouvelle adresse, ou saisissez la clé de nouveau.'))
+        blocks.get(id).querySelector('.p-url').focus()
+        return
+      }
+    }
     draft.remember = remember.checked
     draft.assist = assist.checked
     draft.defaultModel = defaultSelect.value || null
