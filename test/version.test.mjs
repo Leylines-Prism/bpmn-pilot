@@ -30,3 +30,30 @@ test('the compose files use the images of the application version', () => {
 test('the local relay version matches the application version', () => {
   assert.equal(read('../relay/package.json').version, read('../package.json').version, 'set "version" in relay/package.json')
 })
+
+// npx lance le relais à une version fixée, celle de l'application : partout où le dépôt donne la
+// commande (plugin Claude Code, README), un agent installe exactement le paquet de cette release.
+test('every npx command for the local relay pins the application version', () => {
+  const app = read('../package.json').version
+  const files = [
+    '../.claude-plugin/marketplace.json',
+    '../README.md',
+    '../README.fr.md',
+    '../relay/README.md',
+    '../mcp/README.md',
+    '../mcp/README.fr.md',
+  ]
+  let seen = 0
+  for (const file of files) {
+    const text = readFileSync(new URL(file, import.meta.url), 'utf8')
+    for (const m of text.matchAll(/npx -y bpmn-pilot-mcp(@[^\s`"]*)?|"-y", "bpmn-pilot-mcp(@[^"]*)?"/g)) {
+      seen++
+      assert.equal(m[1] ?? m[2], `@${app}`, `${file}: "${m[0]}" must pin bpmn-pilot-mcp@${app}`)
+    }
+  }
+  assert.ok(seen >= 7, 'npx commands for bpmn-pilot-mcp not found')
+  // La fenêtre « Connecter un agent » lit la version dans relay/package.json.
+  const connect = readFileSync(new URL('../src/mcp-connect-local.js', import.meta.url), 'utf8')
+  assert.match(connect, /bpmn-pilot-mcp@\$\{RELAY_VERSION\}/)
+  assert.match(connect, /import \{ version as RELAY_VERSION \} from '\.\.\/relay\/package\.json'/)
+})

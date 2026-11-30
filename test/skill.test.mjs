@@ -35,7 +35,9 @@ test('the marketplace lists both plugins, with the skill and one MCP server each
     assert.deepEqual(Object.keys(p.mcpServers), ['bpmn-pilot'], p.name)
   }
   const [online, docker] = market.plugins
-  assert.deepEqual(online.mcpServers['bpmn-pilot'].args, ['-y', 'bpmn-pilot-mcp'])
+  // Version du relais fixée, égale à celle de l'application (voir test/version.test.mjs).
+  const app = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version
+  assert.deepEqual(online.mcpServers['bpmn-pilot'].args, ['-y', `bpmn-pilot-mcp@${app}`])
   assert.equal(docker.mcpServers['bpmn-pilot'].url, '${user_config.url}')
   assert.equal(docker.userConfig.token.sensitive, true)
 })

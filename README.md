@@ -239,10 +239,10 @@ no API key is entered in the page.
 1. Install the relay in your agent:
    - **Claude Desktop**: download `bpmn-pilot.mcpb` from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      and double-click it. Claude Desktop runs the relay itself: no Node.js to install.
-   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, or the plugin, which adds
+   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp@1.4.8`, or the plugin, which adds
      a skill that reviews the request, draws, checks and compares the drawing with the request:
      `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
-   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp@1.4.8"] }`
      in their MCP settings (Node.js 20 or later).
 2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
    no connection to your computer. Chrome and Edge ask once to allow access to the local network:
