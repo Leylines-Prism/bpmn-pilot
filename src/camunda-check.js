@@ -52,6 +52,39 @@ export function classifyCamunda(results, names = new Map()) {
   }
 }
 
+// Identifiants générés par l'éditeur (Activity_0x1y2z3, Process_1…) : un moteur, des tests et
+// des tableaux de bord s'y réfèrent, mieux vaut des identifiants lisibles posés avant le
+// déploiement. Un avertissement pour le processus, un seul pour le reste, qui n'empêchent rien.
+// Rendus à l'agent seulement (validate_diagram avec target, src/mcp-bridge.js) : la fenêtre de
+// l'export Camunda ne s'ouvrirait plus que pour eux.
+const GENERATED_ID = /^[A-Za-z]+_(?:\d+|[0-9a-z]{7})$/
+const NAMED_TYPES = ['bpmn:Activity', 'bpmn:Event', 'bpmn:Gateway']
+const MAX_LISTED_IDS = 8
+
+export function generatedIdNotes(definitions) {
+  const notes = []
+  const others = []
+  const visit = (el) => {
+    for (const child of el.flowElements || []) {
+      if (NAMED_TYPES.some((t) => child.$instanceOf?.(t)) && GENERATED_ID.test(child.id || '')) others.push(child.id)
+      if (child.flowElements) visit(child)
+    }
+  }
+  for (const root of definitions.rootElements || []) {
+    if (root.$instanceOf?.('bpmn:Process')) {
+      if (GENERATED_ID.test(root.id || '')) {
+        notes.push({ id: root.id, rule: 'readable-ids', message: `The process id ${root.id} is generated: give it a readable id such as InvoiceApprovalProcess (update_elements newId on the diagram root) before deploying, and keep it stable` })
+      }
+      visit(root)
+    } else if ((root.$instanceOf?.('bpmn:Message') || root.$instanceOf?.('bpmn:Error')) && GENERATED_ID.test(root.id || '')) others.push(root.id)
+  }
+  if (others.length) {
+    const listed = others.slice(0, MAX_LISTED_IDS).join(', ') + (others.length > MAX_LISTED_IDS ? `… (${others.length})` : '')
+    notes.push({ rule: 'readable-ids', message: `Generated ids on activities, events or gateways: ${listed}. Readable ids (Task_CheckInvoice, set with update_elements newId) are easier to use in tests and monitoring` })
+  }
+  return notes
+}
+
 // xml : le fichier préparé par toCamunda (src/export-camunda.js). target : 8 ou 7.
 export async function checkCamunda(xml, target, { moddle, packed, Linter }) {
   const { rootElement: definitions } = await moddle.fromXML(xml, 'bpmn:Definitions')

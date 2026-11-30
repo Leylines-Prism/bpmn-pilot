@@ -193,9 +193,10 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `set_diagram_xml` | remplace tout le diagramme. Un XML illisible ou sans partie graphique est refusé et le diagramme reste inchangé |
 | `import_mermaid` | remplace tout le diagramme par un flowchart Mermaid converti en BPMN et rangé automatiquement : tâches, décisions, événements, activités d'appel, données, notes, libellés des liens en conditions, sous-graphes en couloirs (ou en sous-processus dépliés avec `subgraphs: "subprocesses"`). Rend les nombres d'éléments et les avertissements, ligne par ligne. Les autres diagrammes Mermaid sont refusés et le diagramme reste inchangé |
 | `get_diagram_mermaid` | rend le diagramme en flowchart Mermaid, pour un README ou un wiki |
+| `get_share_link` | rend un lien qui ouvre le diagramme dans BPMN Pilot (diagramme dans le fragment `#`, jamais envoyé à un serveur), en lecture seule ou protégé par un mot de passe sur demande |
 | `add_shapes` | ajoute des formes, à la suite d'un élément (`after`, placement et connexion automatiques), à une position, ou à droite du diagramme. Ajoute aussi des pools (`Participant`) et leurs lanes (`Lane`), et place une forme dans une lane avec `parent`. Avec `attachTo`, ajoute un événement de bordure (minuteur, erreur…) sur une tâche. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
 | `connect_shapes` | relie deux formes. Le type de connexion suit les règles BPMN de bpmn-js. La réponse liste les éléments encore sans flux de séquence (`unconnected`) |
-| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, la valeur d'une minuterie (ISO 8601 : P5D, PT4H, R3/PT1H ou une date), son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
+| `update_elements` | renomme ou change le type d'éléments (Task vers UserTask, événement minuté…), leur donne des identifiants lisibles (`newId`, l'identifiant du processus sur la racine ou un pool), remplit leur champ Documentation, règle la personne assignée, les systèmes et le RACI d'une activité, la condition en clair d'une branche, la valeur d'une minuterie (ISO 8601 : P5D, PT4H, R3/PT1H ou une date), son potentiel d'IA et sa raison, ses risques, contrôles et exigences, ses récits utilisateur et critères d'acceptation, le nom et la fiche d'identité du processus sur la racine du diagramme, ou la probabilité d'une branche de passerelle, marquée comme proposée par l'IA jusqu'à sa revue |
 | `style_elements` | règle le fond, le contour, la couleur du texte et la police (gras, italique, souligné, taille, famille) d'éléments |
 | `remove_elements` | supprime des formes ou des connexions |
 | `layout_diagram` | range tout le diagramme, comme le bouton « Ranger ». Un Ctrl+Z ramène la disposition d'avant. |
@@ -208,8 +209,10 @@ fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'e
 | `apply_log_frequencies` | écrit sur les branches des passerelles les parts observées dans le journal, marquées comme observées, et renvoie les passages réels, les attentes et durées, et les goulets d'étranglement |
 | `check_conformance` | compare le journal au diagramme : part des dossiers qui le suivent, conformité (fitness), écarts (étape sautée, ordre inversé, étape hors modèle, dossier inachevé) avec leur nombre de dossiers |
 | `validate_diagram` | renvoie un rapport de contrôle : compteurs d'éléments et sept contrôles (XML bien formé, métamodèle BPMN 2.0, références et portées, DI complet, réimport bpmn-js, bpmnlint, dessin lisible), avec erreurs et avertissements élément par élément ; avec des décisions dans le fichier, leurs constats aussi ; avec `target` (`camunda8` ou `camunda7`), la validation de l'export Camunda par les règles de Camunda |
-| `get_process_report` | renvoie le rapport de processus en Markdown, comme le menu Exporter : constats par niveau, axes d'amélioration, événements de fin, activités par couloir, séquence des éléments. Avec `simulate`, calcule d'abord 100 jetons selon les probabilités des branches |
+| `get_process_report` | renvoie le rapport de processus en Markdown, comme le menu Exporter : constats par niveau, axes d'amélioration, événements de fin, activités par couloir, séquence des éléments. Avec `simulate`, calcule d'abord 100 instances selon les probabilités des branches |
 | `set_report_commentary` | enregistre votre analyse du processus (synthèse, goulots, chemins rares, risques, pistes d'amélioration, chacun relié aux éléments) dans le fichier du diagramme ; le rapport de processus la présente comme rédigée par le Co-pilote IA |
+| `save_version` | enregistre le diagramme ouvert comme version nommée dans Mes diagrammes (nom, note facultative), que l'utilisateur peut comparer avec le diagramme actuel ou restaurer depuis Ouvrir > Versions. Avec `wholeMap`, chaque niveau lié de la carte reçoit la même version. Le diagramme est d'abord enregistré dans Mes diagrammes s'il n'y est pas, et ne change pas. Un agent ne peut pas restaurer de version : c'est l'affaire de l'utilisateur |
+| `list_versions` | liste les versions nommées du diagramme ouvert, de la plus récente à la plus ancienne : nom, note, date, et si elle couvre toute la carte |
 | `get_decisions` | liste les décisions DMN rangées dans le fichier du diagramme : tables de décision (politique de résultat, entrées, sorties, règles), tâches de règle métier qui les appellent, et constats (règles qui se chevauchent, valeurs non couvertes, tâches non liées) |
 | `set_decision_table` | crée une table de décision DMN, ou en remplace une, dans le modèle de décision du diagramme, et peut y lier une tâche (`linkTo`). Le lien est écrit pour BPMN-Pilot et pour Camunda 8 (`zeebe:calledDecision`) |
 | `link_decision` | lie une tâche à une décision du diagramme, ou la délie |
@@ -229,7 +232,7 @@ pour les tâches, objet + état pour les événements, une question sur chaque p
 séparation ni de jonction implicite, le chemin nominal de gauche à droite. La plupart correspondent à ce
 que vérifie `validate_diagram`. Le chat intégré envoie le même texte.
 
-Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
+Le serveur propose aussi quinze prompts MCP (`src/ai/prompts.js`), que l'utilisateur choisit dans son client. Les trois premiers du bloc Expert envoient la même demande que les commandes correspondantes du menu Expert du Co-pilote IA :
 
 | Prompt | Arguments | Rôle |
 |---|---|---|
@@ -239,11 +242,12 @@ Le serveur propose aussi quatorze prompts MCP (`src/ai/prompts.js`), que l'utili
 | `tidy_diagram` | aucun | renomme selon les conventions, corrige les erreurs de validation et range, sans changer le sens |
 | `critique_description` | `description` | relève ce qui est ambigu ou manquant dans une description (gravité, passage cité, question) avant de dessiner |
 | `review_against_request` | `request` | après le dessin, compare le diagramme ouvert à la demande mot pour mot (étapes oubliées ou non demandées, sorties des décisions, rôles dans le mauvais couloir), puis corrige les écarts |
+| `apply_modeling_practices` | `description` (facultatif) | donne un guide de modélisation plus long (au-delà du chemin nominal, situations courantes comme l'escalade ou la double validation, mise en page, noms, identifiants pour un moteur, politiques de résultat DMN), puis modélise la description avec lui, ou relit le diagramme ouvert à sa lumière. Rédigé à partir des idées des Camunda Best Practices |
 | `write_user_stories` | aucun | rédige les récits utilisateur et les critères d'acceptation de chaque activité, enregistrés dans le diagramme |
 | `add_agent_step` | `goal`, `tools` (facultatif), `after` (facultatif) | ajoute une étape d'agent IA : un sous-processus ad hoc avec les outils de l'agent à l'intérieur, une revue humaine après lui et une sortie si l'agent échoue |
 | `propose_probabilities` | aucun | règle des probabilités réalistes sur les branches de chaque passerelle (Expert > Proposer les probabilités) |
 | `rate_ai_potential` | aucun | note chaque activité automate, assist ou human, avec la raison, et ajoute les risques et contrôles de la confier à l'IA (Expert > Quelles activités confier à l'IA ?) |
-| `analyze_process` | aucun | lance 100 jetons, lit le rapport et enregistre son analyse avec `set_report_commentary` (Expert > Analyse du Co-pilote) |
+| `analyze_process` | aucun | lance 100 instances, lit le rapport et enregistre son analyse avec `set_report_commentary` (Expert > Analyse du Co-pilote) |
 | `assess_compliance` | `framework` (facultatif) | rédige les risques, contrôles et exigences de chaque activité, et propose la fiche d'identité du processus |
 | `model_from_event_log` | aucun | dessine le processus à partir du journal chargé, puis confronte le journal au diagramme (conformité, écarts, parts réelles) |
 | `fill_decision_table` | `task` (facultatif) | rédige la table de décision DMN d'une tâche de règle métier (entrées, sorties, politique de résultat, règles annotées), la lie et la teste avec `test_decision` (fenêtre de décision > Remplir avec le Co-pilote) |
@@ -259,6 +263,12 @@ puis `Mon processus (2).bpmn`), dans `DIAGRAMS_DIR` (`mcp/data/diagrams` par dé
 nom et sa date. Les fichiers des versions précédentes (`<id>.bpmn` et `<id>.json`) sont renommés au
 démarrage. Un fichier `.bpmn` copié à la main dans le dossier entre dans la liste sous son nom de
 fichier. Taille et date viennent du fichier.
+
+Les versions nommées d'un diagramme (Ouvrir > Versions) vivent à côté de lui, dans le dossier caché
+`.versions/<id>/` : un fichier `.bpmn` par version et un `index.json` avec son nom, sa note et sa date,
+100 versions au plus par diagramme. Les routes `/diagrams/:id/versions` les listent, les lisent, les
+enregistrent (`PUT /diagrams/:id/versions/:vid`, corps JSON avec `name`, `note` et `xml`), les renomment
+et les suppriment. Supprimer un diagramme supprime ses versions.
 
 `POST /exports?format=pdf&name=Mon%20processus` enregistre un export (corps `application/octet-stream`,
 20 Mo au plus) dans `EXPORTS_DIR` (`mcp/data/exports`, `/data/exports` en docker), pour les

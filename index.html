@@ -50,17 +50,18 @@
       <span class="file-name-ext" aria-hidden="true">.bpmn</span>
     </label>
     <button class="btn" id="btn-new" title="Start an empty diagram (replaces the autosave)" data-icon="new">New</button>
-    <button class="btn" id="btn-open-menu" title="Open a file, paste XML, build from a table, a grid or Mermaid, or compare with a file" data-icon="open" popovertarget="open-menu" aria-haspopup="menu">Open</button>
+    <button class="btn" id="btn-open-menu" title="Open a file, paste XML, build from a table, a grid or Mermaid, compare with a file, or see the named versions" data-icon="open" popovertarget="open-menu" aria-haspopup="menu">Open</button>
     <div id="open-menu" class="menu" popover role="menu">
       <button class="btn" id="btn-open" title="Open a BPMN 2.0 diagram from your computer, an encrypted .bpmn.enc file, a project pack (.zip), or a PNG or SVG exported by BPMN Pilot (it holds the diagram)" data-icon="open" role="menuitem">.bpmn, .xml or encrypted file…</button>
       <button class="btn dmn-only expert-only" id="btn-open-dmn" title="Add the decisions of a DMN file to the open diagram, to link them to its business rule tasks" data-icon="table" role="menuitem">.dmn file (decisions)…</button>
       <button class="btn" id="btn-import-xml" title="Paste BPMN XML; a process without layout is laid out automatically" data-icon="code" role="menuitem">Paste XML…</button>
       <button class="btn" id="btn-import-table" title="Build a process from a table of steps pasted from Excel, or a .csv or .xlsx file, without AI" data-icon="table" role="menuitem">From a table…</button>
       <button class="btn" id="btn-import-grid" title="For a workshop: roles in columns, tasks in rows, one click per task; the diagram is built with one lane per role" data-icon="grid" role="menuitem">Roles × tasks grid…</button>
-      <button class="btn" id="btn-open-drawio" title="Open a draw.io flowchart (.drawio): its shapes become flowchart shapes on BPMN elements, at the same positions" data-icon="flowchart" role="menuitem">From draw.io…</button>
+      <button class="btn" id="btn-open-drawio" title="Open a draw.io file (.drawio) at the same positions: shapes of its BPMN palette become BPMN elements, flowchart shapes stay flowchart shapes" data-icon="flowchart" role="menuitem">From draw.io…</button>
       <button class="btn" id="btn-import-mermaid" title="Build a process from a Mermaid flowchart, pasted or from a .mmd or .md file, without AI" data-icon="flowchart" role="menuitem">From Mermaid…</button>
       <div class="menu-sep" role="separator"></div>
       <button class="btn" id="btn-compare-file" title="Compare the open diagram with a .bpmn file, side by side" data-icon="compare" role="menuitem">Compare with a file…</button>
+      <button class="btn" id="btn-versions" title="Named versions of the open diagram: save a milestone, compare it with the current diagram, restore it" data-icon="versions" role="menuitem">Versions…</button>
     </div>
     <input type="file" id="compare-input" accept=".bpmn,.xml" style="display:none" />
     <input type="file" id="file-input" accept=".bpmn,.xml,.enc,.mmd,.mermaid,.zip,.drawio,.png,.svg" style="display:none" />
@@ -71,9 +72,9 @@
         <div class="menu-subtitle" id="export-file-title">File export</div>
         <div class="menu-formats">
           <button class="btn" id="btn-save" title="BPMN 2.0 file, readable by other BPMN tools" data-icon="save" role="menuitem">.bpmn</button>
-          <button class="btn" id="btn-save-xml" title="Same content as .bpmn, with the .xml extension" data-icon="save" role="menuitem">.xml</button>
-          <button class="btn" id="btn-save-drawio" title="draw.io file (.drawio): the diagram with its flowchart shapes, to open in draw.io" data-icon="flowchart" role="menuitem">.drawio</button>
           <button class="btn" id="btn-save-encrypted" title="The .bpmn file encrypted in your browser with a password (AES-256), to send a sensitive process" data-icon="lock" role="menuitem">Encrypted…</button>
+          <button class="btn" id="btn-save-xml" title="Same content as .bpmn, with the .xml extension" data-icon="save" role="menuitem">.xml</button>
+          <button class="btn" id="btn-save-drawio" title="draw.io file (.drawio), to open in draw.io: BPMN elements take the shapes of its BPMN palette, flowchart shapes stay flowchart shapes" data-icon="flowchart" role="menuitem">.drawio</button>
           <button class="btn" id="btn-share-link" title="A link that opens this diagram, with all its information, in BPMN Pilot. The diagram travels inside the link and is never sent to the server. Optional password" data-icon="share" role="menuitem">Link…</button>
         </div>
       </div>
@@ -135,7 +136,7 @@
         <button class="btn dmn-only expert-only" id="btn-dmn-drd" data-icon="table" title="Open the decisions of this diagram and their requirements diagram" role="menuitem">Decisions of the diagram…</button>
       </div>
       <div class="menu-group menu-group-report mod-report-only" role="group" aria-labelledby="expert-report-title">
-        <div class="menu-row"><button class="btn copilot-only" disabled id="btn-ai-analysis" data-icon="assistant" title="The AI co-pilot runs 100 tokens, reads the report and writes its analysis into it" role="menuitem">Co-pilot analysis</button><span class="copilot-help" id="help-ai-analysis" role="img" tabindex="0" aria-label="Connect an AI model to the co-pilot to use this function"><span class="copilot-help-icon" data-icon="help"></span></span></div>
+        <div class="menu-row"><button class="btn copilot-only" disabled id="btn-ai-analysis" data-icon="assistant" title="The AI co-pilot runs 100 instances, reads the report and writes its analysis into it" role="menuitem">Co-pilot analysis</button><span class="copilot-help" id="help-ai-analysis" role="img" tabindex="0" aria-label="Connect an AI model to the co-pilot to use this function"><span class="copilot-help-icon" data-icon="help"></span></span></div>
         <div class="menu-subtitle" id="expert-report-title">Process report</div>
         <div class="menu-formats">
           <button class="btn" id="btn-report-pdf" title="Process report: findings, improvement areas and element sequence, as a PDF" data-icon="pdf" role="menuitem">PDF</button>

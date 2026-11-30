@@ -168,7 +168,7 @@ export function setupMermaidExport({ openButton, getDefinitions, download }) {
       <p class="hint">${T(
         'The diagram as a Mermaid flowchart, to paste into a README, a wiki or any page that displays Mermaid. Positions, colors and the detailed types of tasks and events have no equivalent in a flowchart.',
         'Le diagramme en flowchart Mermaid, à coller dans un README, un wiki ou toute page qui affiche Mermaid. Les positions, les couleurs et le détail des types de tâches et d\'événements n\'ont pas d\'équivalent dans un flowchart.')}</p>
-      <textarea id="mermaid-export-text" spellcheck="false" readonly></textarea>
+      <textarea id="mermaid-export-text" spellcheck="false" readonly aria-label="${T('Mermaid code of the diagram', 'Code Mermaid du diagramme')}"></textarea>
       <p class="status" id="mermaid-export-status" role="status"></p>
       <div class="actions">
         <button type="button" class="btn" data-icon="save" id="mermaid-export-download">${T('Download .mmd', 'Télécharger .mmd')}</button>

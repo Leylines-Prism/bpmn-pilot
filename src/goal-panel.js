@@ -21,10 +21,10 @@ function ShareEntry({ element, id }) {
     id,
     label: end ? T('Goal: share of instances (%)', 'Objectif : part des instances (%)') : T('Goal: passes per 100 instances', 'Objectif : passages pour 100 instances'),
     description: end
-      ? T('Share of instances that should end here. The process report compares it with "Run N tokens".',
-        'Part des instances qui devraient finir ici. Le rapport de processus la compare à « Lancer N jetons ».')
-      : T('Each rework counts as one more pass. The process report compares it with "Run N tokens".',
-        'Chaque reprise compte un passage de plus. Le rapport de processus le compare à « Lancer N jetons ».'),
+      ? T('Share of instances that should end here. The process report compares it with "Run N instances".',
+        'Part des instances qui devraient finir ici. Le rapport de processus la compare à « Lancer N instances ».')
+      : T('Each rework counts as one more pass. The process report compares it with "Run N instances".',
+        'Chaque reprise compte un passage de plus. Le rapport de processus le compare à « Lancer N instances ».'),
     min: 0,
     max: end ? 100 : undefined,
     step: 1,

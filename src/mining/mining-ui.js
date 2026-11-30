@@ -34,7 +34,7 @@ const EXAMPLE = () => T('order-example', 'exemple-commandes')
 async function readFile(file) {
   if (file.size > MAX_BYTES) throw new Error(T('the file is over 200 MB', 'le fichier dépasse 200 Mo'))
   if (/\.gz$/i.test(file.name)) {
-    if (typeof DecompressionStream === 'undefined') throw new Error(T('this browser cannot read .gz files', 'ce navigateur ne sait pas lire les fichiers .gz'))
+    if (typeof DecompressionStream === 'undefined') throw new Error(T('your browser cannot read .gz files', 'votre navigateur ne sait pas lire les fichiers .gz'))
     return new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text()
   }
   return file.text()

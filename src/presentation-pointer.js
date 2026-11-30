@@ -3,14 +3,14 @@
 //   1. pointeur laser : un point rouge orangé suivi d'une courte traînée, à la place de la flèche ;
 //   2. surbrillance au survol : l'élément survolé et ses flux s'allument, le reste pâlit ;
 //   3. onde au clic : un cercle s'élargit là où l'on clique ;
-//   4. masquer à l'arrêt : après deux secondes sans bouger, le curseur et la barre s'effacent,
+//   4. masquer à l'arrêt : après une seconde sans bouger, le curseur et la barre s'effacent,
 //      et reviennent au premier mouvement.
 // Les choix sont retenus dans ce navigateur. Rien ne touche au diagramme ni à l'éditeur
 // hors présentation.
 import { T } from './i18n/lang.js'
 
 const KEY = 'bpmn-editor-pres-pointer'
-const IDLE_MS = 2000
+const IDLE_MS = 1000
 const TRAIL_MS = 380
 const COLOR = '255, 59, 31' // rouge orangé, lisible sur fond clair comme sombre
 // Ce que la surbrillance ignore : le fond, les bassins et couloirs, qui couvriraient tout.

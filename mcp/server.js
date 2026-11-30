@@ -22,6 +22,7 @@ import { LOCAL_HOSTS, LOCKED_MESSAGE, mcpAccess } from './auth.js'
 import { EditorBridge } from './bridge.js'
 import { buildMcpServer as buildMcpServerFor } from './mcp-server.js'
 import { DiagramStore, KINDS, MAX_XML_BYTES } from './diagrams.js'
+import { MAX_VERSIONS, VersionStore } from './versions.js'
 import { ExportStore, MAX_EXPORT_BYTES } from './exports.js'
 import { ChatService } from './chat.js'
 import { RelayBlockedError, checkRelayUrl, findRelayBlocked, relayBlockedMessage, relayFetch, relayPolicyFromEnv } from './relay-guard.js'
@@ -431,6 +432,68 @@ app.patch('/diagrams/:id', chatCors, checkId, async (req, res) => {
 app.delete('/diagrams/:id', chatCors, checkId, async (req, res) => {
   try {
     await diagrams.remove(req.params.id)
+    await versions.removeAll(req.params.id)
+    res.json({ ok: true })
+  } catch (err) { failed(req, res, err) }
+})
+
+// ── Versions nommées d'un diagramme du serveur (mcp/versions.js) ─────────────
+// GET  /diagrams/:id/versions → { versions: [{ id, name, note, group, map, createdAt, size }] }
+// GET  /diagrams/:id/versions/:vid → la version avec son XML
+// PUT  /diagrams/:id/versions/:vid  { name, note, group, map, createdAt, xml } → crée la version
+// PATCH /diagrams/:id/versions/:vid { name, note } ; DELETE /diagrams/:id/versions/:vid
+
+const versions = new VersionStore(diagrams.dir)
+const versionBody = express.json({ limit: MAX_XML_BYTES + 64 * 1024 })
+function checkVersionId(req, res, next) {
+  if (!VersionStore.validId(req.params.vid)) return res.status(400).json({ error: 'Invalid id' })
+  next()
+}
+async function diagramExists(req, res, next) {
+  try {
+    if (!(await diagrams.get(req.params.id))) return res.status(404).json({ error: 'Not found' })
+    next()
+  } catch (err) { failed(req, res, err) }
+}
+app.options('/diagrams/:id/versions', chatCors)
+app.options('/diagrams/:id/versions/:vid', chatCors)
+app.get('/diagrams/:id/versions', chatCors, checkId, async (req, res) => {
+  try { res.json({ versions: await versions.list(req.params.id) }) } catch (err) { failed(req, res, err) }
+})
+app.get('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, async (req, res) => {
+  try {
+    const item = await versions.get(req.params.id, req.params.vid)
+    if (!item) return res.status(404).json({ error: 'Not found' })
+    res.json(item)
+  } catch (err) { failed(req, res, err) }
+})
+app.put('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, versionBody, diagramExists, async (req, res) => {
+  const meta = VersionStore.cleanMeta(req.body)
+  const xml = req.body?.xml
+  if (!meta || typeof xml !== 'string' || !xml.includes('<') || Buffer.byteLength(xml) > MAX_XML_BYTES) return res.status(400).json({ error: 'Invalid version' })
+  try {
+    res.json(await versions.put(req.params.id, req.params.vid, meta, xml))
+  } catch (err) {
+    if (err.code === 'VERSION_LIMIT') return res.status(409).json({ error: T(req, `at most ${MAX_VERSIONS} versions per diagram: delete old ones first`, `${MAX_VERSIONS} versions au plus par diagramme : supprimez d'abord d'anciennes versions`), limit: true })
+    failed(req, res, err)
+  }
+})
+app.patch('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, versionBody, async (req, res) => {
+  const fields = {}
+  if (req.body?.name !== undefined) {
+    fields.name = VersionStore.cleanName(req.body.name)
+    if (!fields.name) return res.status(400).json({ error: 'Invalid name' })
+  }
+  if (req.body?.note !== undefined) fields.note = VersionStore.cleanNote(req.body.note)
+  try {
+    const meta = await versions.update(req.params.id, req.params.vid, fields)
+    if (!meta) return res.status(404).json({ error: 'Not found' })
+    res.json(meta)
+  } catch (err) { failed(req, res, err) }
+})
+app.delete('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, async (req, res) => {
+  try {
+    await versions.remove(req.params.id, req.params.vid)
     res.json({ ok: true })
   } catch (err) { failed(req, res, err) }
 })

@@ -77,13 +77,15 @@ a.btn { text-decoration: none; }
 #btn-install[hidden] { display: none; }
 
 #autosave-status { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-muted); margin-left: auto; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* L'état de la sauvegarde se lit entre deux séparateurs, comme ceux du reste de la barre (.sep). */
+#autosave-status { padding: 4px calc(var(--space-3) + var(--space-1)); border-inline: 1px solid var(--line-strong); margin-right: var(--space-3); }
 #toolbar > .btn, #toolbar > .brand, #mcp-status { flex-shrink: 0; }
 #toolbar #btn-chat.push-right, #toolbar #btn-properties.push-right { margin-left: auto; }
 
 /* Nom du fichier, repris par l'enregistrement et les exports. Le pictogramme
    de document et l'extension en gris montrent que c'est un nom de fichier. */
 .file-name-field {
-  flex: 0 1 220px; min-width: 170px; height: 32px; margin-right: var(--space-2);
+  flex: 0 1 280px; min-width: 170px; height: 32px; margin-right: var(--space-2);
   display: flex; align-items: center; gap: 6px;
   padding: 0 var(--space-2);
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
@@ -103,11 +105,11 @@ a.btn { text-decoration: none; }
   flex: 1 1 auto; min-width: 0; height: 100%;
   padding: 0; border: 0; outline: none;
   background: transparent; color: var(--ink);
-  font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; line-height: 18px;
   text-overflow: ellipsis;
 }
 #file-name::placeholder { color: var(--ink-muted); }
-.file-name-ext { flex-shrink: 0; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.file-name-ext { flex-shrink: 0; font-size: 12px; font-weight: 500; color: var(--ink-muted); }
 
 /* Pictogrammes des boutons : trait de 1,75 px, extrémités rondes comme la ligne.
    Ajout à la charte, qui ne définit pas de jeu d'icônes. */
@@ -354,6 +356,8 @@ a.btn { text-decoration: none; }
 .djs-popup .entry { color: var(--night-800) !important; }
 .djs-popup .entry:hover { background: var(--mist) !important; color: var(--night-800) !important; }
 .djs-popup-header .entry { color: var(--night-800) !important; }
+/* Option indisponible (par exemple un alignement qui empilerait des éléments) : la raison est dans l'infobulle. */
+.djs-popup .entry.disabled, .djs-popup .entry.disabled:hover { opacity: 0.3; background: transparent !important; cursor: not-allowed; }
 .djs-popup .search input { color: var(--night-800) !important; background: var(--white) !important; font-family: var(--font-sans); }
 /* Recherche du canevas (Ctrl+F) : le canevas reste clair dans les deux thèmes, la saisie aussi,
    sinon le texte blanc du thème sombre se perd sur le fond bleu pâle. */
@@ -561,7 +565,7 @@ body #chat-panel header {
 #chat-panel .ai-source .btn[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
 #chat-panel .ai-source .btn[aria-checked="true"]::before { background: currentColor; }
 /* Source MCP : le panneau montre l'état de l'agent, la discussion et ses réglages s'effacent. */
-#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-settings, #chat-reset, #chat-voice-interim, #chat-widen, #chat-detach, .chat-head-break) { display: none !important; }
+#chat-panel.mcp-source :is(#chat-log, #chat-attachments, #chat-destination, #chat-form, #chat-tokens, #chat-settings, #chat-reset, #chat-voice-interim, #chat-widen, #chat-detach, .chat-head-break) { display: none !important; }
 #chat-mcp-view { padding: var(--space-3) var(--space-4); font-size: 14px; line-height: 20px; color: var(--ink); overflow-y: auto; }
 #chat-mcp-view p { margin: 0 0 var(--space-3); }
 #chat-mcp-view .hint { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
@@ -693,6 +697,12 @@ body.chat-pip #chat-panel { display: flex; flex: 1; width: auto; min-width: 0; h
 #chat-panel #chat-destination::before { content: '→ '; color: var(--accent); }
 #chat-panel #chat-destination.local::before { content: '⌂ '; }
 #chat-panel #chat-destination:not([hidden]) + #chat-form { border-top: 0; }
+/* Total des jetons de la discussion, sous la saisie : discret, détail au survol. */
+#chat-panel #chat-tokens {
+  margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-3) 6px; text-align: right;
+  color: var(--ink-muted); font-size: 11px; line-height: 15px; font-variant-numeric: tabular-nums; cursor: default;
+}
+#chat-panel #chat-tokens b { font-weight: 600; color: var(--ink); }
 body #chat-input {
   height: 72px; padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
@@ -800,6 +810,20 @@ body #chat-input:focus-visible { outline: 2px solid var(--focus-ring); outline-o
 #xml-export-dialog .status, #mermaid-export-dialog .status { color: var(--accent); font-size: 13px; min-height: 20px; }
 #xml-export-dialog .status:empty, #mermaid-export-dialog .status:empty { display: none; }
 #grid-dialog { width: min(920px, calc(100vw - 32px)); }
+#table-dialog { width: min(920px, calc(100vw - 32px)); }
+/* Fenêtre « Depuis un tableau » : grille façon tableur (src/sheet-grid.js). */
+.sheet-grid { height: 320px; resize: vertical; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+.sheet-grid[hidden] { display: none; }
+.sheet-grid table { border-collapse: separate; border-spacing: 0; font-family: var(--font-mono); font-size: 12px; line-height: 18px; }
+.sheet-grid th, .sheet-grid td { --cell-line: color-mix(in srgb, var(--line-strong) 30%, var(--line)); border-right: 1px solid var(--cell-line); border-bottom: 1px solid var(--cell-line); padding: 0; }
+.sheet-grid thead th { position: sticky; top: 0; z-index: 2; height: 22px; padding: 0 6px; background: var(--surface-raised); color: var(--ink-muted); font-weight: 500; text-align: center; border-bottom-color: var(--line-strong); }
+.sheet-grid tbody th { position: sticky; left: 0; z-index: 1; min-width: 36px; padding: 0 6px; background: var(--surface-raised); color: var(--ink-muted); font-weight: 500; text-align: right; border-right-color: var(--line-strong); }
+.sheet-grid thead th.corner { left: 0; z-index: 3; }
+.sheet-grid input { display: block; box-sizing: content-box; min-width: 0; height: 26px; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: inherit; }
+.sheet-grid input::placeholder { color: var(--ink-muted); opacity: 0.55; }
+.sheet-grid input:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.sheet-grid tr.head td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sheet-grid tr.head input { font-weight: 600; }
 #grid-dialog .grid-wrap { max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-md); }
 #grid-dialog .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #grid-dialog .grid-table th, #grid-dialog .grid-table td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: center; }
@@ -823,6 +847,7 @@ body #chat-input:focus-visible { outline: 2px solid var(--focus-ring); outline-o
 #password-dialog .error:empty { display: none; }
 #share-dialog, #pack-dialog { width: min(560px, calc(100vw - 32px)); }
 #share-dialog form, #pack-dialog form, #share-dialog .share-password { display: flex; flex-direction: column; gap: var(--space-3); }
+#share-dialog .share-password[hidden] { display: none; }
 #share-dialog h2, #pack-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
 #share-dialog .hint, #share-dialog .share-size, #pack-dialog .hint { color: var(--ink-muted); font-size: 13px; }
 #share-dialog .share-size:empty, #share-dialog .error:empty, #pack-dialog .error:empty { display: none; }
@@ -944,7 +969,24 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 #chat-editor .chat-editor-count { flex: 1; color: var(--ink-muted); font-size: 12px; }
 #chat-editor .chat-editor-count.too-long { color: var(--magenta); }
 #chat-editor #chat-editor-send { background: var(--accent); color: var(--on-accent); }
+/* Pièces jointes et dictée dans le grand éditeur : mêmes vignettes et même micro que la saisie du panneau. */
+#chat-editor #chat-editor-attachments { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+#chat-editor #chat-editor-attachments[hidden] { display: none; }
+#chat-editor #chat-editor-voice-meter .voice-meter-dot { display: none; }
+#chat-editor #chat-editor-voice-interim { color: var(--ink-muted); font-style: italic; font-size: 13px; }
+#chat-editor #chat-editor-voice-interim[hidden] { display: none; }
+/* Boutons ronds, comme le micro du panneau. */
+#chat-editor :is(#chat-editor-attach, #chat-editor-mic) { width: 32px; height: 32px; border-radius: 50%; }
+#chat-editor #chat-editor-mic[data-state="preparing"] { color: var(--accent); cursor: progress; }
+#chat-editor #chat-editor-mic[data-state="listening"] {
+  background: #D93025; color: #FFFFFF; border-color: #D93025; animation: mic-pulse 1.4s ease-in-out infinite;
+}
+#chat-editor #chat-editor-mic[data-state="listening"]:hover { background: #B3261E; border-color: #B3261E; color: #FFFFFF; }
+@media (prefers-reduced-motion: reduce) { #chat-editor #chat-editor-mic[data-state="listening"] { animation: none; } }
 
+/* Sélection multiple : le groupe Style de la sélection remplace le texte d'attente du panneau. */
+#properties-panel.multi-style-on > .bio-properties-panel-container { display: none; }
+#properties-panel .multi-style-box[hidden] { display: none; }
 /* ── Groupes « Forme » et « Texte » du panneau (src/appearance-panel.js) ─ */
 /* Les pastilles gardent leurs vraies couleurs ; le reste suit le thème du panneau. */
 #properties-panel .appearance-entry { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -1108,61 +1150,93 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
 
 /* ── Fenêtre « Mes diagrammes » (src/diagram-library.js) ──────────────── */
 
-#library-dialog {
+:is(#library-dialog, #versions-dialog) {
   margin: auto; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
   border: 1px solid var(--line); border-radius: var(--radius-lg);
   background: var(--surface-raised); color: var(--ink);
   box-shadow: var(--elevation-1); padding: var(--space-6);
 }
-#library-dialog::backdrop { background: rgba(5, 8, 18, 0.45); }
-#library-dialog form { display: flex; flex-direction: column; gap: var(--space-3); }
-#library-dialog h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
-#library-dialog .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
-#library-dialog .library-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
-#library-dialog .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink-muted); }
-#library-dialog .library-save .field:first-child { flex: 1 1 260px; }
-#library-dialog input[type="text"] {
+:is(#library-dialog, #versions-dialog)::backdrop { background: rgba(5, 8, 18, 0.45); }
+:is(#library-dialog, #versions-dialog) form { display: flex; flex-direction: column; gap: var(--space-3); }
+:is(#library-dialog, #versions-dialog) h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+:is(#library-dialog, #versions-dialog) .hint { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+:is(#library-dialog, #versions-dialog) .library-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
+:is(#library-dialog, #versions-dialog) .field { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+:is(#library-dialog, #versions-dialog) .library-save .field:first-child { flex: 1 1 260px; }
+:is(#library-dialog, #versions-dialog) input[type="text"] {
   height: 32px; padding: 0 var(--space-2);
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink);
   font-family: var(--font-sans); font-size: 14px;
 }
-#library-dialog input[type="text"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
-#library-dialog .library-places { display: flex; gap: var(--space-3); height: 32px; align-items: center; color: var(--ink); font-size: 14px; }
-#library-dialog .library-places label { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
-#library-dialog .library-places label:has(input:disabled) { color: var(--ink-muted); cursor: default; }
-#library-dialog .library-link { font-size: 13px; color: var(--ink-muted); }
-#library-dialog .library-link:empty { display: none; }
-#library-dialog .actions { display: flex; align-items: center; gap: var(--space-2); }
-#library-dialog .grow { flex: 1; }
-#library-dialog .status { color: var(--accent); font-size: 13px; min-height: 20px; }
-#library-dialog .status.error { color: var(--magenta); }
-#library-dialog .status:empty { display: none; }
-#library-dialog .library-list { border-top: 1px solid var(--line); padding-top: var(--space-3); overflow: auto; max-height: 50vh; }
-#library-dialog .library-empty { color: var(--ink-muted); font-size: 14px; padding: var(--space-2) 0; }
-#library-dialog table { width: 100%; border-collapse: collapse; font-size: 14px; }
-#library-dialog th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 var(--space-2) var(--space-2); }
-#library-dialog td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
-#library-dialog td.name { font-weight: 500; word-break: break-word; }
-#library-dialog td.name input { width: 100%; }
-#library-dialog td.where, #library-dialog td.date { color: var(--ink-muted); white-space: nowrap; font-size: 13px; }
-#library-dialog td.row-actions { white-space: nowrap; text-align: right; }
-#library-dialog td.row-actions .btn { height: 28px; padding: 0 var(--space-2); font-size: 13px; }
-#library-dialog td.row-actions .btn + .btn { margin-left: var(--space-2); }
+:is(#library-dialog, #versions-dialog) input[type="text"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
+:is(#library-dialog, #versions-dialog) .library-places { display: flex; gap: var(--space-3); height: 32px; align-items: center; color: var(--ink); font-size: 14px; }
+:is(#library-dialog, #versions-dialog) .library-places label { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+:is(#library-dialog, #versions-dialog) .library-places label:has(input:disabled) { color: var(--ink-muted); cursor: default; }
+:is(#library-dialog, #versions-dialog) .library-link { font-size: 13px; color: var(--ink-muted); }
+#library-dialog .library-warn {
+  font-size: 12.5px; line-height: 17px; color: var(--ink-muted);
+  padding: var(--space-1) var(--space-2); border-left: 2px solid var(--line); margin-top: calc(-1 * var(--space-1));
+}
+:is(#library-dialog, #versions-dialog) .library-link:empty { display: none; }
+:is(#library-dialog, #versions-dialog) .actions { display: flex; align-items: center; gap: var(--space-2); }
+:is(#library-dialog, #versions-dialog) .grow { flex: 1; }
+:is(#library-dialog, #versions-dialog) .status { color: var(--accent); font-size: 13px; min-height: 20px; }
+:is(#library-dialog, #versions-dialog) .status.error { color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) .status:empty { display: none; }
+:is(#library-dialog, #versions-dialog) .library-list { border-top: 1px solid var(--line); padding-top: var(--space-3); overflow: auto; max-height: 50vh; }
+:is(#library-dialog, #versions-dialog) .library-empty { color: var(--ink-muted); font-size: 14px; padding: var(--space-2) 0; }
+:is(#library-dialog, #versions-dialog) table { width: 100%; border-collapse: collapse; font-size: 14px; }
+:is(#library-dialog, #versions-dialog) th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 var(--space-2) var(--space-2); }
+:is(#library-dialog, #versions-dialog) td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--line); vertical-align: middle; }
+:is(#library-dialog, #versions-dialog) td.name { font-weight: 500; word-break: break-word; }
+:is(#library-dialog, #versions-dialog) td.name input { width: 100%; }
+:is(#library-dialog, #versions-dialog) td.where, :is(#library-dialog, #versions-dialog) td.date { color: var(--ink-muted); white-space: nowrap; font-size: 13px; }
+:is(#library-dialog, #versions-dialog) td.row-actions { white-space: nowrap; text-align: right; }
+:is(#library-dialog, #versions-dialog) td.row-actions .btn { height: 28px; padding: 0 var(--space-2); font-size: 13px; }
+:is(#library-dialog, #versions-dialog) td.row-actions .btn + .btn { margin-left: var(--space-2); }
 /* Boutons de la fenêtre : relevés comme ceux de la barre d'outils, pour qu'on
    voie qu'ils se cliquent. Supprimer garde la couleur de danger. */
-#library-dialog .btn:not(.primary) {
+:is(#library-dialog, #versions-dialog) .btn:not(.primary) {
   border-color: var(--line);
   background: var(--surface-raised);
 }
-#library-dialog .btn:not(.primary):not(:disabled):hover { background: var(--surface-sunken); border-color: var(--ink-muted); }
-#library-dialog .btn:not(:disabled):active { box-shadow: none; transform: translateY(1px); }
-#library-dialog .btn.danger { color: var(--magenta); border-color: var(--magenta); }
-#library-dialog .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--magenta) 12%, transparent); border-color: var(--magenta); }
-#library-dialog tr.current td { background: var(--accent-soft); }
-#library-dialog tr.current td.name::after { content: ' •'; color: var(--accent); }
+:is(#library-dialog, #versions-dialog) .btn:not(.primary):not(:disabled):hover { background: var(--surface-sunken); border-color: var(--ink-muted); }
+:is(#library-dialog, #versions-dialog) .btn:not(:disabled):active { box-shadow: none; transform: translateY(1px); }
+:is(#library-dialog, #versions-dialog) .btn.danger { color: var(--magenta); border-color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) .btn.danger:not(:disabled):hover { background: color-mix(in srgb, var(--magenta) 12%, transparent); border-color: var(--magenta); }
+:is(#library-dialog, #versions-dialog) tr.current td { background: var(--accent-soft); }
+:is(#library-dialog, #versions-dialog) tr.current td.name::after { content: ' •'; color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-#library-dialog [hidden] { display: none !important; }
+:is(#library-dialog, #versions-dialog) [hidden] { display: none !important; }
+
+/* ── Fenêtre « Versions » (src/versions-dialog.js), sur le modèle de Mes diagrammes ── */
+#versions-dialog { width: min(860px, calc(100vw - 32px)); }
+#versions-dialog .library-save .field { flex: 1 1 240px; }
+#versions-dialog .version-map { display: flex; align-items: center; gap: var(--space-2); font-size: 14px; cursor: pointer; }
+#versions-dialog .versions-compare-field { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-muted); }
+#versions-dialog .versions-compare-field select {
+  height: 30px; padding: 0 var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; max-width: 100%;
+}
+#versions-dialog .version-note { font-weight: 400; font-size: 13px; color: var(--ink-muted); margin-top: 2px; white-space: pre-wrap; }
+#versions-dialog td.row-actions { white-space: normal; }
+#versions-dialog td.row-actions .btn { margin: 2px 0 2px var(--space-2); vertical-align: middle; }
+#versions-dialog .version-map { margin-top: var(--space-1); }
+#versions-dialog #versions-storage { margin-top: var(--space-1); }
+#versions-dialog td.row-actions .btn + .btn { margin-left: var(--space-2); }
+#versions-dialog .library-kind { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); vertical-align: 1px; }
+#versions-dialog .library-list { max-height: 42vh; }
+#versions-dialog .library-kind { white-space: nowrap; }
+@media (max-width: 600px) {
+  #versions-dialog thead { display: none; }
+  #versions-dialog tr, #versions-dialog td { display: block; }
+  #versions-dialog td { border-top: none; padding: 2px var(--space-1); }
+  #versions-dialog tr { border-top: 1px solid var(--line); padding: var(--space-2) 0; }
+  #versions-dialog td.row-actions { text-align: left; }
+  #versions-dialog td.row-actions .btn, #versions-dialog td.row-actions .btn + .btn { margin: 2px var(--space-1) 2px 0; }
+  #versions-dialog .versions-compare-field { flex-wrap: wrap; }
+}
 
 /* Écran étroit : Ranger et Présentation passent en icône seule (infobulle au survol),
    pour laisser la place au nom du fichier et aux boutons de droite. */
@@ -1172,10 +1246,11 @@ body #chat-input { flex: 1; min-height: 72px; padding-right: 32px; overflow-y: h
   #toolbar #btn-chat.has-model .chat-btn-short { display: none; }
 }
 
-/* Écran de portable (1366 px et moins, libellés français plus longs) : le bouton Expert passe
-   en icône seule, et l'indicateur MCP ne garde que son point (le texte reste en infobulle). */
+/* Écran de portable (1366 px et moins, libellés français plus longs) : Nouveau, Ouvrir et
+   Exporter passent en icône seule, le bouton Expert garde son libellé, et l'indicateur MCP ne garde que son
+   point (le texte reste en infobulle). */
 @media (max-width: 1366px) {
-  #btn-expert { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+  #btn-new, #btn-open-menu, #btn-export { width: 32px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
   #toolbar #mcp-status { font-size: 0 !important; gap: 0; padding: 4px 8px !important; }
 }
 
@@ -1706,21 +1781,21 @@ body #chat-panel header .chat-title-name { white-space: nowrap; }
 /* Canevas étroit : la minicarte occupe le haut à droite, les boutons passent juste en dessous,
    le zoom sous l'historique. */
 /* Glissière de zoom, ouverte par un clic sur le niveau de zoom, sous le groupe. */
-#zoom-slider {
+#zoom-slider, .pres-zoom-slider {
   position: absolute; top: calc(100% + 6px);
   display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px;
   border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: var(--white); box-shadow: var(--elevation-1);
 }
-#zoom-slider[hidden] { display: none; }
-#zoom-slider input[type=range] { width: 180px; margin: 0; accent-color: var(--leyline-sky-deep); cursor: pointer; }
-#zoom-slider .zoom-slider-end { font: 500 11px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
-#zoom-slider .zoom-slider-reset {
+#zoom-slider[hidden], .pres-zoom-slider[hidden] { display: none; }
+.zoom-slider input[type=range], #zoom-slider input[type=range] { width: 180px; margin: 0; accent-color: var(--leyline-sky-deep); cursor: pointer; }
+.zoom-slider .zoom-slider-end, #zoom-slider .zoom-slider-end { font: 500 11px/1 var(--font-sans); color: var(--ink-muted); white-space: nowrap; }
+.zoom-slider .zoom-slider-reset, #zoom-slider .zoom-slider-reset {
   height: 27px; padding: 0 8px; border: 1px solid var(--mist); border-radius: var(--radius-sm);
   background: none; color: var(--night-800); font: 500 12px/1 var(--font-sans); cursor: pointer; white-space: nowrap;
 }
-#zoom-slider .zoom-slider-reset:hover { color: var(--leyline-sky-deep); background: var(--mist); }
-#zoom-slider .zoom-slider-reset:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: 1px; }
+.zoom-slider .zoom-slider-reset:hover, #zoom-slider .zoom-slider-reset:hover { color: var(--leyline-sky-deep); background: var(--mist); }
+.zoom-slider .zoom-slider-reset:focus-visible, #zoom-slider .zoom-slider-reset:focus-visible { outline: 2px solid var(--leyline-sky-deep); outline-offset: 1px; }
 #zoom-buttons .zoom-level[aria-expanded="true"] { color: var(--leyline-sky-deep); background: var(--mist); }
 @container canvas (max-width: 560px) {
   #canvas-tools { left: auto; right: 20px; top: 66px; flex-direction: column; align-items: flex-end; }
@@ -1798,7 +1873,7 @@ body.presenting #canvas .djs-segment-dragger,
 body.presenting #canvas .djs-bendpoint,
 body.presenting #canvas .djs-element.hover .djs-outline { display: none !important; }
 #presentation-bar {
-  position: fixed; top: var(--space-4); right: var(--space-4); z-index: 20;
+  position: fixed; top: var(--space-4); right: var(--space-4); z-index: 21;
   display: flex; gap: var(--space-1); padding: 4px;
   border: 1px solid var(--line); border-radius: var(--radius-md);
   background: var(--surface-raised); box-shadow: var(--elevation-1);
@@ -1818,6 +1893,16 @@ body.presenting #canvas .djs-element.hover .djs-outline { display: none !importa
 #presentation-bar .btn:not(.pres-close):active { transform: translateY(1px); }
 #presentation-bar .btn.active:not(.pres-close) { border-color: var(--accent); background: var(--accent-soft); }
 #presentation-bar .pres-close { margin-left: 4px; }
+/* Niveau de zoom et sa glissière, comme sur le canevas (#zoom-buttons, #zoom-slider). */
+#presentation-bar .pres-zoom { display: flex; }
+#presentation-bar .pres-zoom-level { min-width: 58px; justify-content: center; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#presentation-bar .pres-zoom-level[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+#presentation-bar .pres-zoom-slider { top: calc(100% + 8px); right: 0; z-index: 22; --white: var(--surface-raised); --mist: var(--line); --night-800: var(--ink); }
+/* Écran étroit (téléphone) : la barre passe à la ligne plutôt que de sortir de l'écran par la
+   gauche, ce qui cachait Simulation et Pointeur. */
+@media (max-width: 720px) {
+  #presentation-bar { left: var(--space-2); right: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+}
 /* Le canevas reste blanc en présentation : la barre, son menu et la bulle d'aide restent
    claires dans tous les thèmes. */
 #presentation-bar, #presentation-hint {
@@ -1889,6 +1974,8 @@ body.presenting.pres-idle #presentation-bar { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #presentation-hint { transition: none; } }
 @media (max-width: 560px) { #presentation-hint { white-space: normal; width: calc(100vw - 32px); text-align: center; } }
+/* La barre de présentation passe sur deux lignes sur un écran étroit : l'aide descend en bas. */
+@media (max-width: 720px) { #presentation-hint { top: auto; bottom: var(--space-6); } }
 
 /* Pendant la simulation, la commande de vitesse (en bas au centre) prend la place de la
    pastille « Aucun problème » de la vérification, qui la couvrait : le diagramme n'est pas modifiable à ce moment. */
@@ -2042,7 +2129,7 @@ dialog .dlg-close:focus-visible,
 #chat-panel #chat-mic:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 #chat-panel #chat-mic[data-state="preparing"] { color: var(--accent); cursor: progress; }
 /* Dictée en cours : bouton rond rouge, comme partout pour un micro qui enregistre (même rendu pour .doc-mic, dans doc/doc.css). */
-#chat-panel #chat-mic { border-radius: 50%; }
+#chat-panel :is(#chat-mic, #chat-attach) { border-radius: 50%; }
 #chat-panel #chat-mic[data-state="listening"] {
   background: #D93025; color: #FFFFFF; border-color: #D93025; animation: mic-pulse 1.4s ease-in-out infinite;
 }
@@ -2221,5 +2308,7 @@ dialog .dlg-close:focus-visible,
 /* Logigramme (src/flowchart/) : libellé externe masqué des débuts, fins et décisions,
    icônes des formes dans la palette et le menu contextuel. */
 #canvas .djs-element.bpmn-pilot-fc-hidden-label { display: none; pointer-events: none; }
+/* Texte libre vide (src/flowchart/renderer.js) : cadre pointillé sur le canevas seulement. */
+#canvas .bpmn-pilot-fc-empty-text { stroke: #7A869A; stroke-width: 1px; stroke-dasharray: 4 3; pointer-events: none; }
 #canvas .entry.bpmn-pilot-fc-entry { display: flex; align-items: center; justify-content: center; color: var(--night-800, currentColor); }
 #canvas .entry.bpmn-pilot-fc-more { font-size: 18px; font-weight: 600; line-height: 1; }

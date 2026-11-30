@@ -74,8 +74,9 @@ export function openaiUserContent(text, attachments = [], providerId = null) {
 // Le fournisseur sait-il lire ce type de pièce jointe ? providerId : anthropic, openai,
 // mistral, xai, ollama, compat (Options) ; format : anthropic ou openai. Les PDF ne
 // partent que chez Anthropic, OpenAI et Mistral : xAI ne les accepte pas dans un message.
+// Un fichier texte n'est pas une pièce jointe pour le fournisseur : son texte est inséré dans le message.
 export function supports({ format, providerId }, kind) {
   if (format === 'anthropic') return true
-  if (kind === 'image') return true // selon le modèle : l'erreur du fournisseur le dira
+  if (kind === 'text' || kind === 'image') return true // selon le modèle : l'erreur du fournisseur le dira
   return providerId === 'openai' || providerId === 'mistral'
 }

@@ -110,6 +110,24 @@ export function createToolSet(z) {
   }
 }
 
+// Jetons d'un appel au modèle, tels que le fournisseur les renvoie : le panneau en tient le total
+// de la discussion. API Claude : input_tokens ne compte pas la partie lue ou écrite dans le cache,
+// ajoutée ici à l'entrée. API compatibles OpenAI : voir readUsage dans openai-compat.js.
+// Sans chiffres du fournisseur, l'événement le dit (missing) : le total devient partiel.
+export function anthropicUsage(usage) {
+  if (!usage || typeof usage.input_tokens !== 'number') return null
+  const cached = (usage.cache_read_input_tokens || 0)
+  return {
+    input: usage.input_tokens + (usage.cache_creation_input_tokens || 0) + cached,
+    output: usage.output_tokens || 0,
+    cached,
+  }
+}
+
+function emitUsage(emit, usage) {
+  emit(usage ? { type: 'usage', input: usage.input, output: usage.output, cached: usage.cached || 0 } : { type: 'usage', missing: true })
+}
+
 function toolError(name, content, emit, log) {
   log(`[chat] ${name} : ${content}`)
   emit({ type: 'tool', name, ok: false, error: content })
@@ -170,6 +188,7 @@ export async function runAnthropicTurn({ client, APIError, model, effort = 'medi
       { model, max_tokens: 4000, output_config: { effort: 'low' }, ...fallback, system, messages: [{ role: 'user', content: anthropicUserContent(userText, attachments) }] },
       { signal },
     )
+    emitUsage(emit, anthropicUsage(reply.usage))
     return reply.content.filter((b) => b.type === 'text').map((b) => b.text).join('')
   }
   const drawText = await runCritique({
@@ -230,6 +249,7 @@ export async function runAnthropicTurn({ client, APIError, model, effort = 'medi
       try {
         message = await stream.finalMessage()
         jsonRetries = 0
+        emitUsage(emit, anthropicUsage(message.usage))
       } catch (err) {
         // Arguments d'outil illisibles : on relance l'étape. Les erreurs de l'API
         // et l'interruption par l'utilisateur remontent telles quelles.
@@ -296,6 +316,7 @@ export async function runOpenAITurn({ client, model, providerId = null, reasonin
       },
       { signal },
     )
+    emitUsage(emit, reply.usage)
     return reply.content || ''
   }
   const drawText = await runCritique({
@@ -358,6 +379,7 @@ export async function runOpenAITurn({ client, model, providerId = null, reasonin
         }
         throw err
       }
+      emitUsage(emit, result.usage)
 
       if (result.finishReason === 'content_filter') {
         conv.messages = before

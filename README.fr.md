@@ -143,17 +143,17 @@ Sur un processus d'achat interne à quatre couloirs :
 <th width="50%">Rapport de processus</th>
 </tr>
 <tr>
-<td><img src="docs/heatmap.fr.gif" alt="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 jetons" width="100%"></td>
+<td><img src="docs/heatmap.fr.gif" alt="La probabilité d'une branche dans le panneau Processus, puis la carte de chaleur après 200 instances" width="100%"></td>
 <td><img src="docs/process-report.fr.gif" alt="Le rapport de processus en PDF depuis le menu Expert, puis ses quatre pages" width="100%"></td>
 </tr>
 </table>
 
-BPMN 2.0 est la norme internationale ISO/IEC 19510,
+BPMN 2.0 (Business Process Model and Notation) est la norme internationale ISO/IEC 19510,
 publiée par l'OMG. Un diagramme fait ici se lit de la même façon dans tout éditeur ou moteur conforme,
 et le fichier .bpmn s'y ouvre.
 
 <details>
-<summary><b>Pourquoi BPMN plutôt qu'un logigramme ?</b></summary>
+<summary><h3>📖 Pourquoi BPMN plutôt qu'un logigramme ?</h3> <kbd>Afficher</kbd></summary>
 
 Les outils de dessin généralistes comme draw.io, Lucidchart ou Visio tracent des boîtes et des flèches.
 Une forme veut dire ce que son auteur a voulu dire, et chaque équipe invente ses conventions. BPMN donne
@@ -170,6 +170,13 @@ Une forme veut dire ce que son auteur a voulu dire, et chaque équipe invente se
   s'exécute dans un moteur de workflow. Une image de logigramme ne permet rien de tout cela.
 - **Pas d'enfermement** : le même fichier s'ouvre dans tout éditeur conforme, aujourd'hui comme dans dix
   ans.
+
+Pour apprendre la notation :
+
+- [Référence BPMN de Camunda](https://camunda.com/bpmn/reference/) : chaque symbole et son usage (en anglais).
+- [Camunda Academy](https://academy.camunda.com/page/bpmn) : cours en ligne de modélisation BPMN (en anglais).
+- Chaîne YouTube [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603) : cours en vidéo.
+- [Affiche BPMN 2.0](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_FR.pdf) (PDF) : tous les symboles sur une page.
 
 </details>
 
@@ -497,10 +504,10 @@ demande l'adresse du serveur et le jeton (détails dans [claude-plugin/README.md
 
 L'agent lit et dessine le diagramme, le range (`layout_diagram`), déplace ou duplique des formes
 précises (`move_elements`, `duplicate_elements`), et reprend un appel raté avec `undo` et `redo`, comme
-Ctrl+Z et Ctrl+Y. Il règle les minuteries en ISO 8601 et obtient les documents en français ou en anglais. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
+Ctrl+Z et Ctrl+Y. Avant une refonte, il peut enregistrer une version nommée (`save_version`). Il règle les minuteries en ISO 8601 et obtient les documents en français ou en anglais. Il remplit les champs experts (RACI, potentiel d'IA, risques et contrôles, récits utilisateur,
 fiche d'identité du processus), et `export_diagram` produit tous les fichiers du menu Exporter : rapport, fiches
 de procédure, page de documentation HTML, matrice RACI, récits utilisateur, décisions et BPMN pour Camunda. Douze
-prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des 31 outils est dans [mcp/README.fr.md](mcp/README.fr.md).
+prompts MCP, dont cinq pour le mode Expert, sont prêts à choisir dans l'agent. La liste complète des 34 outils est dans [mcp/README.fr.md](mcp/README.fr.md).
 
 Un jeton protège cet accès : la même fenêtre en génère un et dit où le mettre. Il est facultatif
 sur `localhost`, et obligatoire dès que l'éditeur est servi sous un autre nom (voir
@@ -635,8 +642,12 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
   en flowchart, pour un README ou un wiki.
 - **Logigramme** : un profil de palette avec les formes classiques du logigramme (ISO 5807 : terminateur,
   étape, décision, entrée / sortie, document, base de données, saisie manuelle, préparation,
-  sous-programme) posées sur des éléments BPMN : le fichier reste du BPMN. Import et export des fichiers
-  draw.io (.drawio), et flowcharts Mermaid convertis forme pour forme.
+  sous-programme) posées sur des éléments BPMN : le fichier reste du BPMN. Flowcharts Mermaid convertis
+  forme pour forme.
+- **Fichiers draw.io (.drawio)** : un diagramme dessiné avec la palette BPMN 2.0 de draw.io s'ouvre en
+  vrai BPMN (événements et tâches typés, passerelles, événements attachés, sous-processus, pools,
+  couloirs, flux de message, données), un logigramme s'ouvre en logigramme. L'export donne à draw.io ses
+  propres formes BPMN, marqueurs compris.
 - **Responsabilités** : personne assignée, systèmes utilisés et RACI de chaque activité, conditions en
   clair sur les branches des décisions. Fiches de procédure en PDF, Markdown ou Word, matrice RACI en Excel,
   et une page de documentation HTML en un seul fichier : le diagramme en lecture seule, où un clic sur un
@@ -705,7 +716,7 @@ Chaque fonction s'allume à part dans **Expert** > **Choisir les modules…**.
 - **Tables de décision DMN** : relier les tâches de règle métier à des tables de décision éditées avec dmn-js,
   avec le DRD, l'import et l'export .dmn, l'import et l'export Excel et CSV d'une table, les modèles de décision dans Mes diagrammes, `zeebe:calledDecision` pour Camunda 8,
   les contrôles des tables (chevauchements en politique Unique, valeurs non couvertes, textes sans guillemets), un banc d'essai
-  (règles qui s'appliquent, un cas par règle), la comparaison de deux versions, des jetons calculés qui suivent les tables aux passerelles,
+  (règles qui s'appliquent, un cas par règle), la comparaison de deux versions, des instances calculées qui suivent les tables aux passerelles,
   et les outils MCP `get_decisions`, `set_decision_table`, `link_decision`, `test_decision`.
 - **Formulaires des tâches** : formulaires des tâches utilisateur et des événements de début, édités avec form-js
   (palette, aperçu avec les données envoyées), import et export .form (un .zip quand il y en a plusieurs),
@@ -718,8 +729,9 @@ Chaque fonction s'allume à part dans **Expert** > **Choisir les modules…**.
 Ils sont très bien pour dessiner à peu près tout, à plusieurs. Cet éditeur ne fait que du BPMN 2.0,
 sur la base de [bpmn-js](https://github.com/bpmn-io/bpmn-js) : un diagramme y est un vrai modèle
 BPMN, le fichier .bpmn s'ouvre donc dans d'autres outils BPMN, se vérifie et se simule, et ce que
-dessine l'IA est aussi du BPMN valide. En revanche, pas de collaboration en temps réel, de lien de
-partage ni de modèles.
+dessine l'IA est aussi du BPMN valide. En revanche, pas de collaboration en temps réel ni de modèles.
+Un processus dessiné avec la palette BPMN de draw.io s'ouvre ici en vrai BPMN, et repart vers draw.io
+avec ses formes BPMN.
 
 ## Développement
 

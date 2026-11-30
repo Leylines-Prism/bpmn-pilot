@@ -37,7 +37,10 @@ const TOOL_LABELS = {
   set_diagram_xml: T('drawing the diagram', 'dessin du diagramme'),
   import_mermaid: T('overall drawing', "dessin d'ensemble"),
   get_diagram_mermaid: T('reading as Mermaid', 'lecture en Mermaid'),
+  get_share_link: T('share link', 'lien de partage'),
   export_diagram: 'export',
+  save_version: T('named version', 'version nommée'),
+  list_versions: T('named versions', 'versions nommées'),
   add_shapes: T('adding shapes', 'ajout de formes'),
   connect_shapes: T('connections', 'connexions'),
   update_elements: T('changes', 'modification'),
@@ -84,6 +87,8 @@ const PROGRESS_LABELS = {
   set_report_commentary: T('writes the analysis', "écrit l'analyse"),
   get_process_report: T('reads the process report', 'lit le rapport de processus'),
   export_diagram: T('prepares the file', 'prépare le fichier'),
+  save_version: T('saves a named version', 'enregistre une version nommée'),
+  list_versions: T('reads the named versions', 'lit les versions nommées'),
 }
 
 // Outils qui changent le diagramme : la réponse se recadre et peut être annulée.
@@ -254,12 +259,17 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       </div>
       <button class="btn primary" type="submit" id="chat-send" title="${T('Send (Enter; Shift+Enter for a new line)', 'Envoyer (Entrée ; Maj+Entrée pour aller à la ligne)')}">${T('Send', 'Envoyer')}</button>
     </form>
+    <div id="chat-tokens" hidden></div>
     <dialog id="chat-editor">
       <form method="dialog">
         <h2>${T('Message to the co-pilot', "Message au co-pilote")}</h2>
         <textarea id="chat-editor-text" placeholder="${T('Paste or write a long message. Ctrl+Enter to send.', 'Collez ou écrivez un long message. Ctrl+Entrée pour envoyer.')}"></textarea>
+        <div id="chat-editor-voice-interim" aria-live="polite" hidden></div>
+        <div id="chat-editor-attachments" hidden></div>
         <div class="chat-editor-actions">
-          <button class="btn" type="button" id="chat-editor-file" title="${T('Insert the text of a file, to trim it before sending', 'Insérer le texte d\'un fichier, pour l\'élaguer avant l\'envoi')}">${T('Open a file…', 'Ouvrir un fichier…')}</button>
+          <button class="btn icon-only" type="button" id="chat-editor-attach" title="${T('Attach a file: image, PDF, Word, Excel, PowerPoint, text, CSV, JSON… (you can also paste or drop it)', 'Joindre un fichier : image, PDF, Word, Excel, PowerPoint, texte, CSV, JSON… (il peut aussi être collé ou glissé)')}" aria-label="${T('Attach a file', 'Joindre un fichier')}">${ATTACH_ICON}</button>
+          ${voiceSupported() ? `<button class="btn icon-only" type="button" id="chat-editor-mic">${MIC_ICON}</button><div id="chat-editor-voice-meter" hidden></div>` : ''}
+          <button class="btn" type="button" id="chat-editor-file" title="${T('Insert the text of a file in the message, to trim it before sending. To send the file as it is, attach it instead.', 'Insérer le texte d\'un fichier dans le message, pour l\'élaguer avant l\'envoi. Pour envoyer le fichier tel quel, joignez-le plutôt.')}">${T('Insert text from a file…', 'Insérer le texte d\'un fichier…')}</button>
           <input type="file" id="chat-editor-input" accept="${TEXT_FILE_ACCEPT}" hidden>
           <span class="chat-editor-count" aria-live="polite"></span>
           <button class="btn" type="submit" value="close">${T('Close', 'Fermer')}</button>
@@ -302,7 +312,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   else if (anchor) {
     anchor.before(toggle)
     toggle.classList.add('push-right')
-    autosave.style.marginLeft = '8px'
+    autosave.style.marginLeft = '12px'
   } else document.getElementById('btn-expert').after(toggle)
   // Le bouton du panneau Processus passe à gauche du Co-pilote : les deux panneaux de droite
   // s'ouvrent depuis le même groupe, le Co-pilote au bord, comme son panneau.
@@ -357,6 +367,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (conversation && model && before?.id !== model.id) {
         if (conversation.kind !== kindOf(model)) {
           conversation = null
+          resetTokens()
           add('notice', T(`Different provider: the chat starts over with ${model.label}. The diagram does not change.`, `Autre fournisseur : la discussion repart de zéro avec ${model.label}. Le diagramme, lui, ne change pas.`))
         } else {
           add('notice', T(`The next messages will go to ${model.label}.`, `Les prochains messages iront à ${model.label}.`))
@@ -662,6 +673,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   panel.querySelector('#chat-reset').addEventListener('click', () => {
     controller?.abort()
     conversation = null
+    resetTokens()
     log.replaceChildren()
     checked = false
     checkServer()
@@ -692,6 +704,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     editorCount.classList.toggle('too-long', n > MAX_MESSAGE)
   }
   panel.querySelector('#chat-expand').addEventListener('click', () => {
+    voice?.stop()
     editorText.value = input.value
     countChars()
     editor.showModal()
@@ -731,6 +744,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     editorText.focus()
   })
   editor.addEventListener('close', () => {
+    editorVoice?.stop()
     input.value = editorText.value
     fitInput()
     if (editor.returnValue === 'send' && !input.disabled) form.requestSubmit()
@@ -741,6 +755,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
   // { kind: 'image' | 'pdf', mediaType, name, data, size, url } ou { kind: 'text', name, text, size }
   let pending = []
   const attachBox = panel.querySelector('#chat-attachments')
+  const editorAttachBox = panel.querySelector('#chat-editor-attachments')
   const attachInput = panel.querySelector('#chat-attach-input')
 
   function attachmentChip(a, onRemove) {
@@ -786,9 +801,26 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       ),
     )
     attachBox.hidden = !pending.length
+    // Mêmes vignettes dans le grand éditeur, qui partage les pièces jointes du message.
+    editorAttachBox.replaceChildren(
+      ...pending.map((a, i) =>
+        attachmentChip(a, () => {
+          pending.splice(i, 1)
+          renderAttachments()
+          editorText.focus()
+        }),
+      ),
+    )
+    editorAttachBox.hidden = !pending.length
   }
 
   const textLength = () => withTextFiles('', pending.filter((a) => a.kind === 'text')).length
+
+  // Erreur d'un fichier joint : dans le fil, et aussi sous le grand éditeur s'il est ouvert.
+  const report = (kind, text) => {
+    if (editor.open) editorCount.textContent = text
+    add(kind, text)
+  }
 
   async function addFiles(files) {
     for (const file of files) {
@@ -797,32 +829,32 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       const textKind = !isPdf && !isImage ? textFileKind(file) : null
       const name = file.name || (isPdf ? 'document.pdf' : isImage ? T('pasted image', 'image collée') : 'file')
       if (!isPdf && !isImage && !textKind) {
-        add('error', T(`${name}: this type of file cannot be attached. Accepted: images, PDF, Word, Excel, PowerPoint, OpenDocument, and text files (TXT, Markdown, CSV, JSON, XML, BPMN, HTML, YAML…).`,
+        report('error', T(`${name}: this type of file cannot be attached. Accepted: images, PDF, Word, Excel, PowerPoint, OpenDocument, and text files (TXT, Markdown, CSV, JSON, XML, BPMN, HTML, YAML…).`,
           `${name} : ce type de fichier ne peut pas être joint. Acceptés : images, PDF, Word, Excel, PowerPoint, OpenDocument, et fichiers texte (TXT, Markdown, CSV, JSON, XML, BPMN, HTML, YAML…).`))
         continue
       }
       if (pending.length >= MAX_ATTACHMENTS) {
-        add('error', T(`${MAX_ATTACHMENTS} files at most per message.`, `${MAX_ATTACHMENTS} fichiers au plus par message.`))
+        report('error', T(`${MAX_ATTACHMENTS} files at most per message.`, `${MAX_ATTACHMENTS} fichiers au plus par message.`))
         break
       }
       if (textKind) {
         if (textKind === 'text' && file.size > MAX_MESSAGE * 4) {
-          add('error', T(`${name} is too large: ${num(MAX_MESSAGE)} characters at most per message.`, `${name} est trop volumineux : ${num(MAX_MESSAGE)} caractères au plus par message.`))
+          report('error', T(`${name} is too large: ${num(MAX_MESSAGE)} characters at most per message.`, `${name} est trop volumineux : ${num(MAX_MESSAGE)} caractères au plus par message.`))
           continue
         }
         try {
           const text = await fileToText(file)
           if (!text) {
-            add('error', T(`${name}: no text found in this file.`, `${name} : aucun texte trouvé dans ce fichier.`))
+            report('error', T(`${name}: no text found in this file.`, `${name} : aucun texte trouvé dans ce fichier.`))
             continue
           }
           if (text.length + textLength() > MAX_MESSAGE) {
-            add('error', T(`${name} is too long: ${num(MAX_MESSAGE)} characters at most per message, files included.`, `${name} est trop long : ${num(MAX_MESSAGE)} caractères au plus par message, fichiers compris.`))
+            report('error', T(`${name} is too long: ${num(MAX_MESSAGE)} characters at most per message, files included.`, `${name} est trop long : ${num(MAX_MESSAGE)} caractères au plus par message, fichiers compris.`))
             continue
           }
           pending.push({ kind: 'text', name, text, size: file.size })
         } catch (err) {
-          add('error', T(`${name}: ${err.message}`, `${name} : ${readError(err)}`))
+          report('error', T(`${name}: ${err.message}`, `${name} : ${readError(err)}`))
         }
         continue
       }
@@ -830,12 +862,12 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         const blob = isPdf ? file : await prepareImage(file)
         const max = isPdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES
         if (blob.size > max) {
-          add('error', T(`${name} is too large: ${sizeText(max)} at most.`, `${name} est trop volumineux : ${sizeText(max)} au plus.`))
+          report('error', T(`${name} is too large: ${sizeText(max)} at most.`, `${name} est trop volumineux : ${sizeText(max)} au plus.`))
           continue
         }
         const total = pending.reduce((n, a) => n + (a.kind === 'text' ? 0 : a.size), 0) + blob.size
         if (total > MAX_TOTAL_BYTES) {
-          add('error', T(`Attached files: ${sizeText(MAX_TOTAL_BYTES)} at most per message.`, `Fichiers joints : ${sizeText(MAX_TOTAL_BYTES)} au plus par message.`))
+          report('error', T(`Attached files: ${sizeText(MAX_TOTAL_BYTES)} at most per message.`, `Fichiers joints : ${sizeText(MAX_TOTAL_BYTES)} au plus par message.`))
           continue
         }
         pending.push({
@@ -847,25 +879,28 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
           url: isPdf ? null : URL.createObjectURL(blob),
         })
       } catch (err) {
-        add('error', T(`${name}: ${err.message}`, `${name} : ${err.message}`))
+        report('error', T(`${name}: ${err.message}`, `${name} : ${err.message}`))
       }
     }
     renderAttachments()
   }
 
   panel.querySelector('#chat-attach').addEventListener('click', () => attachInput.click())
+  panel.querySelector('#chat-editor-attach').addEventListener('click', () => attachInput.click())
   attachInput.addEventListener('change', () => {
     const files = [...attachInput.files]
     attachInput.value = ''
-    addFiles(files).then(() => input.focus())
+    addFiles(files).then(() => (editor.open ? editorText : input).focus())
   })
-  // Coller une image (capture d'écran…) ou un fichier dans la zone de saisie.
-  input.addEventListener('paste', (e) => {
-    const files = [...(e.clipboardData?.files || [])]
-    if (!files.length) return
-    e.preventDefault()
-    addFiles(files)
-  })
+  // Coller une image (capture d'écran…) ou un fichier dans la zone de saisie ou le grand éditeur.
+  for (const field of [input, editorText]) {
+    field.addEventListener('paste', (e) => {
+      const files = [...(e.clipboardData?.files || [])]
+      if (!files.length) return
+      e.preventDefault()
+      addFiles(files)
+    })
+  }
   // Glisser sur le panneau : le fichier est joint au message, il n'ouvre pas de diagramme.
   const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes('Files')
   for (const type of ['dragenter', 'dragover']) {
@@ -905,6 +940,19 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     meter: panel.querySelector('#chat-voice-meter'),
   })
   if (micButton) panel.classList.add('has-mic')
+  // Dictée dans le grand éditeur : même reconnaissance, texte ajouté à ce message, vu-mètre
+  // à côté du micro pendant l'écoute.
+  const editorMic = panel.querySelector('#chat-editor-mic')
+  const editorVoiceMeter = panel.querySelector('#chat-editor-voice-meter')
+  const editorVoiceInterim = panel.querySelector('#chat-editor-voice-interim')
+  const editorVoice = editorMic && setupVoiceInput({
+    button: editorMic,
+    input: editorText,
+    interim: editorVoiceInterim,
+    notify: (kind, text) => { editorCount.textContent = text },
+    onText: countChars,
+    meter: editorVoiceMeter,
+  })
 
   // Source du co-pilote : clé API (discussion dans ce panneau) ou agent MCP (vue d'état).
   const mcpView = panel.querySelector('#chat-mcp-view')
@@ -966,6 +1014,54 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     renderAttachments()
     send(text, attachments)
   })
+
+  // Jetons de la discussion en cours, d'après les chiffres renvoyés par le fournisseur à chaque
+  // appel (réponse, étapes d'outils, critique, relecture). Remis à zéro avec la discussion.
+  const tokensLine = panel.querySelector('#chat-tokens')
+  let tokens = null
+  const formatCount = (n) => n.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')
+  function resetTokens() {
+    tokens = null
+    tokensLine.hidden = true
+    tokensLine.textContent = ''
+  }
+  function addTokens(event) {
+    tokens ??= { input: 0, output: 0, cached: 0, counted: 0, missing: 0 }
+    if (event.missing) tokens.missing++
+    else {
+      tokens.input += event.input || 0
+      tokens.output += event.output || 0
+      tokens.cached += event.cached || 0
+      tokens.counted++
+    }
+    renderTokens()
+  }
+  function renderTokens() {
+    if (!tokens) return resetTokens()
+    tokensLine.hidden = false
+    if (!tokens.counted) {
+      tokensLine.textContent = T('AI-model tokens: not reported by this provider', "Jetons du modèle IA : non communiqués par ce fournisseur")
+      tokensLine.title = ''
+      return
+    }
+    const partial = tokens.missing ? T(' (partial)', ' (partiel)') : ''
+    tokensLine.replaceChildren(
+      document.createTextNode(T('AI-model tokens: ', 'Jetons du modèle IA : ')),
+      Object.assign(document.createElement('b'), { textContent: formatCount(tokens.input) }),
+      document.createTextNode(T(' in · ', ' en entrée · ')),
+      Object.assign(document.createElement('b'), { textContent: formatCount(tokens.output) }),
+      document.createTextNode(T(' out', ' en sortie') + partial),
+    )
+    const lines = [
+      T('AI-model tokens used in this conversation, as reported by the provider (not the tokens of the simulation).', 'Jetons consommés par le modèle d\'IA dans cette discussion, d\'après les chiffres du fournisseur (rien à voir avec les jetons de la simulation).'),
+      T('In: what the model reads (request, history, tool results, attachments).', 'Entrée : ce que le modèle lit (demande, historique, résultats des outils, pièces jointes).'),
+      T('Out: what it writes (reply, tool calls, reasoning).', 'Sortie : ce qu\'il écrit (réponse, appels d\'outils, réflexion).'),
+    ]
+    if (tokens.cached) lines.push(T(`Of the input, ${formatCount(tokens.cached)} read from the prompt cache.`, `Dont ${formatCount(tokens.cached)} en entrée lus depuis le cache.`))
+    if (tokens.missing) lines.push(T('Some calls returned no count: the total is a minimum.', 'Certains appels n\'ont pas donné de chiffres : le total est un minimum.'))
+    lines.push(T('Reset with New chat.', 'Remis à zéro par Nouvelle discussion.'))
+    tokensLine.title = lines.join('\n')
+  }
 
   // Mesure d'usage (version en ligne) : nombre de messages et d'appels d'outils de la
   // session, envoyés en une fois à la fermeture de la page. Jamais le texte ni les fichiers.
@@ -1117,6 +1213,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         reply.hidden = false
         gotText = true
         reply.prepend(critiqueBox(event))
+      } else if (event.type === 'usage') {
+        addTokens(event)
       } else if (event.type === 'review') {
         review = event
       } else if (event.type === 'report') {
