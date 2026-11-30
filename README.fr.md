@@ -571,14 +571,25 @@ répond `"browser": true` quand le serveur joint Chromium.
 `docker-compose.image.yml` (ou `mcp/.env` depuis le code source). La clé reste sur le serveur et
 n'arrive jamais au navigateur.
 
-**Des clés dans le compose coupent la saisie dans le navigateur.** Dès que le serveur a sa propre clé
-ou son propre modèle (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…), la
-fenêtre Options du co-pilote ne propose plus que « Modèles du serveur » : ni choix de fournisseur, ni
-champ de clé API. Le serveur refuse aussi toute clé ou adresse de fournisseur envoyée par une page :
-aucune clé API ne reste dans un navigateur. Pour laisser les utilisateurs ajouter aussi leurs propres
-fournisseurs (Ollama sur leur machine, par exemple), réglez `BROWSER_KEYS=on`. Sans clé sur le
-serveur, une clé saisie dans Options est gardée dans le navigateur comme ci-dessous, puis envoyée à
-chaque message à votre serveur, qui la transmet au fournisseur sans l'enregistrer.
+**La saisie de clés dans le navigateur est coupée par défaut.** La fenêtre Options du co-pilote ne
+propose que « Modèles du serveur », ceux des clés et modèles du compose (`ANTHROPIC_API_KEY`,
+`MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…). Le serveur refuse toute clé ou adresse de
+fournisseur envoyée par une page : aucune clé API ne reste dans un navigateur. Pour laisser les
+utilisateurs choisir leurs propres fournisseurs, réglez `BROWSER_KEYS=on`. Une clé saisie dans
+Options est alors gardée dans le navigateur comme ci-dessous, puis envoyée à chaque message à votre
+serveur, qui la transmet au fournisseur sans l'enregistrer.
+
+**Adresses que le serveur accepte de joindre pour une page** (avec `BROWSER_KEYS=on`). Le serveur
+appelle l'adresse de fournisseur réglée dans Options : il ne joint que des fournisseurs publics en
+HTTPS. La machine elle-même, le réseau local et les autres conteneurs (127.0.0.1, 10.x, 172.16-31.x,
+192.168.x, fc00::/7…) sont refusés, comme les services de métadonnées des hébergeurs cloud. Un
+serveur de modèles local (Ollama, LiteLLM, vLLM) se déclare par son nom et son port dans
+`RELAY_ENDPOINTS`, par exemple `RELAY_ENDPOINTS=ollama:11434` ou
+`RELAY_ENDPOINTS=host.docker.internal:11434,192.168.1.20:8000` : il est alors joint, en HTTP si
+besoin. `RELAY_MODE=strict` limite le serveur aux seules adresses de cette liste, fournisseurs
+publics compris (`RELAY_ENDPOINTS=api.mistral.ai:443,ollama:11434`). Le nom est résolu au moment de
+la connexion et la connexion part vers l'adresse vérifiée, et les redirections ne sont pas suivies.
+Les modèles réglés dans le compose ne passent pas par ce contrôle.
 
 **Dans le navigateur** (la version en ligne, ou les clés saisies dans Options) :
 
@@ -606,7 +617,9 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
 |---|---|
 | `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`… (`mcp/.env`) | Clés API du co-pilote IA. Voir `mcp/.env.example`. |
 | `MCP_TOKEN` (`mcp/.env`) | Jeton que les agents doivent envoyer. La fenêtre « Connecter un agent » en génère un. Obligatoire quand `MCP_ALLOWED_HOSTS` contient un autre nom que localhost. |
-| `BROWSER_KEYS` (`mcp/.env`) | Clés API saisies dans le navigateur. Vide (par défaut) : coupées dès que le serveur a ses propres clés ou modèles, Options ne propose alors que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. |
+| `BROWSER_KEYS` (`mcp/.env`) | Clés API saisies dans le navigateur. Vide (par défaut) ou `off` : refusées, Options ne propose que les modèles du serveur. `on` les accepte aussi. |
+| `RELAY_ENDPOINTS` (`mcp/.env`) | Avec `BROWSER_KEYS=on` : serveurs de modèles locaux ou privés que le serveur peut joindre pour une page, en `nom:port` séparés par des virgules (`ollama:11434,192.168.1.20:8000`). Vide (par défaut) : fournisseurs publics en HTTPS seulement. |
+| `RELAY_MODE` (`mcp/.env`) | `standard` (par défaut) : fournisseurs publics en HTTPS, plus `RELAY_ENDPOINTS`. `strict` : seulement les adresses de `RELAY_ENDPOINTS`. |
 | `MCP_AUTH` (`mcp/.env`) | `off` ouvre `/mcp` sans jeton sous un autre nom que localhost. Seulement sur un réseau de confiance, ou derrière un proxy qui authentifie `/mcp`. |
 | `BPMN_PORT` | Port du site (8080 par défaut). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | L'adresse et le nom du site quand il est servi sous un nom de domaine (voir plus haut). |

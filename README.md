@@ -538,13 +538,23 @@ answers `"browser": true` when the server reaches Chromium.
 `docker-compose.image.yml` (or `mcp/.env` from the source code). The key stays on the server and never
 reaches the browser.
 
-**Keys in the compose turn off keys in the browser.** As soon as the server has a key or a model of
-its own (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…), the co-pilot's
-Options window only offers "Server models": no provider to pick, no API key field. The server also
-refuses any key or provider address sent by a page, so no API key stays in a browser. To let users
-add their own providers as well (Ollama on their machine, for example), set `BROWSER_KEYS=on`.
-Without any server key, keys typed in Options are kept in the browser as below, then sent with each
-message to your server, which passes them on to the provider without storing them.
+**Keys typed in the browser are off by default.** The co-pilot's Options window only offers "Server
+models", those of the keys and models in the compose (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`,
+`OPENAI_API_KEY`, `OPENAI_MODELS`…). The server refuses any key or provider address sent by a page,
+so no API key stays in a browser. To let users pick their own providers, set `BROWSER_KEYS=on`. Keys
+typed in Options are then kept in the browser as below, and sent with each message to your server,
+which passes them on to the provider without storing them.
+
+**Addresses the server agrees to reach for a page** (with `BROWSER_KEYS=on`). The server calls the
+provider address set in Options: it only reaches public providers over HTTPS. The machine itself,
+the local network and the other containers (127.0.0.1, 10.x, 172.16-31.x, 192.168.x, fc00::/7…) are
+refused, as are the metadata services of cloud hosts. A local model server (Ollama, LiteLLM, vLLM)
+is declared by its name and port in `RELAY_ENDPOINTS`, for example `RELAY_ENDPOINTS=ollama:11434` or
+`RELAY_ENDPOINTS=host.docker.internal:11434,192.168.1.20:8000`: it is then reached, over HTTP if
+needed. `RELAY_MODE=strict` limits the server to the addresses of that list only, public providers
+included (`RELAY_ENDPOINTS=api.mistral.ai:443,ollama:11434`). The name is resolved when connecting
+and the connection goes to the checked address, and redirects are not followed. Models set in the
+compose do not go through this check.
 
 **In the browser** (the online version, or keys typed in Options):
 
@@ -570,7 +580,9 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 |---|---|
 | `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`… (`mcp/.env`) | API keys for the AI co-pilot. See `mcp/.env.example`. |
 | `MCP_TOKEN` (`mcp/.env`) | Token that agents must send. The "Connect an agent" window generates one. Required when `MCP_ALLOWED_HOSTS` holds a name other than localhost. |
-| `BROWSER_KEYS` (`mcp/.env`) | API keys typed in the browser. Empty (default): turned off as soon as the server has its own keys or models, Options then only offers the server models. `on` accepts them as well, `off` always refuses them. |
+| `BROWSER_KEYS` (`mcp/.env`) | API keys typed in the browser. Empty (default) or `off`: refused, Options only offers the server models. `on` accepts them as well. |
+| `RELAY_ENDPOINTS` (`mcp/.env`) | With `BROWSER_KEYS=on`: local or private model servers the server may reach for a page, as `name:port` separated by commas (`ollama:11434,192.168.1.20:8000`). Empty (default): public providers over HTTPS only. |
+| `RELAY_MODE` (`mcp/.env`) | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS`. |
 | `MCP_AUTH` (`mcp/.env`) | `off` opens `/mcp` without a token under a name other than localhost. Only on a network you trust, or behind a proxy that authenticates `/mcp`. |
 | `BPMN_PORT` | Port of the site (8080 by default). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | The address and name of the site when it is served under a domain name (see above). |

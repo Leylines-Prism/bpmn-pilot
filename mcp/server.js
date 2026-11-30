@@ -25,7 +25,7 @@ import { DiagramStore, KINDS, MAX_XML_BYTES } from './diagrams.js'
 import { MAX_VERSIONS, VersionStore } from './versions.js'
 import { ExportStore, MAX_EXPORT_BYTES } from './exports.js'
 import { ChatService } from './chat.js'
-import { isForbiddenAddress, relayFetch } from './relay-guard.js'
+import { RelayBlockedError, checkRelayUrl, findRelayBlocked, relayBlockedMessage, relayFetch, relayPolicyFromEnv } from './relay-guard.js'
 import { HeadlessRenderer, headlessConfig } from './renderer.js'
 import { OpenAICompatError } from '../src/ai/openai-compat.js'
 import { buildTools } from '../src/ai/tools.js'
@@ -94,12 +94,13 @@ const bridge = new EditorBridge({
 })
 const chat = new ChatService({ bridge, log })
 // Clés API saisies dans le navigateur (fenêtre Options, relayées par ce serveur).
-// BROWSER_KEYS (ou son ancien nom CHAT_RELAY) : « on » les accepte, « off » les refuse.
-// Sans réglage, elles sont refusées dès que le serveur a ses propres clés : seuls les
-// modèles du serveur sont proposés, et le serveur n'appelle jamais une adresse envoyée par une page.
+// BROWSER_KEYS (ou son ancien nom CHAT_RELAY) : « on » les accepte. Sans réglage, elles sont
+// refusées : seuls les modèles du serveur sont proposés, et le serveur n'appelle jamais une
+// adresse envoyée par une page. Une fois activées, les adresses jointes suivent la garde du
+// relais (relay-guard.js : RELAY_ENDPOINTS, RELAY_MODE).
 const BROWSER_KEYS = (process.env.BROWSER_KEYS || process.env.CHAT_RELAY || '').trim()
 const RELAY = /^(on|true|1|yes)$/i.test(BROWSER_KEYS)
-  || (!/^(off|false|0|no)$/i.test(BROWSER_KEYS) && !chat.enabled)
+const RELAY_POLICY = relayPolicyFromEnv()
 const TOOLS = buildTools(z)
 for (const tool of TOOLS) if (tool.annotations?.readOnlyHint) READ_ONLY_TOOLS.add(tool.name)
 const PROMPTS = buildPrompts(z)
@@ -209,7 +210,7 @@ function readCustom(value, { needModel }) {
   const { provider, label, format, baseUrl, apiKey, model } = value
   if (!PROVIDER_IDS.has(provider) || (format !== 'anthropic' && format !== 'openai')) return null
   const url = checkBaseUrl(providerBaseUrl(provider, baseUrl))
-  if (!url || isForbiddenAddress(new URL(url).hostname)) return null
+  if (!url) return null
   if (apiKey !== undefined && apiKey !== null && (typeof apiKey !== 'string' || apiKey.length > 500)) return null
   if (needModel && (typeof model !== 'string' || !model.trim() || model.length > 200)) return null
   const fallbackLabel = PROVIDERS.find((p) => p.id === provider).label
@@ -223,7 +224,25 @@ function readCustom(value, { needModel }) {
   }
 }
 
-const RELAY_OFF = (req) => T(req, 'API keys entered in the browser are turned off: this server provides its own (BROWSER_KEYS).', 'Les clés API saisies dans le navigateur sont désactivées : ce serveur fournit les siennes (BROWSER_KEYS).')
+// Adresse refusée par la garde du relais, avant tout appel : message pour la page, ou null.
+function relayRefusal(req, custom) {
+  try {
+    checkRelayUrl(custom.baseUrl, RELAY_POLICY)
+    return null
+  } catch (err) {
+    if (err instanceof RelayBlockedError) return relayBlockedMessage(err, langOf(req))
+    throw err
+  }
+}
+
+// Message d'erreur d'un fournisseur relayé : la garde du relais d'abord, puis le fournisseur.
+function relayFailure(req, err, custom) {
+  const blocked = findRelayBlocked(err)
+  if (blocked) return relayBlockedMessage(blocked, langOf(req))
+  return describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) })
+}
+
+const RELAY_OFF = (req) => T(req, 'API keys entered in the browser are off on this server. Set its own keys (ANTHROPIC_API_KEY, OPENAI_MODELS, MISTRAL_API_KEY), or turn browser keys on with BROWSER_KEYS=on.', 'Les clés API saisies dans le navigateur sont désactivées sur ce serveur. Réglez ses propres clés (ANTHROPIC_API_KEY, OPENAI_MODELS, MISTRAL_API_KEY), ou activez les clés du navigateur avec BROWSER_KEYS=on.')
 
 // Erreur d'un fournisseur relayé, telle qu'elle repart vers le navigateur. Le relais
 // appelle une adresse choisie par la page : seul le message d'une erreur d'API en JSON
@@ -241,11 +260,13 @@ app.post('/chat/models', chatCors, async (req, res) => {
   if (!RELAY) return res.json({ error: RELAY_OFF(req) })
   const custom = readCustom(req.body, { needModel: false })
   if (!custom) return res.status(400).json({ error: T(req, 'Invalid settings', 'Réglages invalides') })
+  const refusal = relayRefusal(req, custom)
+  if (refusal) return res.json({ error: refusal })
   try {
     const models = await listModels({ ...custom, signal: AbortSignal.timeout(15000), fetch: relayFetch })
     res.json({ models })
   } catch (err) {
-    res.json({ error: describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) }) })
+    res.json({ error: relayFailure(req, err, custom) })
   }
 })
 
@@ -264,6 +285,8 @@ app.post('/chat', chatCors, chatBody, async (req, res) => {
   if (req.body.custom !== undefined && !RELAY) return res.status(400).json({ error: RELAY_OFF(req) })
   const custom = req.body.custom === undefined ? null : readCustom(req.body.custom, { needModel: true })
   if (req.body.custom !== undefined && !custom) return res.status(400).json({ error: T(req, 'Invalid provider settings', 'Réglages du fournisseur invalides') })
+  const refusal = custom && relayRefusal(req, custom)
+  if (refusal) return res.status(400).json({ error: refusal })
   // Sinon, seuls les modèles configurés sur le serveur sont acceptés.
   if (!custom && model !== undefined && (typeof model !== 'string' || !chat.hasModel(model))) {
     return res.status(400).json({ error: T(req, 'Unknown model', 'Modèle inconnu') })
@@ -301,7 +324,7 @@ app.post('/chat', chatCors, chatBody, async (req, res) => {
   } catch (err) {
     if (!abort.signal.aborted) {
       log('[chat] erreur :', err.message)
-      emit({ type: 'error', message: custom ? describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) }) : chatErrorMessage(err, langOf(req)) })
+      emit({ type: 'error', message: custom ? relayFailure(req, err, custom) : chatErrorMessage(err, langOf(req)) })
     }
   }
   clearInterval(alive)
@@ -544,7 +567,8 @@ const httpServer = app.listen(PORT, HOST, (err) => {
     log(`ATTENTION : MCP_AUTH=off, /mcp est ouvert sans jeton sous le nom ${publicHosts}.`)
     log('Quiconque atteint cette adresse peut piloter l\'éditeur, utiliser les clés d\'API du serveur et lire les diagrammes.')
   }
-  if (!RELAY) log(BROWSER_KEYS ? 'Clés API du navigateur refusées (BROWSER_KEYS=off).' : 'Clés API du navigateur refusées : le serveur a ses propres clés (BROWSER_KEYS=on pour les accepter aussi).')
+  if (!RELAY) log('Clés API du navigateur refusées (BROWSER_KEYS=on pour les accepter).')
+  else log(`Clés API du navigateur acceptées. Garde du relais : mode ${RELAY_POLICY.strict ? 'strict' : 'standard'}, adresses déclarées : ${[...RELAY_POLICY.endpoints].join(', ') || 'aucune'}.`)
   log(`Origines de l'éditeur autorisées : ${ALLOWED_ORIGINS.join(', ')}`)
   if (renderer) {
     log(`Mode sans navigateur actif : navigateur ${HEADLESS.cdpUrl}, éditeur ${HEADLESS.editorUrl}, fermeture après ${HEADLESS.idleMs / 1000} s sans appel.`)

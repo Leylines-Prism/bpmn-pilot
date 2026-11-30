@@ -479,7 +479,9 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         'notice',
         mode === 'online'
           ? T('To start, open Options and choose a provider: Anthropic, OpenAI, Mistral, xAI (Grok), Ollama or an OpenAI-compatible server.', 'Pour commencer, ouvrez Options et choisissez un fournisseur : Anthropic, OpenAI, Mistral, xAI (Grok), Ollama ou un serveur compatible OpenAI.')
-          : T('No provider set up: choose one in Options, or set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, then restart it.', 'Aucun fournisseur configuré : choisissez-en un dans Options, ou définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, puis redémarrez-le.'),
+          : browserKeys
+            ? T('No provider set up: choose one in Options, or set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, then restart it.', 'Aucun fournisseur configuré : choisissez-en un dans Options, ou définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, puis redémarrez-le.')
+            : T('No provider set up: set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, or BROWSER_KEYS=on to enter keys in Options, then restart it.', 'Aucun fournisseur configuré : définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, ou BROWSER_KEYS=on pour saisir des clés dans Options, puis redémarrez-le.'),
       ).classList.add('setup-hint')
       return
     }

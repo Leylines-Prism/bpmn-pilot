@@ -80,10 +80,15 @@ services:
       MISTRAL_REASONING_EFFORT: ${MISTRAL_REASONING_EFFORT:-}
       CHAT_MODEL: ${CHAT_MODEL:-}
       CHAT_EFFORT: ${CHAT_EFFORT:-}
-      # off : coupe les fournisseurs réglés dans la fenêtre Options (le serveur n'appelle plus
-      # d'adresse envoyée par la page).
+      # on : accepte les fournisseurs réglés dans la fenêtre Options (coupés par défaut : le
+      # serveur n'appelle alors aucune adresse envoyée par la page).
+      # RELAY_ENDPOINTS : serveurs de modèles locaux ou privés que ces fournisseurs peuvent viser,
+      # en nom:port (ollama:11434,host.docker.internal:11434). Sans eux, HTTPS public seulement.
+      # RELAY_MODE=strict : seulement les adresses de RELAY_ENDPOINTS, même publiques.
       BROWSER_KEYS: ${BROWSER_KEYS:-}
       CHAT_RELAY: ${CHAT_RELAY:-}
+      RELAY_ENDPOINTS: ${RELAY_ENDPOINTS:-}
+      RELAY_MODE: ${RELAY_MODE:-}
       # Jeton demandé aux clients MCP (fenêtre « Connecter un agent »).
       MCP_TOKEN: ${MCP_TOKEN:-}
       # off : ouvre /mcp sans jeton sous un autre nom que localhost (réseau de confiance, ou proxy
