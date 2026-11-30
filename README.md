@@ -208,9 +208,11 @@ The tools run in an editor tab, which only needs to stay open.
 > version has no login. The risk stays limited, but publishing it means
 > a service open to anyone without authentication: your API keys can be used or stolen, and the
 > diagrams stored in the container (the BPMN files of "My diagrams") can be read or deleted. By
-> default it only answers on this machine (`127.0.0.1`). For your other devices, host it on your own
-> local network, or reach it through a VPN or an encrypted tunnel. Any exposure to the internet is at
-> your own risk.
+> default it only answers on this machine (`127.0.0.1`). Anyone who reaches the server is treated as
+> authorized: the network is the trust boundary, and `MCP_TOKEN` only protects `/mcp`. For a small
+> team, use a private network with access rules (ACL); for remote access, a VPN or an encrypted tunnel
+> limited to authorized people and devices. There is no guest access. Any exposure to the internet is
+> at your own risk.
 
 ## Use it online
 

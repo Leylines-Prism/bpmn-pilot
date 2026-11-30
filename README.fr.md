@@ -216,8 +216,11 @@ Les outils s'exécutent dans un onglet de l'éditeur, qui doit seulement rester 
 > mais la publier revient à ouvrir à tous un service sans authentification : vos clés API peuvent
 > être utilisées ou volées, et les diagrammes stockés dans le conteneur (les fichiers BPMN de « Mes
 > diagrammes ») peuvent être lus ou supprimés. Par défaut, elle ne répond que sur cette machine
-> (`127.0.0.1`). Pour vos autres appareils, hébergez-la sur votre propre réseau local, ou joignez-la
-> par un VPN ou un tunnel chiffré. Toute exposition sur internet se fait à vos risques.
+> (`127.0.0.1`). Toute personne qui atteint le serveur est considérée comme autorisée : le réseau est
+> la frontière de confiance, et `MCP_TOKEN` protège `/mcp` seulement. Pour une petite équipe, un réseau
+> privé avec des règles d'accès (ACL) ; pour un accès à distance, un VPN ou un tunnel chiffré limité aux
+> personnes et aux appareils autorisés. Il n'y a pas d'accès invité. Toute exposition sur internet se
+> fait à vos risques.
 
 ## L'utiliser en ligne
 

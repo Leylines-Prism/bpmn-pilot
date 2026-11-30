@@ -156,8 +156,17 @@ Ce qui ne la protège pas :
 - **Pas de chiffrement propre.** Le conteneur sert du HTTP simple : le HTTPS vient du réseau ou du proxy
   placé devant.
 
-Ne l'exposez donc pas sur internet. Hébergez-la sur votre propre réseau local, ou joignez-la par un VPN
-ou un tunnel chiffré, et ne laissez entrer sur ce réseau que des personnes de confiance.
+Toute personne qui atteint le serveur est donc considérée comme autorisée : le réseau est la frontière
+de confiance. `MCP_TOKEN` protège `/mcp` seulement. Il n'y a pas d'accès invité. Choisissez le réseau
+selon l'usage :
+
+- **Usage personnel :** la machine seule (`127.0.0.1`, réglage par défaut).
+- **Petite équipe :** un réseau privé, avec des règles d'accès (ACL) qui limitent le serveur aux personnes
+  et aux appareils autorisés.
+- **Accès à distance :** un VPN ou un tunnel chiffré, limité lui aussi aux personnes et aux appareils
+  autorisés.
+
+Ne l'exposez pas sur internet, ni par un port ouvert, ni par un proxy ouvert à tous.
 
 ## Bonnes pratiques
 

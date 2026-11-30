@@ -150,8 +150,15 @@ What does not protect it:
 - **No encryption of its own.** The container serves plain HTTP: HTTPS comes from the network or the
   proxy in front of it.
 
-So do not expose it on the internet. Host it on your own local network, or reach it through a VPN or an
-encrypted tunnel, and only let people you trust onto that network.
+Anyone who reaches the server is therefore treated as authorized: the network is the trust boundary.
+`MCP_TOKEN` only protects `/mcp`. There is no guest access. Choose the network for the use:
+
+- **Personal use:** the machine alone (`127.0.0.1`, the default).
+- **Small team:** a private network, with access rules (ACL) that limit the server to authorized people
+  and devices.
+- **Remote access:** a VPN or an encrypted tunnel, also limited to authorized people and devices.
+
+Do not expose it on the internet, neither through an open port nor through a proxy open to everyone.
 
 ## Good practice
 

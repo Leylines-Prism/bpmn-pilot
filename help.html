@@ -1294,7 +1294,13 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         </ul>
         <h3 id="docker-network">Access from your other devices (network)</h3>
         <p>The Docker version has no user accounts. Only agent access (<code>/mcp</code>) asks for a token, <code>MCP_TOKEN</code>. The pages, the AI co-pilot (<code>/chat</code>) and saved diagrams (<code>/diagrams</code>) only check where the request comes from: that stops a foreign web page, not a program that writes its own headers. Anyone who reaches the server can therefore read, change or delete the saved diagrams, and use the server's API keys. If the server accepts keys typed in the browser (<code>BROWSER_KEYS</code>), it also calls the provider address given by the page, including an address on your local network (for Ollama).</p>
-        <div class="note"><strong>Do not expose it on the internet.</strong> By default, it only answers on the machine that hosts it (<code>127.0.0.1</code>). For your other devices, host it on your own local network, or reach it through a VPN or an encrypted tunnel, never through a port open to the internet. Only let people you trust onto that network.</div>
+        <p>Anyone who reaches the server is treated as authorized: the network is the trust boundary, and there is no guest access. <code>MCP_TOKEN</code> protects <code>/mcp</code> only. Choose the network for the use:</p>
+        <ul>
+          <li>Personal use: the machine alone (<code>127.0.0.1</code>, the default).</li>
+          <li>Small team: a private network, with access rules (ACL) that limit the server to authorized people and devices.</li>
+          <li>Remote access: a VPN or an encrypted tunnel, also limited to authorized people and devices.</li>
+        </ul>
+        <div class="note"><strong>Do not expose it on the internet</strong>, neither through an open port nor through a proxy open to everyone.</div>
         <p>Installation is described in the <a href="https://github.com/Leylines-Prism/bpmn-pilot#readme" target="_blank" rel="noopener">project README<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>.</p>
       </section>
 
