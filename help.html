@@ -126,7 +126,7 @@
           <li>Double-click to type the label.</li>
           <li>Name the file in the toolbar field. Exports use this name.</li>
         </ol>
-        <p>Every change is kept in the browser, and reopening the page brings your work back. <span class="uib">FR</span> or <span class="uib">EN</span> switches the language, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Theme</span> cycles through automatic, light and dark. The help follows these choices.</p>
+        <p>Every change is kept in your browser, and reopening the page brings your work back. <span class="uib">FR</span> or <span class="uib">EN</span> switches the language, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Theme</span> cycles through automatic, light and dark. The help follows these choices.</p>
         <p>BPMN 2.0 (Business Process Model and Notation) is an Object Management Group standard, adopted by ISO as ISO/IEC 19510:2013. A .bpmn file made here opens in any compliant editor or engine.</p>
         <details class="faq">
           <summary>Why BPMN rather than a flowchart?</summary>
@@ -153,7 +153,7 @@
           <li><strong>Full</strong>: every BPMN element.</li>
           <li><strong>Camunda 8</strong>: hides what the Camunda 8 engine does not run (complex gateway, transaction, cancel events), following the compatibility rules of Camunda Modeler. Useful before the <a href="#camunda-export">Camunda export</a>.</li>
         </ul>
-        <p>An orange dot on the button flags a narrowed palette. The profile does not change the diagram: an element already drawn stays as it is, and the AI co-pilot keeps all its tools. The choice is kept in this browser.</p>
+        <p>An orange dot on the button flags a narrowed palette. The profile does not change the diagram: an element already drawn stays as it is, and the AI co-pilot keeps all its tools. The choice is kept in your browser.</p>
         <figure><img src="/src/help/img/en-profils-palette.webp" width="395" height="742" alt="The Elements offered menu opened from the bottom of the palette, with the Essential, Flowchart (checked), Full and Camunda 8 profiles, above the palette of the Flowchart profile." loading="lazy" /><figcaption>Choosing the profile, and the Flowchart palette with its orange dot.</figcaption></figure>
         <h3 id="flowchart">Draw a flowchart<span class="ico" data-icon="flowchart" aria-hidden="true"></span></h3>
         <p>The <strong>Flowchart</strong> profile offers the symbols of a program flowchart, after the ISO 5807 standard, redrawn for BPMN Pilot. Each shape stays a BPMN element marked with its shape: the file stays valid BPMN, and another BPMN tool shows the original element. Flows, tidying, checks, the AI co-pilot and exports work as for a process.</p>
@@ -375,13 +375,13 @@
       <section id="saving">
         <h2>Saving and My diagrams</h2>
         <p>Autosave has a single slot: <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>New</span> or opening a file replaces it. To keep several processes, open <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, name your work and click <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Save</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> updates the open record.</p>
-        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="510" alt="My diagrams window with two diagrams saved in the browser." loading="lazy" /><figcaption>The window, with two diagrams saved in the browser.</figcaption></figure>
+        <figure><img src="/src/help/img/en-mes-diagrammes.webp" width="760" height="510" alt="My diagrams window with two diagrams saved in your browser." loading="lazy" /><figcaption>The window, with two diagrams saved in your browser.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in this browser, on this device, with the named versions. Closing the browser loses nothing, but clearing its cookies and site data erases everything: see <a href="#browser-storage">Where your work lives</a>.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span> lives in your browser, on your device, with the named versions. Closing your browser loses nothing, but clearing its cookies and site data erases everything: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Save to</span> chooses <span class="ui">This browser</span> or <span class="ui">Server</span>. A record on the server opens from any browser and also exists as a .bpmn file (see <a href="#docker">Your files in the Docker version</a>).</p>
-        <div class="note warn">This browser means this device only. Clearing its cookies and site data erases its diagrams and their versions, not those of the server: see <a href="#browser-storage">Where your work lives</a>.</div>
+        <div class="note warn"><span class="ui">This browser</span> means your browser, on your device, and nowhere else. Clearing its cookies and site data erases its diagrams and their versions, not those of the server: see <a href="#browser-storage">Where your work lives</a>.</div>
         <!-- /docker -->
       </section>
 
@@ -391,9 +391,9 @@
         <p>BPMN Pilot runs entirely in your browser, and your work is kept there: the autosave, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>, the <a href="#versions">named versions</a> and your settings. Nothing goes to a server. You can close the tab or the browser, or turn off the computer: when you open the page again, everything is there.</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Diagrams saved in <span class="ui">This browser</span>, their <a href="#versions">named versions</a>, the autosave and your settings live in the browser storage. They stay when you close the tab or the browser. Those saved on the <span class="ui">Server</span> do not depend on it: what follows does not apply to them.</p>
+        <p>Diagrams saved in <span class="ui">This browser</span>, their <a href="#versions">named versions</a>, the autosave and your settings live in your browser's storage. They stay when you close the tab or the browser. Those saved on the <span class="ui">Server</span> do not depend on it: what follows does not apply to them.</p>
         <!-- /docker -->
-        <p>This storage belongs to one browser, on one device and in one profile. Another browser, another profile or another computer does not see these diagrams.</p>
+        <p>This storage is specific to your browser, your device and your profile. Another browser, another profile or another computer does not see these diagrams.</p>
         <h3>What not to clear</h3>
         <p>Browsers offer to clear several things at once. Only one of them erases your work: site data.</p>
         <div class="table-wrap">
@@ -412,8 +412,8 @@
         <p>Labels vary a little between browsers and versions. The rule stays the same: untick cookies and site data, or add BPMN Pilot to your browser's exceptions.</p>
         <div class="note">On Mac, iPhone and iPad, Safari also clears the data of a site after seven days of Safari use without opening it. The app installed on the Home Screen or in the Dock is exempt: in Safari, <a href="#install-app">install BPMN Pilot</a> or keep a .bpmn copy of your work.</div>
         <h3>Keep a copy elsewhere</h3>
-        <p>Before cleaning up the browser, moving to another computer, or to share your work, export each diagram as .bpmn, or a whole map with its versions as a <a href="#project-pack">project pack</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> puts them back in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>.</p>
-        <p>With the first save, BPMN Pilot asks the browser for persistent storage: the browser then no longer clears this data to free space when the disk fills up. Firefox may ask for your consent. This protection does not apply when you clear the site data yourself.</p>
+        <p>Before cleaning up your browser or moving to another computer, and to share your work, export each diagram as .bpmn, or a whole map with its versions as a <a href="#project-pack">project pack</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Open</span> puts them back in <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>.</p>
+        <p>With the first save, BPMN Pilot asks your browser for persistent storage: it then no longer clears this data to free space when your disk fills up. Firefox may ask for your consent. This protection does not apply when you clear the site data yourself.</p>
       </section>
 
       <section id="versions">
@@ -427,10 +427,10 @@
         <p>On a <a href="#levels">multi-level map</a>, the <span class="ui">Whole map</span> box saves the same version on every level at once. Restoring that version brings the whole map back to that day. The <a href="#project-pack">project pack</a> carries the versions of each level and gives them back when it is reopened.</p>
         <figure><img src="/src/help/img/en-versions.webp" width="860" height="466" alt="Versions window of the Internal purchase diagram: Version name and Note fields, Whole map box, and two versions, one of them saved on the whole map." loading="lazy" /><figcaption>Two milestones, one of them on the whole map.</figcaption></figure>
         <!-- online -->
-        <div class="note">Versions live in this browser, like My diagrams, 100 at most per diagram: see <a href="#browser-storage">Where your work lives</a>. The window shows the space used.</div>
+        <div class="note">Versions live in your browser, like My diagrams, 100 at most per diagram: see <a href="#browser-storage">Where your work lives</a>. The window shows the space used.</div>
         <!-- /online -->
         <!-- docker -->
-        <div class="note">Versions live with their diagram: in this browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>
+        <div class="note">Versions live with their diagram: in your browser, or on the server for a server diagram, in the hidden <code>.versions</code> folder. 100 at most per diagram.</div>
         <!-- /docker -->
         <p>An agent connected through MCP can also set a milestone before a rework (<code>save_version</code> tool) and read the list (<code>list_versions</code>). It never restores a version: that decision is yours.</p>
       </section>
@@ -543,7 +543,7 @@
         <p>In the Docker version, the menu starts with a <span class="ui">Destination</span>: download, server or both.</p>
         <!-- /online -->
         <!-- docker -->
-        <p>The menu starts with a <span class="ui">Destination</span>: <span class="ui">Download</span>, <span class="ui">Server</span> (see <a href="#docker">Your files in the Docker version</a>) or <span class="ui">Both</span>. The browser remembers the choice.</p>
+        <p>The menu starts with a <span class="ui">Destination</span>: <span class="ui">Download</span>, <span class="ui">Server</span> (see <a href="#docker">Your files in the Docker version</a>) or <span class="ui">Both</span>. Your browser remembers the choice.</p>
         <!-- /docker -->
         <p>The <a href="#process-report">process report</a> and .dmn files are in the <a href="#expert-part">Expert mode</a> part.</p>
         <h3 id="editable-images">Images that reopen (editable PNG and SVG)<span class="ico" data-icon="image" aria-hidden="true"></span></h3>
@@ -558,10 +558,10 @@
         <p>The file also lands in the server's exports folder, without overwriting an existing file.</p>
         <!-- /docker -->
         <h3 id="encrypted-file">Encrypted file (AES-256)<span class="ico" data-icon="lock" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Encrypted…</span>, under <span class="ui">File export</span>, asks for a password of at least 8 characters and downloads a .bpmn.enc file encrypted in the browser (AES-256-GCM, PBKDF2-SHA-256 key, 600,000 iterations). The password is stored nowhere: lose it, and the file is lost. Send it through another channel. Only BPMN-Pilot reopens this file, without keeping it in autosave.</p>
+        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Encrypted…</span>, under <span class="ui">File export</span>, asks for a password of at least 8 characters and downloads a .bpmn.enc file encrypted in your browser (AES-256-GCM, PBKDF2-SHA-256 key, 600,000 iterations). The password is stored nowhere: lose it, and the file is lost. Send it through another channel. Only BPMN-Pilot reopens this file, without keeping it in autosave.</p>
         <figure><img src="/src/help/img/en-mot-de-passe.webp" width="460" height="346" alt="Encrypted .bpmn file window: explanation of the encryption, Password and Confirm the password fields, Cancel and Encrypt and save buttons." loading="lazy" /><figcaption>The password window, before saving.</figcaption></figure>
         <h3 id="share-link">Share link<span class="ico" data-icon="share" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="share" aria-hidden="true"></span>Link…</span>, under <span class="ui">File export</span>, makes an address that opens the diagram in BPMN-Pilot, with everything the .bpmn carries: properties, documentation, decisions, forms, goals, colors. The diagram is compressed into the part of the address after the <code>#</code>, which the browser never sends to the server, nor to the audience measurement. Nothing is stored online: the link <em>is</em> the diagram.</p>
+        <p><span class="uib"><span class="ico" data-icon="share" aria-hidden="true"></span>Link…</span>, under <span class="ui">File export</span>, makes an address that opens the diagram in BPMN-Pilot, with everything the .bpmn carries: properties, documentation, decisions, forms, goals, colors. The diagram is compressed into the part of the address after the <code>#</code>, which your browser never sends to the server, nor to the audience measurement. Nothing is stored online: the link <em>is</em> the diagram.</p>
         <ul>
           <li><b class="ui">Read-only</b> opens the diagram in Presentation mode: nothing changes by mistake. Esc or the cross switches to editing. This choice travels in the link, encrypted with it when it has a password.</li>
           <li><b class="ui">Protect with a password</b> encrypts the link like an <a href="#encrypted-file">encrypted file</a> (AES-256-GCM). Send the password through another channel. A diagram opened from a protected link is not kept in autosave.</li>
@@ -594,7 +594,7 @@
             </tbody>
           </table>
         </div>
-        <p>The choices are remembered in this browser. On a touch screen, the laser and the ripple follow your finger.</p>
+        <p>The choices are remembered in your browser. On a touch screen, the laser and the ripple follow your finger.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Laser, ripple and highlight</p><video src="/docs/presentation-pointer.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="The purchase process in presentation: the laser pointer follows the flow, a ripple on each click, then the highlight lights up a task, a gateway and their flows in turn. The Pointer menu opens, then the cursor and the bar fade out when still."></video><figcaption>The laser and the click ripple, key 2 for the highlight, then the bar fading out when still.</figcaption></figure>
           <figure><p class="fig-title">The Pointer menu</p><img src="/src/help/img/en-presentation-pointeur.webp" width="800" height="440" alt="The Pointer menu open in presentation, four switches on. The Approve in committee task and its flows in red-orange, the rest faded, with the laser pointer trail." loading="lazy" /><figcaption>The Pointer menu, with the laser and the highlight on a task.</figcaption></figure>
@@ -602,14 +602,14 @@
       </section>
 
       <section id="documenting">
-        <h2>Documenting elements (bpmn:documentation)<span class="ico" data-icon="doc" aria-hidden="true"></span></h2>
+        <h2>Documenting elements<span class="ico" data-icon="doc" aria-hidden="true"></span></h2>
         <p>Every element has a <span class="ui">Documentation</span> field, saved in the .bpmn file. The field's <span class="ui">Open pop-up editor</span> button, or the element's blue badge, opens the writing window.</p>
         <h3>The documentation window</h3>
         <ul>
           <li><span class="uib">Write</span>, <span class="uib">Side by side</span> or <span class="uib">Preview</span>, as you like. The text saves as you type.</li>
           <li>The toolbar adds bold, italic, heading, lists and link (<kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>K</kbd>).</li>
           <li><span class="uib">Template ▾</span> inserts headings suited to the type: goal, actors, inputs and outputs for an activity, one line per branch for a gateway. Picking another template removes the headings left empty and keeps what you wrote.</li>
-          <li><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dictate</span> transcribes your voice on the device, without sending anything. While it listens, the button turns red and a level meter shows the microphone level and its name: if it stays flat, no sound arrives. If your voice is heard but no text comes back, a message says so after a few seconds.</li>
+          <li><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dictate</span> transcribes your voice on your device, without sending anything. While it listens, the button turns red and a level meter shows the microphone level and its name: if it stays flat, no sound arrives. If your voice is heard but no text comes back, a message says so after a few seconds.</li>
           <li><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Write with the co-pilot</span> drafts a first version from the diagram, writing "to be confirmed" where it does not know.</li>
         </ul>
         <figure><img src="/src/help/img/en-documentation.webp" width="1102" height="642" alt="Documentation window of the Approve in committee task, Side by side view: Markdown on the left with the headings Purpose, Actors, Inputs, Outputs, Rules, References, formatted preview on the right. At the top, the formatting bar, Template, the microphone button and Write with the co-pilot." loading="lazy" /><figcaption>The documentation window, Side by side view.</figcaption></figure>
@@ -700,7 +700,7 @@
           <li><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>API key</span>: an AI model called with your key (or the server models). You write in the panel.</li>
           <li><span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>MCP agent</span>: your own AI agent, installed on your computer, works on the diagram through MCP. You talk to it in its own window; the panel then shows the connection state ("MCP: ready", then the agent's name) and, on a click, the steps to connect it.</li>
         </ul>
-        <p>Only one way acts at a time: with the agent, the panel's chat and the co-pilot functions of the Expert menu are turned off; with the API key, the agent gets a message asking it to have this choice changed. Two AIs therefore never edit the diagram at the same time. The browser remembers the choice.</p>
+        <p>Only one way acts at a time: with the agent, the panel's chat and the co-pilot functions of the Expert menu are turned off; with the API key, the agent gets a message asking it to have this choice changed. Two AIs therefore never edit the diagram at the same time. Your browser remembers the choice.</p>
         <!-- online -->
         <p>Default: <span class="ui">API key</span>. Turning on <span class="ui">Local agent</span> in the connection window switches to the agent.</p>
         <!-- /online -->
@@ -758,7 +758,7 @@
         <p>Paste, drop or attach with the paperclip a whiteboard photo, a procedure, a spreadsheet or emails, up to five files per message.</p>
         <ul>
           <li><strong>Images and PDFs</strong> go to the model as they are. Claude reads both. Elsewhere it depends on the provider and model, and the co-pilot says so if it cannot read them.</li>
-          <li><strong>Word, Excel, PowerPoint, OpenDocument, text, CSV, .eml emails</strong> are read in the browser: only their text is sent. Images, SmartArt and speaker notes are skipped. For a process drawn as a picture, attach a screenshot instead.</li>
+          <li><strong>Word, Excel, PowerPoint, OpenDocument, text, CSV, .eml emails</strong> are read in your browser: only their text is sent. Images, SmartArt and speaker notes are skipped. For a process drawn as a picture, attach a screenshot instead.</li>
         </ul>
         <p>A message holds up to 100,000 characters, files included.</p>
 
@@ -937,10 +937,10 @@ To finish: check the diagram, fix what fails and sum up the process in five line
       <section id="keys">
         <h2>Your API keys</h2>
         <!-- online -->
-        <p>Your key goes through neither this site nor its host: it travels from the browser straight to the provider. The <span class="ui">Remember API keys on your device</span> box, in Options, decides where it is kept:</p>
+        <p>Your key goes through neither this site nor its host: it travels from your browser straight to the provider. The <span class="ui">Remember API keys on your device</span> box, in Options, decides where it is kept:</p>
         <!-- /online -->
         <!-- docker -->
-        <p>The safest is to set the keys on the server (see the <a href="https://github.com/Leylines-Prism/bpmn-pilot#readme" target="_blank" rel="noopener">README<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>): they never reach the browser. As soon as a key is set on the server, entering keys in Options is turned off (<code>BROWSER_KEYS</code>). Otherwise, a key typed in Options goes through your server without being stored there. In the browser, the <span class="ui">Remember API keys on your device</span> box decides where it is kept:</p>
+        <p>The safest is to set the keys on the server (see the <a href="https://github.com/Leylines-Prism/bpmn-pilot#readme" target="_blank" rel="noopener">README<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>): they never reach your browser. As soon as a key is set on the server, entering keys in Options is turned off (<code>BROWSER_KEYS</code>). Otherwise, a key typed in Options goes through your server without being stored there. In your browser, the <span class="ui">Remember API keys on your device</span> box decides where it is kept:</p>
         <!-- /docker -->
         <div class="table-wrap">
           <table>
@@ -951,7 +951,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
             </tbody>
           </table>
         </div>
-        <p>The page runs no script from elsewhere. A malicious browser extension, or someone using your session, can still read a key kept in the browser.</p>
+        <p>The page runs no script from elsewhere. A malicious browser extension, or someone using your session, can still read a key kept in your browser.</p>
         <div class="note warn">On a shared computer, leave the box unchecked and close the tab when you leave.</div>
         <div class="note responsible" role="note" aria-labelledby="responsible-use">
           <p class="note-title" id="responsible-use">Responsible use</p>
@@ -966,7 +966,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
 
       <section id="bpmn-experts" class="expert-part">
         <h2>Turn on Expert mode<span class="ico" data-icon="expert" aria-hidden="true"></span></h2>
-        <p>The switch right of the <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> button turns the mode on or off: the button turns blue, the expert sections show in the Process panel, and the browser remembers it. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> opens the menu of the modules turned on; picking a command also turns the mode on. When that menu would hold no command (mode off, or no module that adds one), it opens the <a href="#modules">Choose modules</a> window directly. Co-pilot commands stay greyed out until a model is set, or while the co-pilot works with the MCP agent.</p>
+        <p>The switch right of the <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> button turns the mode on or off: the button turns blue, the expert sections show in the Process panel, and your browser remembers it. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> opens the menu of the modules turned on; picking a command also turns the mode on. When that menu would hold no command (mode off, or no module that adds one), it opens the <a href="#modules">Choose modules</a> window directly. Co-pilot commands stay greyed out until a model is set, or while the co-pilot works with the MCP agent.</p>
         <figure><img src="/src/help/img/en-menu-expert.webp" width="600" height="403" alt="The blue Expert button and its open menu in three groups: simulation, analyses by activity, then Co-pilot analysis and the PDF, Markdown and Word buttons of the process report." loading="lazy" /><figcaption>The Expert menu in three groups: simulation, analyses by activity, process report.</figcaption></figure>
         <h3 id="modules">Choose modules<span class="ico" data-icon="modules" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="modules" aria-hidden="true"></span>Choose modules…</span>, at the bottom of the menu, turns each feature on or off. The menu and the Process panel only show the modules turned on. By default, everything is on except the Camunda export, decision tables and task forms. The heatmap needs the simulation.</p>
@@ -986,7 +986,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <p>On a flow leaving a gateway, the <span class="ui">Probability (%)</span> field of the <span class="ui">Token simulation</span> group sets its share. Flows without a value split the rest. At an inclusive gateway, each flow is drawn by its own probability.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Propose probabilities</span> asks the co-pilot for them, based on labels and documentation. Its values carry "Proposed by the AI co-pilot, to review" until you change them or check <span class="ui">Keep the co-pilot's value</span>. The value is written to the <code>bpmnpilot:probability</code> attribute.</p>
         <h3 id="autopilot">Gateway autopilot</h3>
-        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N instances</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several instances in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in this browser.</p>
+        <p><span class="uib">Autopilot</span>, in the speed frame, lets each gateway pick its branch when a token arrives, like <a href="#heatmap">Run N instances</a>: from the flow probabilities, or the <a href="#dmn-decisions">decision table</a> just before. An inclusive gateway takes each branch by its probability, at least one. Several instances in a row show the actual distribution, visible on the heatmap. A click on a gateway's button forces the branch until the next token. Off by default; the choice is kept in your browser.</p>
         <figure><img src="/src/help/img/en-pilote-auto.webp" width="1060" height="490" alt="Simulation with the Autopilot button on in the speed frame: the gateway picked its branch, colored, the other one greyed out." loading="lazy" /><figcaption>The autopilot picks the branch for each token.</figcaption></figure>
         <h3 id="process-goals">Process goals</h3>
         <p>In the same group, a goal sits on what it measures: the share of instances ending at an <strong>end event</strong> (at least 80% approved), or the number of passes per 100 instances on an <strong>activity</strong> (at most 15 document requests). After a simulation run, the <a href="#process-report">report</a> says whether it is met.</p>
@@ -1048,7 +1048,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <figure><p class="fig-title">Match the steps</p><img src="/src/help/img/en-log-steps.webp" width="860" height="538" alt="The analysis dialog: 412 cases, 2,468 events, and for each step of the log its row count and the matching diagram element." loading="lazy" /><figcaption>Each step of the log finds its diagram element.</figcaption></figure>
           <figure><p class="fig-title">Draw from the log</p><img src="/src/help/img/en-log-discovery.webp" width="860" height="658" alt="The process derived from the log, with the Steps shown and Paths shown sliders, and the Ask the AI co-pilot and Replace the diagram buttons." loading="lazy" /><figcaption>The process derived from the log, rare paths hidden.</figcaption></figure>
         </div>
-        <p>The log stays in the browser. Only totals leave it, and only if you check <span class="ui">Keep the totals in the .bpmn file</span>. Note that a CSV attached in the co-pilot chat goes to the AI provider in full.</p>
+        <p>The log stays in your browser. Only totals leave it, and only if you check <span class="ui">Keep the totals in the .bpmn file</span>. Note that a CSV attached in the co-pilot chat goes to the AI provider in full.</p>
       </section>
 
       <section id="ai-potential" class="expert-part">
@@ -1251,15 +1251,15 @@ To finish: check the diagram, fix what fails and sum up the process in five line
       <!-- online -->
       <section id="local-agent">
         <h2>Connect your AI agent (MCP)</h2>
-        <p>Your own AI agent, installed on your computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…), reads and draws in the diagram open in this tab, with the same tools and prompts as in the <a href="#docker">Docker version</a>. It goes through a local relay, <code>bpmn-pilot-mcp</code>, that it starts itself: the diagram goes from the agent to the tab through no other server, and the relay writes nothing to disk.</p>
+        <p>Your own AI agent, installed on your computer (Claude Desktop, Claude Code, Cursor, GitHub Copilot in VS Code…), reads and draws in the diagram open in your tab, with the same tools and prompts as in the <a href="#docker">Docker version</a>. It goes through a local relay, <code>bpmn-pilot-mcp</code>, that it starts itself: the diagram goes from the agent to the tab through no other server, and the relay writes nothing to disk.</p>
         <p><strong>Not to be confused with the <a href="#assistant">AI co-pilot</a>.</strong> The co-pilot is built into the page and calls the provider with the API key entered in <span class="uib">Options</span>. The MCP agent is your own assistant, with its own subscription, model and context (mail, documents, memory): no API key is entered in the page.</p>
         <ol>
           <li>Open the <span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>AI co-pilot</span>, pick <span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>MCP agent</span>, click the <span class="uib">MCP</span> state and pick your agent. Claude Desktop: <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Download bpmn-pilot.mcpb</span>, then double-click the file, with no Node.js to install. Other agents: copy the line or block shown into their MCP settings (Node.js 20 or later).</li>
           <li>Turn on <span class="ui">Local agent</span> (if not already picked, the co-pilot switches to <a href="#active-ai">MCP agent</a>). Until then, the page opens no connection to your computer. Chrome and Edge ask once to allow access to the local network: accept.</li>
           <li>Ask your agent: "Describe the diagram open in BPMN Pilot." The button then reads "MCP:" followed by the agent's name.</li>
         </ol>
-        <figure><img src="/src/help/img/en-agent-local.webp" width="720" height="622" alt="Connect an agent window: agent choice (Claude Desktop, Claude Code, VS Code, Cursor), Download bpmn-pilot.mcpb button and Local agent switch, which connects this tab to the computer's relay." loading="lazy" /><figcaption>The Connect an agent window of the online version.</figcaption></figure>
-        <p>The agent works in the tab used last: keep it open. An export (BPMN, PNG, SVG, PDF, Word, Excel, report…) comes back to the agent directly, or waits behind <span class="uib">Download</span>. Safari blocks the connection from an HTTPS page to the computer: use Chrome, Edge or Firefox. What goes where: <a href="#privacy">Privacy</a>. Assistants used in a browser tab (claude.ai, ChatGPT, Le Chat…) run on their vendor's servers and cannot reach your computer: use their desktop app, or an agent such as Claude Code.</p>
+        <figure><img src="/src/help/img/en-agent-local.webp" width="720" height="622" alt="Connect an agent window: agent choice (Claude Desktop, Claude Code, VS Code, Cursor), Download bpmn-pilot.mcpb button and Local agent switch, which connects your tab to your computer's relay." loading="lazy" /><figcaption>The Connect an agent window of the online version.</figcaption></figure>
+        <p>The agent works in the tab used last: keep it open. An export (BPMN, PNG, SVG, PDF, Word, Excel, report…) comes back to the agent directly, or waits behind <span class="uib">Download</span>. Safari blocks the connection from an HTTPS page to your computer: use Chrome, Edge or Firefox. What goes where: <a href="#privacy">Privacy</a>. Assistants used in a browser tab (claude.ai, ChatGPT, Le Chat…) run on their vendor's servers and cannot reach your computer: use their desktop app, or an agent such as Claude Code.</p>
         <p>With Claude Code, the BPMN Pilot plugin sets up the same connection and adds a modeling skill: it reviews the request, draws, checks and compares the drawing with the request. In a terminal: <code>claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot</code>. The <span class="ui">Connect an agent</span> window gives the command.</p>
       </section>
       <!-- /online -->
@@ -1299,7 +1299,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <h2>Install on your device (PWA)</h2>
         <p>Once installed, BPMN-Pilot opens in its own window, from the Start menu, the Dock or the home screen.</p>
         <ul>
-          <li><strong>Chrome and Edge:</strong> <span class="uib"><span class="ico" data-icon="install" aria-hidden="true"></span>Install</span> in the toolbar, when the browser offers it, or the icon in the address bar.</li>
+          <li><strong>Chrome and Edge:</strong> <span class="uib"><span class="ico" data-icon="install" aria-hidden="true"></span>Install</span> in the toolbar, when your browser offers it, or the icon in the address bar.</li>
           <li><strong>Safari on Mac:</strong> <strong>File</strong>, <strong>Add to Dock</strong>.</li>
           <li><strong>iPhone and iPad:</strong> <strong>Share</strong>, <strong>Add to Home Screen</strong>.</li>
           <li><strong>Firefox</strong> on desktop does not install PWAs.</li>
@@ -1344,10 +1344,10 @@ To finish: check the diagram, fix what fails and sum up the process in five line
         <details class="faq">
           <summary>My diagrams are gone. What happened?</summary>
           <!-- online -->
-          <p>They live in a single browser, on a single device: absent elsewhere, in private browsing or after clearing the site data. Export to .bpmn what you want to keep.</p>
+          <p>They live only in your browser, on your device: absent elsewhere, in private browsing or after clearing the site data. Export to .bpmn what you want to keep.</p>
           <!-- /online -->
           <!-- docker -->
-          <p>Those in This browser only show there, and not in private browsing or after clearing the site data. Those on the Server open everywhere.</p>
+          <p>Those in <span class="ui">This browser</span> only show in your browser, and not in private browsing or after clearing the site data. Those on the Server open everywhere.</p>
           <!-- /docker -->
         </details>
         <!-- online -->
