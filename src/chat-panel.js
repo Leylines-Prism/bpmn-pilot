@@ -1242,6 +1242,14 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     const conn = model.source === 'user' ? connectionFor(model, settings) : null
     const files = attachments.filter((a) => a.kind !== 'text')
     try {
+      // Clé liée à une autre adresse : rien ne part tant que la fenêtre Options ne l'a pas confirmée.
+      if (conn?.keyMismatch) {
+        const host = (o) => o.replace(/^https?:\/\//, '')
+        throw Object.assign(new Error(T(
+          `Nothing was sent: the ${conn.label} key was entered for ${host(conn.keyMismatch.from)}, and the address is now ${host(conn.keyMismatch.to)}. Open Options and click Test to confirm the new address.`,
+          `Rien n'est parti : la clé ${conn.label} a été saisie pour ${host(conn.keyMismatch.from)}, et l'adresse est maintenant ${host(conn.keyMismatch.to)}. Ouvrez Options et cliquez sur Tester pour confirmer la nouvelle adresse.`,
+        )), { keyMismatch: true })
+      }
       // Les fichiers lus comme du texte partent dans le message, les autres en pièces jointes.
       const fullText = withTextFiles(text, attachments.filter((a) => a.kind === 'text'))
       const payload = files.map(({ kind, mediaType, name, data }) => ({ kind, mediaType, name, data }))
@@ -1251,7 +1259,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     } catch (err) {
       failed = true
       errorText = err?.message || ''
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && !err?.keyMismatch) {
         // Classe d'erreur seulement : code HTTP par centaines, ou pas de réponse du serveur.
         const status = Number(err?.status)
         const classe = status === 401 || status === 403 || status === 429 ? String(status) : status >= 500 ? '5xx' : status >= 400 ? '4xx' : 'reseau'
@@ -1263,7 +1271,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         'You are offline. The AI co-pilot needs a connection to reach its provider. The editor itself still works.',
         "Vous êtes hors connexion. Le Co-pilote IA a besoin du réseau pour joindre son fournisseur. L'éditeur, lui, reste utilisable.",
       ))
-      else if (err?.streamCut) add('error', err.message)
+      else if (err?.streamCut || err?.keyMismatch) add('error', err.message)
       else if (conn && mode === 'online') add('error', describeProviderError(err, { label: conn.label, providerId: conn.provider, browser: true, origin: location.origin, lang }))
       else add('error', T(`Sending failed: ${err.message}`, `Échec de l'envoi : ${err.message}`))
     } finally {
