@@ -26,6 +26,7 @@ import { MAX_VERSIONS, VersionStore } from './versions.js'
 import { ExportStore, MAX_EXPORT_BYTES } from './exports.js'
 import { ChatService } from './chat.js'
 import { RelayBlockedError, checkRelayUrl, findRelayBlocked, relayBlockedMessage, relayFetch, relayPolicyFromEnv } from './relay-guard.js'
+import { ConcurrencyGate, QuotaError, RateLimiter, assertRoom, quotaMessage, readLimits } from './limits.js'
 import { HeadlessRenderer, headlessConfig } from './renderer.js'
 import { OpenAICompatError } from '../src/ai/openai-compat.js'
 import { buildTools } from '../src/ai/tools.js'
@@ -114,6 +115,12 @@ const app = createMcpExpressApp(
     : { host: HOST, allowedHosts: [...(ALLOWED_HOSTS.length ? ALLOWED_HOSTS : ['localhost', '127.0.0.1']), ...(HEADLESS_HOST ? [HEADLESS_HOST] : [])] },
 )
 
+// Derrière un proxy (le nginx de l'image Docker), l'adresse du client vient de X-Forwarded-For.
+// TRUST_PROXY dit à quels proxys se fier, avec la syntaxe d'Express (« uniquelocal », une adresse,
+// un nombre de sauts). Vide : l'adresse de la connexion seule, que l'en-tête ne peut pas changer.
+const TRUST_PROXY = (process.env.TRUST_PROXY || '').trim()
+if (TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY)
+
 function checkToken(req, res, next) {
   if (MCP_ACCESS.locked) {
     return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: LOCKED_MESSAGE }, id: null })
@@ -198,6 +205,29 @@ function chatCors(req, res, next) {
   }
   next()
 }
+// Débit par adresse et conversations simultanées (mcp/limits.js) : un appel au chat coûte des
+// crédits d'API et garde une connexion ouverte. Les valeurs viennent des variables CHAT_*.
+const LIMITS = readLimits()
+const chatRate = new RateLimiter(LIMITS.chatRate)
+const chatGate = new ConcurrencyGate(LIMITS.chatConcurrent)
+function chatLimit(req, res, next) {
+  const wait = chatRate.take(req.ip || req.socket.remoteAddress || '')
+  if (wait) {
+    res.set('Retry-After', String(wait))
+    return res.status(429).json({ error: T(req, `Too many requests: try again in ${wait} s.`, `Trop de requêtes : réessayez dans ${wait} s.`) })
+  }
+  next()
+}
+function chatSlot(req, res, next) {
+  const release = chatGate.enter()
+  if (!release) {
+    res.set('Retry-After', '10')
+    return res.status(503).json({ error: T(req, 'The co-pilot is busy with other conversations: try again in a moment.', "Le Co-pilote est occupé par d'autres conversations : réessayez dans un instant.") })
+  }
+  res.on('close', release)
+  next()
+}
+
 app.options('/chat', chatCors)
 app.options('/chat/models', chatCors)
 app.get('/chat', chatCors, (req, res) => res.json({ ...chat.status(), relay: RELAY, mcpAuth: Boolean(MCP_TOKEN), mcpLocked: MCP_ACCESS.locked }))
@@ -256,7 +286,7 @@ function relayError(err) {
 }
 
 // Bouton « Tester » ou « Lister » de la fenêtre Options, relayé par le serveur.
-app.post('/chat/models', chatCors, async (req, res) => {
+app.post('/chat/models', chatCors, chatLimit, async (req, res) => {
   if (!RELAY) return res.json({ error: RELAY_OFF(req) })
   const custom = readCustom(req.body, { needModel: false })
   if (!custom) return res.status(400).json({ error: T(req, 'Invalid settings', 'Réglages invalides') })
@@ -275,7 +305,7 @@ app.post('/chat/models', chatCors, async (req, res) => {
 const chatBody = express.json({ type: 'application/vnd.bpmn-chat+json', limit: '34mb' })
 const KEEPALIVE_MS = 20000 // signal de vie du flux du chat
 
-app.post('/chat', chatCors, chatBody, async (req, res) => {
+app.post('/chat', chatCors, chatBody, chatLimit, chatSlot, async (req, res) => {
   const { conversationId, tabId, text, model } = req.body ?? {}
   const attachments = checkAttachments(req.body?.attachments)
   if (!attachments) return res.status(400).json({ error: T(req, 'Invalid attachments (type or size)', 'Pièces jointes invalides (type ou taille)') })
@@ -366,6 +396,7 @@ async function saveHeadlessDiagram(tool, send) {
   }
   const xml = await send('get_diagram_xml', {})
   if (typeof xml !== 'string' || !xml.includes('<')) return
+  await diagramRoom(headlessSession.id, xml)
   const saved = await diagrams.put(headlessSession.id, headlessSession.name, xml)
   bridge.notifyTabs({ type: 'headless-diagram', id: headlessSession.id, name: headlessSession.name, updatedAt: saved.updatedAt })
 }
@@ -398,8 +429,18 @@ function storageError(req, err, dir, generic) {
     : `Folder ${dir} unusable: ${cause[0]} (${err.code}).${rights ? ` ${RIGHTS_HINT[0]}` : ''}`
 }
 const failed = (req, res, err) => {
+  if (err.code === 'QUOTA') return res.status(507).json({ error: quotaMessage(err, langOf(req)), limit: true })
   log('[diagrams] erreur :', err.message)
   res.status(500).json({ error: storageError(req, err, diagrams.dir, T(req, 'Storage error', 'Erreur de stockage')) })
+}
+
+// Quotas de « Mes diagrammes » : nombre de diagrammes, place prise avec les versions.
+async function diagramRoom(id, xml) {
+  const old = await diagrams.sizeOf(id)
+  if (old === null && LIMITS.diagramsMaxCount && (await diagrams.list()).length >= LIMITS.diagramsMaxCount) {
+    throw new QuotaError('count', LIMITS.diagramsMaxCount)
+  }
+  await assertRoom({ dir: diagrams.dir, maxBytes: LIMITS.storageMaxBytes, kind: 'storage', adding: Buffer.byteLength(xml), replacing: old || 0 })
 }
 
 app.options('/diagrams', chatCors)
@@ -418,7 +459,10 @@ app.put('/diagrams/:id', chatCors, checkId, xmlBody, async (req, res) => {
   const name = DiagramStore.cleanName(req.query.name)
   const kind = req.query.kind === undefined ? 'bpmn' : req.query.kind
   if (!name || !KINDS[kind] || typeof req.body !== 'string' || !req.body.includes('<')) return res.status(400).json({ error: 'Invalid diagram' })
-  try { res.json(await diagrams.put(req.params.id, name, req.body, kind)) } catch (err) { failed(req, res, err) }
+  try {
+    await diagramRoom(req.params.id, req.body)
+    res.json(await diagrams.put(req.params.id, name, req.body, kind))
+  } catch (err) { failed(req, res, err) }
 })
 app.patch('/diagrams/:id', chatCors, checkId, async (req, res) => {
   const name = DiagramStore.cleanName(req.body?.name)
@@ -472,6 +516,7 @@ app.put('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, versio
   const xml = req.body?.xml
   if (!meta || typeof xml !== 'string' || !xml.includes('<') || Buffer.byteLength(xml) > MAX_XML_BYTES) return res.status(400).json({ error: 'Invalid version' })
   try {
+    await assertRoom({ dir: diagrams.dir, maxBytes: LIMITS.storageMaxBytes, kind: 'storage', adding: Buffer.byteLength(xml) })
     res.json(await versions.put(req.params.id, req.params.vid, meta, xml))
   } catch (err) {
     if (err.code === 'VERSION_LIMIT') return res.status(409).json({ error: T(req, `at most ${MAX_VERSIONS} versions per diagram: delete old ones first`, `${MAX_VERSIONS} versions au plus par diagramme : supprimez d'abord d'anciennes versions`), limit: true })
@@ -511,8 +556,10 @@ app.post('/exports', chatCors, exportBody, async (req, res) => {
   if (!name || !ExportStore.validFormat(format)) return res.status(400).json({ error: T(req, 'Invalid name or format', 'Nom ou format invalide') })
   if (!ExportStore.validContent(format, req.body)) return res.status(400).json({ error: T(req, 'The file does not match its format', 'Le fichier ne correspond pas à son format') })
   try {
+    await assertRoom({ dir: exportsStore.dir, maxBytes: LIMITS.exportsMaxBytes, kind: 'exports', adding: req.body.length })
     res.json({ file: await exportsStore.save(name, format, req.body) })
   } catch (err) {
+    if (err.code === 'QUOTA') return res.status(507).json({ error: quotaMessage(err, langOf(req)), limit: true })
     log('[exports] erreur :', err.message)
     res.status(500).json({ error: storageError(req, err, exportsStore.dir, T(req, 'The server could not save the file', "Le serveur n'a pas pu enregistrer le fichier")) })
   }
@@ -578,6 +625,9 @@ const httpServer = app.listen(PORT, HOST, (err) => {
     })
   }
   for (const warning of chat.warnings) log(`Attention : ${warning}`)
+  for (const warning of LIMITS.warnings) log(`Attention : ${warning}`)
+  const shown = (n, unit = '') => (n ? `${n}${unit}` : 'sans limite')
+  log(`Limites : ${shown(LIMITS.chatConcurrent)} conversation(s) à la fois, ${shown(LIMITS.chatRate, '/min')} par adresse sur /chat, ${shown(LIMITS.diagramsMaxCount)} diagrammes, ${shown(LIMITS.storageMaxBytes / 1048576, ' Mo')} pour les diagrammes, ${shown(LIMITS.exportsMaxBytes / 1048576, ' Mo')} pour les exports`)
   log(
     chat.enabled
       ? `Chat intégré actif : ${chat.models.map((m) => m.key).join(', ')} (par défaut ${chat.defaultKey})`

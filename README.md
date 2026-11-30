@@ -584,10 +584,13 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 | `RELAY_ENDPOINTS` (`mcp/.env`) | With `BROWSER_KEYS=on`: local or private model servers the server may reach for a page, as `name:port` separated by commas (`ollama:11434,192.168.1.20:8000`). Empty (default): public providers over HTTPS only. |
 | `RELAY_MODE` (`mcp/.env`) | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS`. |
 | `MCP_AUTH` (`mcp/.env`) | `off` opens `/mcp` without a token under a name other than localhost. Only on a network you trust, or behind a proxy that authenticates `/mcp`. |
+| `CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT` (`mcp/.env`) | AI co-pilot limits: conversations in progress at the same time (4), requests per minute and per address on `/chat` (30). Past them, the server answers 503 or 429. `0` turns a limit off. |
+| `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`, `EXPORTS_MAX_MB` (`mcp/.env`) | Storage quotas: diagrams in My diagrams (500), MB taken by the diagrams and their versions (1024), MB taken by the exports folder (1024). Past them, a save is refused with a message, nothing is deleted. `0` turns a quota off. |
+| `TRUST_PROXY` | Proxies trusted to give the client address, in Express syntax. The compose files set `uniquelocal`: the server is only reached through the editor's nginx. Empty: the address of the connection. |
 | `BPMN_PORT` | Port of the site (8080 by default). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | The address and name of the site when it is served under a domain name (see above). |
 | `BPMN_BIND` | Network interface the site listens on (`127.0.0.1` by default). `0.0.0.0` opens it to your network, without HTTPS. |
-| `BPMN_DATA_DIR` | Folder of the server files, My diagrams and exports (`./bpmn-data` by default). In a container manager, an absolute path. |
+| `BPMN_DATA_DIR` | Folder of the server files, My diagrams and exports (`./bpmn-data` by default). In a container manager, an absolute path. To back it up, see [docs/backup.md](docs/backup.md). |
 | `PUID`, `PGID` | User and group the server runs as, and that own the data folder (1000 by default). |
 | `SHOWCASE` | `off` turns off the showcase page (`about.html`) and its wallpapers. The logo in the toolbar then opens the Feedback window. `on` by default. |
 | `MCP_HEADLESS` (`mcp/.env`) | `on` turns on the [headless mode](#without-an-open-browser-headless-mode). Off by default; `docker-compose.headless.yml` sets it. `HEADLESS_BROWSER_URL` (`http://renderer:9222`) and `HEADLESS_EDITOR_URL` (`http://editor:8080`) only change with a custom setup. |

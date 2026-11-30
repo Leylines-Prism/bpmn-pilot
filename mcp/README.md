@@ -333,6 +333,12 @@ They can also be placed in `mcp/.env`.
 | `RELAY_ENDPOINTS` | `ollama:11434` | with `BROWSER_KEYS=on`: local or private model servers (Ollama, LiteLLM, vLLM) the server may reach for a page, as `name:port` separated by commas. Left empty: public providers over HTTPS only. The machine itself, the local network and the other containers are refused, as are cloud metadata services |
 | `RELAY_MODE` | `strict` | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS` |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` in the docker image) | folder of the diagrams saved on the server |
+| `CHAT_MAX_CONCURRENT` | `4` | chat conversations in progress at the same time. Past it, `/chat` answers 503. `0`: no limit |
+| `CHAT_RATE_LIMIT` | `30` | requests per minute and per client address on `/chat` and `/chat/models`. Past it, 429 with `Retry-After`. `0`: no limit |
+| `DIAGRAMS_MAX_COUNT` | `500` | diagrams saved on the server. Past it, a new diagram is refused (507); saving an existing one still works. `0`: no limit |
+| `STORAGE_MAX_MB` | `1024` | MB taken by `DIAGRAMS_DIR`, versions included. Past it, saves are refused (507). `0`: no limit |
+| `EXPORTS_MAX_MB` | `1024` | MB taken by `EXPORTS_DIR`. Past it, exports to the server are refused (507). `0`: no limit |
+| `TRUST_PROXY` | none (`uniquelocal` in the compose files) | proxies trusted to give the client address through `X-Forwarded-For`, in [Express syntax](https://expressjs.com/en/guide/behind-proxies.html). Empty: the address of the connection |
 | `VITE_MCP_BRIDGE_URL` (editor side) | `ws://127.0.0.1:3333/bridge` in development, `/bridge` in the compose file | bridge address. A relative address points to the site itself |
 
 ## Headless mode (no open browser)

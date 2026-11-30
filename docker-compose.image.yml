@@ -97,6 +97,16 @@ services:
       # Pour un autre nom ou une autre adresse (proxy, nom de domaine), voir le README.
       BPMN_EDITOR_ORIGINS: ${BPMN_EDITOR_ORIGINS:-http://localhost:${BPMN_PORT:-8080},http://127.0.0.1:${BPMN_PORT:-8080}}
       MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Limites du serveur (0 coupe une limite) : conversations du chat en même temps, requêtes par
+      # minute et par adresse sur /chat, nombre de diagrammes, place des diagrammes et des exports (Mo).
+      CHAT_MAX_CONCURRENT: ${CHAT_MAX_CONCURRENT:-}
+      CHAT_RATE_LIMIT: ${CHAT_RATE_LIMIT:-}
+      DIAGRAMS_MAX_COUNT: ${DIAGRAMS_MAX_COUNT:-}
+      STORAGE_MAX_MB: ${STORAGE_MAX_MB:-}
+      EXPORTS_MAX_MB: ${EXPORTS_MAX_MB:-}
+      # Le serveur n'est joint que par le nginx de l'éditeur, sur le réseau privé de Docker : il lit
+      # l'adresse du client dans l'en-tête que nginx écrit.
+      TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
     # Dossier de données, à ouvrir dans un explorateur de fichiers : diagrams/ (« Mes diagrammes »)
     # et exports/ (menu Exporter réglé sur « Serveur » ou « Les deux »). Par défaut ./bpmn-data, à
     # côté de ce fichier. Le service data-init le crée et le prépare au démarrage.

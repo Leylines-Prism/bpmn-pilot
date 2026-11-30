@@ -1678,7 +1678,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       signal,
     })
     if (res.status === 413) throw new Error(T('the attached files are too large for the server', 'les fichiers joints sont trop volumineux pour le serveur'))
-    if (!res.ok) throw new Error(T(`the server answered ${res.status}`, `le serveur a répondu ${res.status}`))
+    // 429 (trop de requêtes) ou 503 (trop de conversations en cours) : le message du serveur.
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || T(`the server answered ${res.status}`, `le serveur a répondu ${res.status}`))
     // Flux SSE : des blocs « data: {json} » séparés par une ligne vide. Les blocs qui commencent
     // par « : » sont le signal de vie du serveur, sans contenu.
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
