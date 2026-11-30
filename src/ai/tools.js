@@ -19,18 +19,15 @@ Recommended method:
 Pools and lanes: create each Participant first (add_shapes with x and y, one under the other),
 then its lanes, from top to bottom (type Lane, parent: the participant id), then the shapes with parent: the lane id.
 Connect shapes of two different participants with connect_shapes: it creates a message flow.
-To adjust a few shapes afterwards, move_elements places or shifts them; duplicate_elements copies a fragment;
-undo and redo step through the editor's history, one tool call per step.
+Afterwards: move_elements shifts a few shapes, duplicate_elements copies a fragment, undo and redo step through the history.
 
 Deadlines and exceptions on a task: add a boundary event with attachTo (for example a timer named "3 days"),
 then draw the exception path from it with "after". Give every timer its value with update_elements timer (P3D, PT4H…): a process engine refuses a timer without one.
 
 Size guide: task 100×80, event 36×36, gateway 50×50. The x and y coordinates are the centre of the shape.
 Colors and fonts: style_elements.
-Use them sparingly and consistently, for example one color per actor or to highlight an exception path.
 To start from scratch or import a complete diagram, use set_diagram_xml.
-When the user gives a Mermaid flowchart (pasted, attached, or from their notes), import it with import_mermaid rather than redrawing it shape by shape,
-then complete what Mermaid cannot express: task types, message, timer and error events, pools and message flows. get_diagram_mermaid gives the diagram as a Mermaid flowchart, for a README or a wiki.
+A Mermaid flowchart from the user: import_mermaid rather than redrawing, then add what Mermaid cannot express (task types, message, timer and error events, pools). get_diagram_mermaid exports one.
 When the user asks for a file (the diagram or one of its documents), use export_diagram.
 
 Process analysis: get_process_report gives the findings, and with simulate the token counts per element and per gateway branch.
@@ -214,7 +211,7 @@ export function buildTools(z) {
       title: 'Replace the diagram',
       description:
         "Replaces the whole open diagram with the given BPMN 2.0 XML, for example to load a file or to start over. Everything not in the XML is lost. " +
-        'Unreadable XML, or XML without a drawn diagram (BPMNDiagram), is rejected and the diagram stays unchanged. ' +
+        'Unreadable XML, or XML without a drawn diagram (BPMNDiagram), is rejected with the reason and the diagram stays unchanged. Returns the element count, the import warnings and any repairs made to the XML. ' +
         'The user can undo it in one step, but not the earlier changes one by one. To change part of a diagram, prefer add_shapes, update_elements or remove_elements.',
       annotations: edit(true, true),
       inputSchema: {
@@ -352,7 +349,7 @@ export function buildTools(z) {
               newId: z.string().optional().describe('Readable id (Task_CheckInvoice); on the root or a pool, its process id'),
               name: z.string().optional().describe('New label'),
               type: z.string().min(1).optional().describe('New BPMN type, same values as in add_shapes'),
-              shape: z.string().nullable().optional().describe('Same as in add_shapes, null removes it'),
+              shape: z.string().nullable().optional().describe('Flowchart look, same values as in add_shapes; null removes it'),
               eventDefinition: z.string().optional().describe('Events only: same values and rules as in add_shapes'),
               interrupting: z.boolean().optional().describe('Same as in add_shapes'),
               marker: marker.optional().describe('Same as in add_shapes'),
@@ -412,9 +409,9 @@ export function buildTools(z) {
                 .union([color, z.literal('auto')])
                 .optional()
                 .describe('Label color, or "auto" for black or white, whichever reads best on the fill. Empty string for the default'),
-              bold: z.boolean().optional(),
-              italic: z.boolean().optional(),
-              underline: z.boolean().optional(),
+              bold: z.boolean().optional().describe('Bold label; false removes it'),
+              italic: z.boolean().optional().describe('Italic label; false removes it'),
+              underline: z.boolean().optional().describe('Underlined label; false removes it'),
               fontSize: z.number().int().min(8).max(48).optional().describe('Label font size in points. The editor offers 10, 12, 14, 18 and 24'),
               font: z.enum(FONT_NAMES).optional().describe('Label font'),
             }),
@@ -477,18 +474,18 @@ export function buildTools(z) {
         'Use it to back out of your own last call when its result is wrong. It also undoes the user\'s own edits if they come last: read the diagram first. Returns how many steps were undone and whether more can be undone or redone.',
       annotations: edit(true, false),
       inputSchema: {
-        steps: z.number().int().min(1).max(20).optional().describe('Number of steps to undo. Default: 1'),
+        steps: z.number().int().min(1).max(20).optional().describe('Number of steps to undo; a step is one tool call or one user gesture. Default: 1'),
       },
     },
     {
       name: 'redo',
       title: 'Redo',
       description:
-        'Redoes the changes just undone, like the editor\'s Redo button (Ctrl+Y). Only possible right after undo: a new change clears what can be redone. ' +
+        'Redoes the steps just undone by undo, like the editor\'s Redo button (Ctrl+Y); a step is the same unit as in undo. Only possible right after undo: any new change clears what can be redone. ' +
         'Returns how many steps were redone and whether more can be undone or redone.',
       annotations: edit(false, false),
       inputSchema: {
-        steps: z.number().int().min(1).max(20).optional().describe('Number of steps to redo. Default: 1'),
+        steps: z.number().int().min(1).max(20).optional().describe('Number of undone steps to redo, as counted by undo. Default: 1'),
       },
     },
     {
@@ -532,7 +529,7 @@ export function buildTools(z) {
         inputs: z
           .array(
             z.object({
-              label: z.string().min(1).max(120),
+              label: z.string().min(1).max(120).describe('Column heading, in business words'),
               expression: z.string().max(200).optional().describe('FEEL expression read from the process data, for example amount or customer.score; derived from the label if omitted'),
               type: z.enum(['string', 'number', 'boolean', 'date', 'time', 'dateTime', 'dayTimeDuration', 'yearMonthDuration']).optional().describe('Default string'),
               values: z.array(z.string().max(120)).max(30).optional().describe('Allowed values, for a text input for example ["A", "B", "C"]'),
@@ -543,10 +540,10 @@ export function buildTools(z) {
         outputs: z
           .array(
             z.object({
-              label: z.string().min(1).max(120),
+              label: z.string().min(1).max(120).describe('Column heading, in business words'),
               name: z.string().max(80).optional().describe('Variable name of the result, derived from the label if omitted'),
               type: z.enum(['string', 'number', 'boolean', 'date', 'time', 'dateTime', 'dayTimeDuration', 'yearMonthDuration']).optional().describe('Default string'),
-              values: z.array(z.string().max(120)).max(30).optional(),
+              values: z.array(z.string().max(120)).max(30).optional().describe('Allowed output values, for a text output for example ["Low", "High"]'),
             }),
           )
           .min(1)
@@ -556,7 +553,7 @@ export function buildTools(z) {
             z.object({
               inputs: z.array(z.string().max(300)).describe('One FEEL entry per input, in order'),
               outputs: z.array(z.string().max(300)).describe('One FEEL value per output, in order'),
-              annotation: z.string().max(300).optional(),
+              annotation: z.string().max(300).optional().describe('Comment on the rule, shown in the table'),
             }),
           )
           .max(60),
@@ -586,11 +583,11 @@ export function buildTools(z) {
       title: 'Link a task to a decision',
       description:
         'Links a task to a DMN decision of the diagram (a plain task becomes a business rule task), or unlinks it when decisionId is empty. ' +
-        'The link is written for BPMN-Pilot and for Camunda 8 (zeebe:calledDecision). Use get_decisions for the ids.',
+        'The link is written for BPMN-Pilot and for Camunda 8 (zeebe:calledDecision). Use get_decisions for the decision ids. The element must be a task; an unknown element or decision id is an error and nothing changes. Returns the linked or unlinked task id.',
       annotations: edit(false, true),
       inputSchema: {
-        elementId,
-        decisionId: z.string().describe('Id of the decision, or an empty string to unlink'),
+        elementId: elementId.describe('Id of the task to link or unlink (a plain task becomes a business rule task)'),
+        decisionId: z.string().describe('Id of the decision, as returned by get_decisions, or an empty string to unlink'),
       },
     },
     {
@@ -621,14 +618,14 @@ export function buildTools(z) {
           .array(
             z.object({
               key: z.string().max(80).optional().describe('Process variable the field fills in, camelCase, for example amount; derived from the label if omitted'),
-              label: z.string().min(1).max(200),
+              label: z.string().min(1).max(200).describe('Question or caption shown above the field'),
               type: z.enum(['textfield', 'textarea', 'number', 'checkbox', 'radio', 'select', 'checklist', 'taglist', 'datetime']).optional().describe('Default textfield. checkbox gives true or false; radio and select one value, checklist and taglist a list'),
-              required: z.boolean().optional(),
+              required: z.boolean().optional().describe('true: the form cannot be submitted without it'),
               values: z.array(z.string().max(120)).max(30).optional().describe('Allowed values, required for radio, select, checklist and taglist'),
               min: z.number().optional().describe('number only'),
               max: z.number().optional().describe('number only'),
               description: z.string().max(300).optional().describe('Help text under the field'),
-              defaultValue: z.union([z.string(), z.number(), z.boolean()]).optional(),
+              defaultValue: z.union([z.string(), z.number(), z.boolean()]).optional().describe('Value prefilled in the field'),
             }),
           )
           .max(40),
@@ -673,8 +670,8 @@ export function buildTools(z) {
       description: 'Saves the open diagram as a named version in My diagrams, for the user to compare or restore later. Use it when asked or before a large rework. The diagram does not change.',
       annotations: edit(false, false),
       inputSchema: {
-        name: z.string().min(1).max(120),
-        note: z.string().max(1000).optional(),
+        name: z.string().min(1).max(120).describe('Version name, shown in My diagrams, for example "Before the review"'),
+        note: z.string().max(1000).optional().describe('Free comment kept with the version'),
         wholeMap: z.boolean().optional().describe('Also on every linked level of the map'),
       },
     },
