@@ -682,9 +682,10 @@ function buildTools(modeler, exportDiagram, processReport, decisions, getName) {
   }
 
   const tools = {
-    get_shapes() {
+    get_shapes({ ids } = {}) {
       const root = canvas.getRootElement()
-      const elements = elementRegistry.filter((e) => e.type !== 'label' && e !== root)
+      const wanted = ids?.length ? new Set(ids) : null
+      const elements = elementRegistry.filter((e) => e.type !== 'label' && e !== root && (!wanted || wanted.has(e.id)))
       return {
         root: { id: root.id, type: root.type, ...identityFields(root) },
         shapes: elements.filter((e) => !e.waypoints).map(describe),

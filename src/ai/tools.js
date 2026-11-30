@@ -19,7 +19,6 @@ Recommended method:
 Pools and lanes: create each Participant first (add_shapes with x and y, one under the other),
 then its lanes, from top to bottom (type Lane, parent: the participant id), then the shapes with parent: the lane id.
 Connect shapes of two different participants with connect_shapes: it creates a message flow.
-Do not worry about exact positions: layout_diagram tidies everything at the end.
 To adjust a few shapes afterwards, move_elements places or shifts them; duplicate_elements copies a fragment;
 undo and redo step through the editor's history, one tool call per step.
 
@@ -27,7 +26,7 @@ Deadlines and exceptions on a task: add a boundary event with attachTo (for exam
 then draw the exception path from it with "after". Give every timer its value with update_elements timer (P3D, PT4H…): a process engine refuses a timer without one.
 
 Size guide: task 100×80, event 36×36, gateway 50×50. The x and y coordinates are the centre of the shape.
-Colors and text formatting: style_elements sets the fill, stroke, text color and font of shapes and connections.
+Colors and fonts: style_elements.
 Use them sparingly and consistently, for example one color per actor or to highlight an exception path.
 To start from scratch or import a complete diagram, use set_diagram_xml.
 When the user gives a Mermaid flowchart (pasted, attached, or from their notes), import it with import_mermaid rather than redrawing it shape by shape,
@@ -153,8 +152,11 @@ export function buildTools(z) {
       description:
         'Lists the elements of the open diagram: shapes (id, type, name, position, parent, lane, flows) and connections (id, type, name, source, target), ' +
         'with their Documentation (Markdown written by the user, cut past 1,500 characters: use it to answer questions) and filled-in fields (activity fields, branch condition and probability, linked diagram); the root carries the process identity. ' +
-        'Call it before changing a diagram: the other tools take these ids, and update_elements replaces a field as a whole. Read-only. Full BPMN content: get_diagram_xml; layout: get_diagram_image.',
-      inputSchema: {},
+        'Call it before changing a diagram: the other tools take these ids, and update_elements replaces a field as a whole. Read-only. Full BPMN content: get_diagram_xml; layout: get_diagram_image. ' +
+        'With ids, only those elements (and the root).',
+      inputSchema: {
+        ids: z.array(z.string().min(1)).min(1).optional().describe('Only these elements. Omit for all'),
+      },
       annotations: READ,
     },
     {

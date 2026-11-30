@@ -25,6 +25,6 @@ export function fileContent(data) {
   if (file.mimeType === 'image/png' && file.data) content.push({ type: 'image', data: file.data, mimeType: file.mimeType })
   else if (file.text !== undefined) content.push({ type: 'resource', resource: { uri, mimeType: file.mimeType, text: file.text } })
   else content.push({ type: 'resource', resource: { uri, mimeType: file.mimeType, blob: file.data } })
-  content.push({ type: 'text', text: JSON.stringify(withoutFile(data), null, 2) })
+  content.push({ type: 'text', text: JSON.stringify(withoutFile(data)) })
   return content
 }
