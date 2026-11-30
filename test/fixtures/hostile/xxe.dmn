@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE definitions [ <!ENTITY secret SYSTEM "file:///etc/passwd"> ]>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="Defs" name="&secret;" namespace="http://example.com">
+  <decision id="Decision_1" name="&lt;img src=x onerror=window.__hostile=1&gt;">
+    <decisionTable id="Table_1">
+      <input id="In_1" label="&lt;script&gt;window.__hostile=1&lt;/script&gt;"><inputExpression id="Expr_1" typeRef="string"><text>a</text></inputExpression></input>
+      <output id="Out_1" label="out" typeRef="string" />
+      <rule id="Rule_1"><inputEntry id="IE_1"><text>"&amp;secret;"</text></inputEntry><outputEntry id="OE_1"><text>"ok"</text></outputEntry></rule>
+    </decisionTable>
+  </decision>
+</definitions>

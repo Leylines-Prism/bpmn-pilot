@@ -1,0 +1,5 @@
+flowchart LR
+  A["<img src=x onerror=window.__hostile=1>"] --> B{"<script>window.__hostile=1</script>"}
+  B -->|"<a href='javascript:window.__hostile=1'>yes</a>"| C(["&quot;><svg onload=window.__hostile=1>"])
+  click A "javascript:window.__hostile=1"
+  style A fill:url(javascript:window.__hostile=1)
