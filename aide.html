@@ -126,7 +126,7 @@
           <li>Double-cliquez pour écrire le libellé.</li>
           <li>Nommez le fichier dans le champ de la barre d'outils. Les exports reprennent ce nom.</li>
         </ol>
-        <p>Chaque modification est gardée dans le navigateur, et la page rouverte vous rend votre travail. <span class="uib">EN</span> ou <span class="uib">FR</span> change la langue, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Thème</span> passe d'automatique à clair puis à sombre. L'aide suit ces choix.</p>
+        <p>Chaque modification est gardée dans votre navigateur, et la page rouverte vous rend votre travail. <span class="uib">EN</span> ou <span class="uib">FR</span> change la langue, <span class="uib"><span class="ico" data-icon="theme" aria-hidden="true"></span>Thème</span> passe d'automatique à clair puis à sombre. L'aide suit ces choix.</p>
         <p>BPMN 2.0 (Business Process Model and Notation) est une norme de l'Object Management Group, reprise par l'ISO sous la référence ISO/IEC 19510:2013. Un fichier .bpmn fait ici s'ouvre dans tout éditeur ou moteur conforme.</p>
         <details class="faq">
           <summary>Pourquoi BPMN plutôt qu'un logigramme ?</summary>
@@ -138,7 +138,6 @@
         <!-- docker -->
         <div class="note">Pas de compte. Vos diagrammes restent dans votre navigateur, ou sur votre serveur si vous les y enregistrez. Si vous utilisez le co-pilote, seul le fournisseur d'IA les reçoit, par votre serveur. Votre agent MCP les reçoit par le serveur MCP de votre installation. Cette version ne mesure pas sa fréquentation.</div>
         <!-- /docker -->
-        <figure><img src="/src/help/img/fr-exemple-sketch.webp" width="1240" height="130" alt="Le croquis : Contrat signé, cinq tâches en ligne, Service en production." loading="lazy" /><figcaption>Le croquis du projet SD-WAN.</figcaption></figure>
       </section>
 
       <section id="dessiner">
@@ -153,7 +152,7 @@
           <li><strong>Complète</strong> : tous les éléments BPMN.</li>
           <li><strong>Camunda 8</strong> : masque ce que le moteur Camunda 8 n'exécute pas (passerelle complexe, transaction, événements d'annulation), d'après les règles de compatibilité de Camunda Modeler. Utile avant l'<a href="#export-camunda">export pour Camunda</a>.</li>
         </ul>
-        <p>Un point orange sur le bouton signale une palette réduite. Le profil ne change pas le diagramme : un élément déjà dessiné reste tel quel, et le co-pilote IA garde tous ses outils. Le choix est retenu dans ce navigateur.</p>
+        <p>Un point orange sur le bouton signale une palette réduite. Le profil ne change pas le diagramme : un élément déjà dessiné reste tel quel, et le co-pilote IA garde tous ses outils. Le choix est retenu dans votre navigateur.</p>
         <figure><img src="/src/help/img/fr-profils-palette.webp" width="395" height="760" alt="Le menu Éléments proposés ouvert depuis le bas de la palette, avec les profils Essentiel, Logigramme (coché), Complète et Camunda 8, au-dessus de la palette du profil Logigramme." loading="lazy" /><figcaption>Le choix du profil, et la palette Logigramme avec son point orange.</figcaption></figure>
         <h3 id="logigramme">Dessiner un logigramme (flowchart)<span class="ico" data-icon="flowchart" aria-hidden="true"></span></h3>
         <p>Le profil <strong>Logigramme</strong> propose les symboles d'un organigramme de programme, d'après la norme ISO 5807, redessinés pour BPMN Pilot. Chaque forme reste un élément BPMN marqué de sa forme : le fichier reste du BPMN valide, et un autre outil BPMN affiche l'élément d'origine. Flux, rangement, contrôle, co-pilote IA et exports fonctionnent comme pour un processus.</p>
@@ -375,13 +374,13 @@
       <section id="enregistrer">
         <h2>Enregistrer et Mes diagrammes</h2>
         <p>La sauvegarde automatique n'a qu'une place : <span class="uib"><span class="ico" data-icon="new" aria-hidden="true"></span>Nouveau</span> ou l'ouverture d'un fichier la remplace. Pour garder plusieurs processus, ouvrez <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, nommez votre travail et cliquez sur <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Enregistrer</span>. <kbd>Ctrl</kbd>+<kbd>S</kbd> met à jour l'enregistrement ouvert.</p>
-        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="510" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans le navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans le navigateur.</figcaption></figure>
+        <figure><img src="/src/help/img/fr-mes-diagrammes.webp" width="760" height="510" alt="Fenêtre Mes diagrammes avec deux diagrammes enregistrés dans votre navigateur." loading="lazy" /><figcaption>La fenêtre, avec deux diagrammes enregistrés dans votre navigateur.</figcaption></figure>
         <!-- online -->
-        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans ce navigateur, sur cet appareil, avec les versions nommées. Fermer le navigateur ne fait rien perdre, mais effacer ses cookies et données de site efface tout : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
+        <div class="note warn"><span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span> vit dans votre navigateur, sur votre appareil, avec les versions nommées. Fermer votre navigateur ne fait rien perdre, mais effacer ses cookies et données de site efface tout : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /online -->
         <!-- docker -->
         <p><span class="ui">Enregistrer dans</span> choisit <span class="ui">Ce navigateur</span> ou <span class="ui">Serveur</span>. Un enregistrement sur le serveur s'ouvre depuis tout navigateur et existe aussi en fichier .bpmn (voir <a href="#docker">Vos fichiers dans la version Docker</a>).</p>
-        <div class="note warn">Ce navigateur veut dire cet appareil seulement. Effacer ses cookies et données de site efface ses diagrammes et leurs versions, pas ceux du serveur : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
+        <div class="note warn"><span class="ui">Ce navigateur</span> désigne votre navigateur, sur votre appareil, et lui seul. Effacer ses cookies et données de site efface ses diagrammes et leurs versions, pas ceux du serveur : voir <a href="#stockage-navigateur">Où vit votre travail</a>.</div>
         <!-- /docker -->
       </section>
 
@@ -391,9 +390,9 @@
         <p>BPMN Pilot tourne entièrement dans votre navigateur, et votre travail y est gardé : la sauvegarde automatique, <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>, les <a href="#versions">versions nommées</a> et vos réglages. Rien ne part sur un serveur. Vous pouvez fermer l'onglet ou le navigateur, éteindre l'ordinateur : à la prochaine ouverture de la page, vous retrouvez tout.</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Les diagrammes enregistrés dans <span class="ui">Ce navigateur</span>, leurs <a href="#versions">versions nommées</a>, la sauvegarde automatique et vos réglages vivent dans le stockage du navigateur. Ils restent quand vous fermez l'onglet ou le navigateur. Ceux enregistrés sur le <span class="ui">Serveur</span> n'en dépendent pas : ce qui suit ne les concerne pas.</p>
+        <p>Les diagrammes enregistrés dans <span class="ui">Ce navigateur</span>, leurs <a href="#versions">versions nommées</a>, la sauvegarde automatique et vos réglages vivent dans le stockage de votre navigateur. Ils restent quand vous fermez l'onglet ou le navigateur. Ceux enregistrés sur le <span class="ui">Serveur</span> n'en dépendent pas : ce qui suit ne les concerne pas.</p>
         <!-- /docker -->
-        <p>Ce stockage appartient à un navigateur, sur un appareil et dans un profil. Un autre navigateur, un autre profil ou un autre ordinateur ne voit pas ces diagrammes.</p>
+        <p>Ce stockage est propre à votre navigateur, à votre appareil et à votre profil. Un autre navigateur, un autre profil ou un autre ordinateur ne voit pas ces diagrammes.</p>
         <h3>Ce qu'il ne faut pas effacer</h3>
         <p>Les navigateurs proposent d'effacer plusieurs choses à la fois. Une seule efface votre travail : les données de site.</p>
         <div class="table-wrap">
@@ -412,8 +411,8 @@
         <p>Les libellés changent un peu selon le navigateur et sa version. La règle reste la même : décochez les cookies et données de site, ou ajoutez BPMN Pilot aux exceptions de votre navigateur.</p>
         <div class="note">Sur Mac, iPhone et iPad, Safari efface aussi les données d'un site après sept jours d'utilisation de Safari sans l'ouvrir. L'application installée sur l'écran d'accueil ou dans le Dock y échappe : sous Safari, <a href="#installer-app">installez BPMN Pilot</a> ou gardez une copie .bpmn de votre travail.</div>
         <h3>Garder une copie ailleurs</h3>
-        <p>Avant un nettoyage du navigateur, un changement d'ordinateur ou pour transmettre votre travail, exportez chaque diagramme en .bpmn, ou toute une carte avec ses versions en <a href="#pack-du-projet">pack du projet</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> les remet dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
-        <p>Au premier enregistrement, BPMN Pilot demande au navigateur un stockage persistant : le navigateur n'efface plus ces données pour faire de la place quand le disque se remplit. Firefox peut vous demander votre accord. Cette protection ne joue pas quand c'est vous qui effacez les données de site.</p>
+        <p>Avant de nettoyer votre navigateur ou de changer d'ordinateur, et pour transmettre votre travail, exportez chaque diagramme en .bpmn, ou toute une carte avec ses versions en <a href="#pack-du-projet">pack du projet</a> (.zip). <span class="uib"><span class="ico" data-icon="open" aria-hidden="true"></span>Ouvrir</span> les remet dans <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>Mes diagrammes</span>.</p>
+        <p>Au premier enregistrement, BPMN Pilot demande à votre navigateur un stockage persistant : il n'efface plus ces données pour faire de la place quand votre disque se remplit. Firefox peut vous demander votre accord. Cette protection ne joue pas quand c'est vous qui effacez les données de site.</p>
       </section>
 
       <section id="versions">
@@ -427,10 +426,10 @@
         <p>Sur une <a href="#niveaux">carte à plusieurs niveaux</a>, la case <span class="ui">Toute la carte</span> enregistre la même version sur chaque niveau en une fois. Restaurer cette version remet toute la carte dans son état de ce jour-là. Le <a href="#pack-du-projet">pack du projet</a> emporte les versions de chaque niveau et les rend quand on le rouvre.</p>
         <figure><img src="/src/help/img/fr-versions.webp" width="860" height="466" alt="Fenêtre Versions du diagramme Achat interne : champs Nom de la version et Note, case Toute la carte, et deux versions, dont une enregistrée sur toute la carte." loading="lazy" /><figcaption>Deux jalons, dont un posé sur toute la carte.</figcaption></figure>
         <!-- online -->
-        <div class="note">Les versions vivent dans ce navigateur, comme Mes diagrammes, 100 au plus par diagramme : voir <a href="#stockage-navigateur">Où vit votre travail</a>. La fenêtre indique la place occupée.</div>
+        <div class="note">Les versions vivent dans votre navigateur, comme Mes diagrammes, 100 au plus par diagramme : voir <a href="#stockage-navigateur">Où vit votre travail</a>. La fenêtre indique la place occupée.</div>
         <!-- /online -->
         <!-- docker -->
-        <div class="note">Les versions vivent avec leur diagramme : dans ce navigateur, ou sur le serveur pour un diagramme du serveur, dans le dossier caché <code>.versions</code>. 100 au plus par diagramme.</div>
+        <div class="note">Les versions vivent avec leur diagramme : dans votre navigateur, ou sur le serveur pour un diagramme du serveur, dans le dossier caché <code>.versions</code>. 100 au plus par diagramme.</div>
         <!-- /docker -->
         <p>Un agent relié par MCP peut aussi poser un jalon avant une refonte (outil <code>save_version</code>) et lire la liste (<code>list_versions</code>). Il ne restaure jamais une version : cette décision vous revient.</p>
       </section>
@@ -543,7 +542,7 @@
         <p>Dans la version Docker, le menu commence par une <span class="ui">Destination</span> : téléchargement, serveur ou les deux.</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Le menu commence par une <span class="ui">Destination</span> : <span class="ui">Téléchargement</span>, <span class="ui">Serveur</span> (voir <a href="#docker">Vos fichiers dans la version Docker</a>) ou <span class="ui">Les deux</span>. Le navigateur retient ce choix.</p>
+        <p>Le menu commence par une <span class="ui">Destination</span> : <span class="ui">Téléchargement</span>, <span class="ui">Serveur</span> (voir <a href="#docker">Vos fichiers dans la version Docker</a>) ou <span class="ui">Les deux</span>. Votre navigateur retient ce choix.</p>
         <!-- /docker -->
         <p>Le <a href="#rapport-processus">rapport de processus</a> et les fichiers .dmn sont dans la partie <a href="#partie-expert">Mode Expert</a>.</p>
         <h3 id="images-modifiables">Images qui se rouvrent (PNG et SVG modifiables)<span class="ico" data-icon="image" aria-hidden="true"></span></h3>
@@ -558,10 +557,10 @@
         <p>Le fichier est aussi déposé dans le dossier exports du serveur, sans écraser un fichier existant.</p>
         <!-- /docker -->
         <h3 id="fichier-chiffre">Fichier chiffré (AES-256)<span class="ico" data-icon="lock" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Chiffré…</span>, dans <span class="ui">Export fichier</span>, demande un mot de passe de 8 caractères au moins et télécharge un .bpmn.enc chiffré dans le navigateur (AES-256-GCM, clé PBKDF2-SHA-256, 600 000 tours). Le mot de passe n'est gardé nulle part : perdu, le fichier est perdu. Transmettez-le par un autre canal. Seul BPMN-Pilot rouvre ce fichier, sans le garder dans la sauvegarde automatique.</p>
+        <p><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Chiffré…</span>, dans <span class="ui">Export fichier</span>, demande un mot de passe de 8 caractères au moins et télécharge un .bpmn.enc chiffré dans votre navigateur (AES-256-GCM, clé PBKDF2-SHA-256, 600 000 tours). Le mot de passe n'est gardé nulle part : perdu, le fichier est perdu. Transmettez-le par un autre canal. Seul BPMN-Pilot rouvre ce fichier, sans le garder dans la sauvegarde automatique.</p>
         <figure><img src="/src/help/img/fr-mot-de-passe.webp" width="460" height="346" alt="Fenêtre Fichier .bpmn chiffré : explication du chiffrement, champs Mot de passe et Confirmer le mot de passe, boutons Annuler et Chiffrer et enregistrer." loading="lazy" /><figcaption>La fenêtre du mot de passe, avant l'enregistrement.</figcaption></figure>
         <h3 id="lien-de-partage">Lien de partage<span class="ico" data-icon="share" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="share" aria-hidden="true"></span>Lien…</span>, dans <span class="ui">Export fichier</span>, fabrique une adresse qui ouvre le diagramme dans BPMN-Pilot, avec tout ce que porte le .bpmn : propriétés, documentation, décisions, formulaires, objectifs, couleurs. Le diagramme est compressé dans la partie de l'adresse qui suit le <code>#</code>, que le navigateur n'envoie jamais au serveur, ni à la mesure d'audience. Rien n'est stocké en ligne : le lien <em>est</em> le diagramme.</p>
+        <p><span class="uib"><span class="ico" data-icon="share" aria-hidden="true"></span>Lien…</span>, dans <span class="ui">Export fichier</span>, fabrique une adresse qui ouvre le diagramme dans BPMN-Pilot, avec tout ce que porte le .bpmn : propriétés, documentation, décisions, formulaires, objectifs, couleurs. Le diagramme est compressé dans la partie de l'adresse qui suit le <code>#</code>, que votre navigateur n'envoie jamais au serveur, ni à la mesure d'audience. Rien n'est stocké en ligne : le lien <em>est</em> le diagramme.</p>
         <ul>
           <li><b class="ui">Lecture seule</b> ouvre le diagramme en mode Présentation : rien ne se modifie par mégarde. Échap ou la croix passe à l'édition. Ce choix voyage dans le lien, chiffré avec lui s'il a un mot de passe.</li>
           <li><b class="ui">Protéger par un mot de passe</b> chiffre le lien comme un <a href="#fichier-chiffre">fichier chiffré</a> (AES-256-GCM). Envoyez le mot de passe par un autre canal. Un diagramme ouvert par un lien protégé n'entre pas dans la sauvegarde automatique.</li>
@@ -594,7 +593,7 @@
             </tbody>
           </table>
         </div>
-        <p>Les choix sont retenus dans ce navigateur. Sur écran tactile, le laser et l'onde suivent le doigt.</p>
+        <p>Les choix sont retenus dans votre navigateur. Sur écran tactile, le laser et l'onde suivent votre doigt.</p>
         <div class="fig-pair">
           <figure class="fig-anim"><p class="fig-title">Laser, onde et surbrillance</p><video src="/docs/presentation-pointer.fr.mp4" width="1280" height="720" loop muted playsinline preload="metadata" aria-label="Le processus d'achat en présentation : le pointeur laser suit le flux, une onde à chaque clic, puis la surbrillance allume tour à tour une tâche, une passerelle et leurs flux. Le menu Pointeur s'ouvre, puis le curseur et la barre s'effacent à l'arrêt."></video><figcaption>Le laser et l'onde au clic, la touche 2 pour la surbrillance, puis la barre qui s'efface à l'arrêt.</figcaption></figure>
           <figure><p class="fig-title">Le menu Pointeur</p><img src="/src/help/img/fr-presentation-pointeur.webp" width="800" height="440" alt="Le menu Pointeur ouvert en présentation, quatre interrupteurs actifs. La tâche Valider en comité et ses flux en rouge orangé, le reste pâli, avec la traînée du pointeur laser." loading="lazy" /><figcaption>Le menu Pointeur, avec le laser et la surbrillance sur une tâche.</figcaption></figure>
@@ -602,14 +601,14 @@
       </section>
 
       <section id="documenter">
-        <h2>Documenter les éléments (bpmn:documentation)<span class="ico" data-icon="doc" aria-hidden="true"></span></h2>
+        <h2>Documenter les éléments<span class="ico" data-icon="doc" aria-hidden="true"></span></h2>
         <p>Chaque élément a un champ <span class="ui">Documentation</span>, enregistré dans le fichier .bpmn. Le bouton <span class="ui">Ouvrir l'éditeur en grand</span> du champ, ou la pastille bleue de l'élément, ouvre la fenêtre de rédaction.</p>
         <h3>La fenêtre de documentation</h3>
         <ul>
           <li><span class="uib">Écrire</span>, <span class="uib">Côte à côte</span> ou <span class="uib">Aperçu</span>, au choix. Le texte s'enregistre à mesure.</li>
           <li>La barre ajoute gras, italique, titre, listes et lien (<kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>K</kbd>).</li>
           <li><span class="uib">Modèle ▾</span> insère les titres adaptés au type : objectif, acteurs, entrées et sorties pour une activité, une ligne par branche pour une passerelle. Changer de modèle retire les titres restés vides et garde ce qui est écrit.</li>
-          <li><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dicter</span> transcrit la voix sur l'appareil, sans rien envoyer. Pendant l'écoute, le bouton passe au rouge et un vu-mètre montre le niveau du micro et son nom : s'il reste plat, le son n'arrive pas. Si la voix est entendue sans qu'aucun texte ne revienne, un message le dit au bout de quelques secondes.</li>
+          <li><span class="uib"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>Dicter</span> transcrit votre voix sur votre appareil, sans rien envoyer. Pendant l'écoute, le bouton passe au rouge et un vu-mètre montre le niveau du micro et son nom : s'il reste plat, le son n'arrive pas. Si la voix est entendue sans qu'aucun texte ne revienne, un message le dit au bout de quelques secondes.</li>
           <li><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Rédiger avec le Co-pilote</span> propose une première version d'après le diagramme, en écrivant « à confirmer » là où il ne sait pas.</li>
         </ul>
         <figure><img src="/src/help/img/fr-documentation.webp" width="1102" height="642" alt="Fenêtre de documentation de la tâche Valider en comité, en vue Côte à côte : le Markdown à gauche avec les titres Objectif, Acteurs, Entrées, Sorties, Règles, Références, l'aperçu mis en forme à droite. En haut, la barre de mise en forme, Modèle, le bouton micro et Rédiger avec le Co-pilote." loading="lazy" /><figcaption>La fenêtre de documentation, en vue Côte à côte.</figcaption></figure>
@@ -700,7 +699,7 @@
           <li><span class="uib"><span class="ico" data-icon="lock" aria-hidden="true"></span>Clé API</span> : un modèle d'IA appelé avec votre clé (ou les modèles du serveur). Vous écrivez dans le panneau.</li>
           <li><span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>Agent MCP</span> : votre propre agent IA, installé sur votre poste, travaille sur le diagramme par MCP. Vous lui parlez dans sa propre fenêtre ; le panneau affiche alors l'état de la connexion (« MCP : prêt », puis le nom de l'agent) et, d'un clic, les étapes pour le relier.</li>
         </ul>
-        <p>Une seule façon agit à la fois : avec l'agent, la discussion du panneau et les fonctions du co-pilote du menu Expert sont coupées ; avec la clé API, l'agent reçoit un message qui lui demande de faire changer ce choix. Deux IA ne modifient donc jamais le diagramme en même temps. Le navigateur retient ce choix.</p>
+        <p>Une seule façon agit à la fois : avec l'agent, la discussion du panneau et les fonctions du co-pilote du menu Expert sont coupées ; avec la clé API, l'agent reçoit un message qui lui demande de faire changer ce choix. Deux IA ne modifient donc jamais le diagramme en même temps. Votre navigateur retient ce choix.</p>
         <!-- online -->
         <p>Par défaut : <span class="ui">Clé API</span>. Activer <span class="ui">Agent local</span> dans la fenêtre de connexion passe à l'agent.</p>
         <!-- /online -->
@@ -758,7 +757,7 @@
         <p>Collez, glissez ou joignez avec le trombone une photo de tableau blanc, une procédure, un tableur ou des e-mails, cinq fichiers au plus par message.</p>
         <ul>
           <li><strong>Images et PDF</strong> partent tels quels chez le modèle. Claude lit les deux. Ailleurs, cela dépend du fournisseur et du modèle, et le co-pilote prévient s'il ne peut pas lire.</li>
-          <li><strong>Word, Excel, PowerPoint, OpenDocument, texte, CSV, e-mails .eml</strong> sont lus dans le navigateur : seul leur texte part. Images, SmartArt et notes de l'orateur sont ignorés. Pour un processus dessiné, joignez plutôt une capture.</li>
+          <li><strong>Word, Excel, PowerPoint, OpenDocument, texte, CSV, e-mails .eml</strong> sont lus dans votre navigateur : seul leur texte part. Images, SmartArt et notes de l'orateur sont ignorés. Pour un processus dessiné, joignez plutôt une capture.</li>
         </ul>
         <p>Un message compte au plus 100 000 caractères, fichiers compris.</p>
 
@@ -937,10 +936,10 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
       <section id="cles">
         <h2>Vos clés API</h2>
         <!-- online -->
-        <p>Votre clé ne passe ni par ce site ni par son hébergeur : elle part du navigateur directement chez le fournisseur. La case <span class="ui">Se souvenir des clés API sur votre appareil</span>, dans Options, décide où elle est gardée :</p>
+        <p>Votre clé ne passe ni par ce site ni par son hébergeur : elle part de votre navigateur directement chez le fournisseur. La case <span class="ui">Se souvenir des clés API sur votre appareil</span>, dans Options, décide où elle est gardée :</p>
         <!-- /online -->
         <!-- docker -->
-        <p>Le plus sûr est de régler les clés sur le serveur (voir le <a href="https://github.com/Leylines-Prism/bpmn-pilot#readme" target="_blank" rel="noopener">README<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>) : elles n'arrivent jamais au navigateur. Dès qu'une clé est réglée sur le serveur, la saisie dans Options est coupée (<code>BROWSER_KEYS</code>). Sinon, une clé saisie dans Options passe par votre serveur sans y être enregistrée. Dans le navigateur, la case <span class="ui">Se souvenir des clés API sur votre appareil</span> décide où elle est gardée :</p>
+        <p>Le plus sûr est de régler les clés sur le serveur (voir le <a href="https://github.com/Leylines-Prism/bpmn-pilot#readme" target="_blank" rel="noopener">README<svg class="icon-inline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>) : elles n'arrivent jamais à votre navigateur. Dès qu'une clé est réglée sur le serveur, la saisie dans Options est coupée (<code>BROWSER_KEYS</code>). Sinon, une clé saisie dans Options passe par votre serveur sans y être enregistrée. Dans votre navigateur, la case <span class="ui">Se souvenir des clés API sur votre appareil</span> décide où elle est gardée :</p>
         <!-- /docker -->
         <div class="table-wrap">
           <table>
@@ -951,7 +950,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
             </tbody>
           </table>
         </div>
-        <p>La page n'exécute aucun script venu d'ailleurs. Une extension de navigateur malveillante, ou quelqu'un sur votre session, peut en revanche lire une clé gardée dans le navigateur.</p>
+        <p>La page n'exécute aucun script venu d'ailleurs. Une extension de navigateur malveillante, ou quelqu'un sur votre session, peut en revanche lire une clé gardée dans votre navigateur.</p>
         <div class="note warn">Sur un ordinateur partagé, laissez la case décochée et fermez l'onglet en partant.</div>
         <div class="note responsible" role="note" aria-labelledby="usage-responsable">
           <p class="note-title" id="usage-responsable">Usage responsable</p>
@@ -966,7 +965,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
 
       <section id="experts-bpmn" class="expert-part">
         <h2>Activer le mode Expert<span class="ico" data-icon="expert" aria-hidden="true"></span></h2>
-        <p>L'interrupteur à droite du bouton <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> allume ou éteint le mode : le bouton passe en bleu, les sections expertes apparaissent dans le panneau Processus, et le navigateur s'en souvient. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> ouvre le menu des modules allumés ; choisir une commande allume aussi le mode. Quand ce menu n'aurait aucune commande (mode éteint, ou aucun module qui en ajoute), le bouton ouvre directement la fenêtre <a href="#modules">Choisir les modules</a>. Les commandes du co-pilote restent grisées tant qu'aucun modèle n'est réglé, ou si le co-pilote fonctionne avec l'agent MCP.</p>
+        <p>L'interrupteur à droite du bouton <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> allume ou éteint le mode : le bouton passe en bleu, les sections expertes apparaissent dans le panneau Processus, et votre navigateur s'en souvient. <span class="uib"><span class="ico" data-icon="expert" aria-hidden="true"></span>Expert</span> ouvre le menu des modules allumés ; choisir une commande allume aussi le mode. Quand ce menu n'aurait aucune commande (mode éteint, ou aucun module qui en ajoute), le bouton ouvre directement la fenêtre <a href="#modules">Choisir les modules</a>. Les commandes du co-pilote restent grisées tant qu'aucun modèle n'est réglé, ou si le co-pilote fonctionne avec l'agent MCP.</p>
         <figure><img src="/src/help/img/fr-menu-expert.webp" width="600" height="403" alt="Le bouton Expert en bleu et son menu ouvert en trois groupes : simulation, analyses par activité, puis Analyse du Co-pilote et les boutons PDF, Markdown et Word du rapport de processus." loading="lazy" /><figcaption>Le menu Expert en trois groupes : simulation, analyses par activité, rapport de processus.</figcaption></figure>
         <h3 id="modules">Choisir les modules<span class="ico" data-icon="modules" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="modules" aria-hidden="true"></span>Choisir les modules…</span>, en bas du menu, allume ou éteint chaque fonction. Le menu et le panneau Processus ne montrent que les modules allumés. Par défaut, tout est allumé sauf l'export pour Camunda, les tables de décision et les formulaires des tâches. La carte de chaleur demande la simulation.</p>
@@ -986,7 +985,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <p>Sur un flux qui sort d'une passerelle, le champ <span class="ui">Probabilité (%)</span> du groupe <span class="ui">Simulation de jetons</span> fixe sa part. Les flux sans valeur se partagent le reste. Sur une passerelle inclusive, chaque flux est tiré selon sa propre probabilité.</p>
         <p><span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Proposer les probabilités</span> les demande au co-pilote, d'après les libellés et la documentation. Ses valeurs portent « Proposée par le Co-pilote IA, à revoir » jusqu'à ce que vous les modifiiez ou cochiez <span class="ui">Valider la valeur du Co-pilote</span>. La valeur est écrite dans l'attribut <code>bpmnpilot:probability</code>.</p>
         <h3 id="pilote-auto">Pilote automatique des passerelles</h3>
-        <p><span class="uib">Pilote auto</span>, dans le cadre de la vitesse, laisse chaque passerelle choisir sa branche à l'arrivée d'un jeton, comme <a href="#carte-chaleur">Lancer N instances</a> : selon les probabilités des flux, ou la <a href="#decisions-dmn">table de décision</a> qui précède. Une passerelle inclusive prend chaque branche selon sa probabilité, au moins une. Plusieurs instances à la suite montrent la répartition réelle, visible sur la carte de chaleur. Un clic sur le bouton d'une passerelle force la branche jusqu'au jeton suivant. Éteint par défaut ; le choix est retenu dans ce navigateur.</p>
+        <p><span class="uib">Pilote auto</span>, dans le cadre de la vitesse, laisse chaque passerelle choisir sa branche à l'arrivée d'un jeton, comme <a href="#carte-chaleur">Lancer N instances</a> : selon les probabilités des flux, ou la <a href="#decisions-dmn">table de décision</a> qui précède. Une passerelle inclusive prend chaque branche selon sa probabilité, au moins une. Plusieurs instances à la suite montrent la répartition réelle, visible sur la carte de chaleur. Un clic sur le bouton d'une passerelle force la branche jusqu'au jeton suivant. Éteint par défaut ; le choix est retenu dans votre navigateur.</p>
         <figure><img src="/src/help/img/fr-pilote-auto.webp" width="1060" height="490" alt="Simulation avec le bouton Pilote auto allumé dans le cadre de la vitesse : la passerelle a choisi sa branche, colorée, l'autre est grisée." loading="lazy" /><figcaption>Le pilote automatique choisit la branche à chaque jeton.</figcaption></figure>
         <h3 id="objectifs">Objectifs du processus</h3>
         <p>Dans le même groupe, un objectif se pose sur ce qu'il mesure : la part des instances qui finissent sur un <strong>événement de fin</strong> (au moins 80 % acceptées), ou le nombre de passages pour 100 instances sur une <strong>activité</strong> (au plus 15 demandes de pièces). Après une simulation, le <a href="#rapport-processus">rapport</a> dit s'il est atteint.</p>
@@ -1048,7 +1047,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
           <figure><p class="fig-title">Associer les étapes</p><img src="/src/help/img/fr-journal-etapes.webp" width="860" height="538" alt="La fenêtre d'analyse : 412 dossiers, 2 468 événements, et pour chaque étape du journal son nombre de lignes et l'élément du diagramme associé." loading="lazy" /><figcaption>Chaque étape du journal trouve son élément du diagramme.</figcaption></figure>
           <figure><p class="fig-title">Dessiner depuis le journal</p><img src="/src/help/img/fr-journal-decouverte.webp" width="860" height="658" alt="Le schéma tiré du journal, avec les glissières Étapes affichées et Chemins affichés, et les boutons Demander au Co-pilote IA et Remplacer le diagramme." loading="lazy" /><figcaption>Le processus tiré du journal, chemins rares masqués.</figcaption></figure>
         </div>
-        <p>Le journal reste dans le navigateur. Seuls des totaux en sortent, et seulement si vous cochez <span class="ui">Garder les totaux dans le fichier .bpmn</span>. Attention : un CSV joint dans la discussion du co-pilote part en entier chez le fournisseur d'IA.</p>
+        <p>Le journal reste dans votre navigateur. Seuls des totaux en sortent, et seulement si vous cochez <span class="ui">Garder les totaux dans le fichier .bpmn</span>. Attention : un CSV joint dans la discussion du co-pilote part en entier chez le fournisseur d'IA.</p>
       </section>
 
       <section id="potentiel-ia" class="expert-part">
@@ -1251,15 +1250,15 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
       <!-- online -->
       <section id="agent-local">
         <h2>Connecter votre agent IA (MCP)</h2>
-        <p>Votre propre agent IA, installé sur votre ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), lit et dessine dans le diagramme ouvert dans cet onglet, avec les mêmes outils et les mêmes prompts que dans la <a href="#docker">version Docker</a>. Il passe par un relais local, <code>bpmn-pilot-mcp</code>, qu'il lance lui-même : le diagramme va de l'agent à l'onglet sans autre serveur, et le relais n'écrit rien sur le disque.</p>
+        <p>Votre propre agent IA, installé sur votre ordinateur (Claude Desktop, Claude Code, Cursor, GitHub Copilot dans VS Code…), lit et dessine dans le diagramme ouvert dans votre onglet, avec les mêmes outils et les mêmes prompts que dans la <a href="#docker">version Docker</a>. Il passe par un relais local, <code>bpmn-pilot-mcp</code>, qu'il lance lui-même : le diagramme va de l'agent à l'onglet sans autre serveur, et le relais n'écrit rien sur le disque.</p>
         <p><strong>À ne pas confondre avec le <a href="#assistant">Co-pilote IA</a>.</strong> Le Co-pilote est intégré à la page et appelle le fournisseur avec la clé API saisie dans <span class="uib">Options</span>. L'agent MCP est votre propre assistant, avec son abonnement, son modèle et son contexte (messagerie, documents, mémoire) : aucune clé API n'est saisie dans la page.</p>
         <ol>
           <li>Ouvrez le <span class="uib"><span class="ico" data-icon="assistant" aria-hidden="true"></span>Co-pilote IA</span>, choisissez <span class="uib"><span class="ico" data-icon="plug" aria-hidden="true"></span>Agent MCP</span>, cliquez sur l'état <span class="uib">MCP</span> et choisissez votre agent. Claude Desktop : <span class="uib"><span class="ico" data-icon="save" aria-hidden="true"></span>Télécharger bpmn-pilot.mcpb</span>, puis double-clic sur le fichier, sans Node.js à installer. Autres agents : copiez la ligne ou le bloc proposé dans leurs réglages MCP (Node.js 20 ou plus).</li>
           <li>Activez <span class="ui">Agent local</span> (s'il n'est pas déjà choisi, le co-pilote passe à <a href="#ia-active">Agent MCP</a>). Jusque-là, la page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser l'accès au réseau local : acceptez.</li>
           <li>Demandez à votre agent : « Décris le diagramme ouvert dans BPMN Pilot. » Le bouton passe à « MCP : » suivi du nom de l'agent.</li>
         </ol>
-        <figure><img src="/src/help/img/fr-agent-local.webp" width="720" height="658" alt="Fenêtre Connecter un agent : choix de l'agent (Claude Desktop, Claude Code, VS Code, Cursor), bouton Télécharger bpmn-pilot.mcpb et interrupteur Agent local, qui relie cet onglet au relais de l'ordinateur." loading="lazy" /><figcaption>La fenêtre Connecter un agent de la version en ligne.</figcaption></figure>
-        <p>L'agent travaille dans le dernier onglet utilisé : gardez-le ouvert. Un export (BPMN, PNG, SVG, PDF, Word, Excel, rapport…) revient directement à l'agent, ou attend derrière <span class="uib">Télécharger</span>. Safari bloque la connexion d'une page HTTPS vers l'ordinateur : utilisez Chrome, Edge ou Firefox. Ce qui circule : <a href="#confidentialite">Confidentialité</a>. Les assistants utilisés dans un onglet du navigateur (claude.ai, ChatGPT, Le Chat…) s'exécutent sur les serveurs de leur éditeur et ne peuvent pas joindre votre ordinateur : prenez leur application de bureau, ou un agent comme Claude Code.</p>
+        <figure><img src="/src/help/img/fr-agent-local.webp" width="720" height="658" alt="Fenêtre Connecter un agent : choix de l'agent (Claude Desktop, Claude Code, VS Code, Cursor), bouton Télécharger bpmn-pilot.mcpb et interrupteur Agent local, qui relie votre onglet au relais de votre ordinateur." loading="lazy" /><figcaption>La fenêtre Connecter un agent de la version en ligne.</figcaption></figure>
+        <p>L'agent travaille dans le dernier onglet utilisé : gardez-le ouvert. Un export (BPMN, PNG, SVG, PDF, Word, Excel, rapport…) revient directement à l'agent, ou attend derrière <span class="uib">Télécharger</span>. Safari bloque la connexion d'une page HTTPS vers votre ordinateur : utilisez Chrome, Edge ou Firefox. Ce qui circule : <a href="#confidentialite">Confidentialité</a>. Les assistants utilisés dans un onglet du navigateur (claude.ai, ChatGPT, Le Chat…) s'exécutent sur les serveurs de leur éditeur et ne peuvent pas joindre votre ordinateur : prenez leur application de bureau, ou un agent comme Claude Code.</p>
         <p>Avec Claude Code, le plugin BPMN Pilot règle la même connexion et ajoute une compétence (skill) de modélisation : elle relit la demande, dessine, contrôle et compare le dessin à la demande, et lit au besoin le même guide que <code>apply_modeling_practices</code>. Dans un terminal : <code>claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot</code>. La fenêtre <span class="ui">Connecter un agent</span> donne la commande.</p>
       </section>
       <!-- /online -->
@@ -1299,7 +1298,7 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <h2>Installer sur votre poste (PWA)</h2>
         <p>Installé, BPMN-Pilot s'ouvre dans sa propre fenêtre, depuis le menu Démarrer, le Dock ou l'écran d'accueil.</p>
         <ul>
-          <li><strong>Chrome et Edge :</strong> <span class="uib"><span class="ico" data-icon="install" aria-hidden="true"></span>Installer</span> dans la barre d'outils, quand le navigateur le propose, ou l'icône dans la barre d'adresse.</li>
+          <li><strong>Chrome et Edge :</strong> <span class="uib"><span class="ico" data-icon="install" aria-hidden="true"></span>Installer</span> dans la barre d'outils, quand votre navigateur le propose, ou l'icône dans la barre d'adresse.</li>
           <li><strong>Safari sur Mac :</strong> <strong>Fichier</strong>, <strong>Ajouter au Dock</strong>.</li>
           <li><strong>iPhone et iPad :</strong> <strong>Partager</strong>, <strong>Sur l'écran d'accueil</strong>.</li>
           <li><strong>Firefox</strong> sur ordinateur n'installe pas les PWA.</li>
@@ -1344,10 +1343,10 @@ Pour finir : vérifie le diagramme, corrige ce qui échoue et résume le process
         <details class="faq">
           <summary>Mes diagrammes ont disparu. Que s'est-il passé ?</summary>
           <!-- online -->
-          <p>Ils sont dans un seul navigateur, sur un seul appareil : absents ailleurs, en navigation privée ou après un effacement des données du site. Exportez en .bpmn ce que vous voulez garder.</p>
+          <p>Ils ne sont que dans votre navigateur, sur votre appareil : absents ailleurs, en navigation privée ou après un effacement des données du site. Exportez en .bpmn ce que vous voulez garder.</p>
           <!-- /online -->
           <!-- docker -->
-          <p>Ceux de Ce navigateur ne s'affichent que là, et pas en navigation privée ni après un effacement des données du site. Ceux du Serveur s'ouvrent partout.</p>
+          <p>Ceux de <span class="ui">Ce navigateur</span> ne s'affichent que dans votre navigateur, et pas en navigation privée ni après un effacement des données du site. Ceux du Serveur s'ouvrent partout.</p>
           <!-- /docker -->
         </details>
         <!-- online -->

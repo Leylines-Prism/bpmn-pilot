@@ -258,8 +258,8 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
 
   function renderHeader() {
     $('#library-hint').textContent = stores.server
-      ? T('This browser: on this device only. Server: available from any browser that reaches the server.',
-          'Ce navigateur : sur cet appareil seulement. Serveur : accessible depuis tout navigateur qui joint le serveur.')
+      ? T('This browser: on your device only. Server: available from any browser that reaches the server.',
+          'Ce navigateur : sur votre appareil seulement. Serveur : accessible depuis tout navigateur qui joint le serveur.')
       : T('Diagrams are saved in your browser, on your device only.',
           'Les diagrammes sont enregistrés dans votre navigateur, sur votre appareil seulement.')
     // Rappel discret : effacer les données de site du navigateur efface ce qu'il garde (pas le serveur).
@@ -271,10 +271,10 @@ export function setupDiagramLibrary({ button, getXml, getName, setName, openXml,
     more.rel = 'noopener'
     more.textContent = T('What not to clear', 'Ce qu\'il ne faut pas effacer')
     warn.replaceChildren(stores.server
-      ? T('Closing the browser loses nothing. Clearing its cookies and site data erases the diagrams saved in this browser and their versions, not those of the server. Export them first, as .bpmn or as a project pack (.zip). ',
-          'Fermer le navigateur ne fait rien perdre. Effacer ses cookies et données de site efface les diagrammes enregistrés dans ce navigateur et leurs versions, pas ceux du serveur. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). ')
-      : T('Closing the browser loses nothing. Clearing its cookies and site data erases these diagrams and their versions. Export them first, as .bpmn or as a project pack (.zip). ',
-          'Fermer le navigateur ne fait rien perdre. Effacer ses cookies et données de site efface ces diagrammes et leurs versions. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). '), more)
+      ? T('Closing your browser loses nothing. Clearing its cookies and site data erases the diagrams saved in your browser and their versions, not those of the server. Export them first, as .bpmn or as a project pack (.zip). ',
+          'Fermer votre navigateur ne fait rien perdre. Effacer ses cookies et données de site efface les diagrammes enregistrés dans votre navigateur et leurs versions, pas ceux du serveur. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). ')
+      : T('Closing your browser loses nothing. Clearing its cookies and site data erases these diagrams and their versions. Export them first, as .bpmn or as a project pack (.zip). ',
+          'Fermer votre navigateur ne fait rien perdre. Effacer ses cookies et données de site efface ces diagrammes et leurs versions. Exportez-les d\'abord, en .bpmn ou en pack du projet (.zip). '), more)
     $('#library-place-field').hidden = !stores.server
     const serverRadio = placeRadios.find((r) => r.value === 'server')
     serverRadio.disabled = !serverOk

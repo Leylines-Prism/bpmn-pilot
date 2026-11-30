@@ -127,7 +127,7 @@ export function setupShareDialog({ button, getXml, getName, isEmpty, track }) {
         size.textContent = T('Link copied.', 'Lien copié.')
       } catch {
         field.select()
-        size.textContent = T('Copy refused by the browser: the link is selected, press Ctrl+C.', 'Copie refusée par le navigateur : le lien est sélectionné, faites Ctrl+C.')
+        size.textContent = T('Copy refused by your browser: the link is selected, press Ctrl+C.', 'Copie refusée par votre navigateur : le lien est sélectionné, faites Ctrl+C.')
       }
       track('lien-partage-cree', { taille: sizeBand(link.length), mot_de_passe: locked ? 'oui' : 'non', lecture_seule: readOnly.checked ? 'oui' : 'non' })
     })
