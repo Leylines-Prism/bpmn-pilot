@@ -2,7 +2,8 @@
 // numéros de lignes, première ligne en en-tête, une case modifiable par cellule.
 // Coller des lignes copiées d'Excel (ou du CSV) dans une case les répartit à partir
 // de cette case. Il reste toujours une ligne et une colonne vides au bout, pour
-// continuer la saisie.
+// continuer la saisie. Entrée ou flèche bas sur la dernière ligne en ajoute une, et addRows()
+// en ajoute plusieurs (bouton « Ajouter des lignes » de la fenêtre).
 
 import { parseDelimited } from './sheet-io.js'
 import { escapeHtml as esc } from './html-escape.js'
@@ -37,11 +38,12 @@ export function createSheetGrid({ onChange, placeholder = [], label = '' }) {
   wrap.setAttribute('role', 'group')
   if (label) wrap.setAttribute('aria-label', label)
   let data = []
+  let minRows = MIN_ROWS
 
   function render(focus) {
     const rows = trimRows(data)
     const empty = !rows.length
-    const nRows = Math.max(MIN_ROWS, rows.length + 1)
+    const nRows = Math.max(minRows, rows.length + 1)
     const nCols = Math.max(MIN_COLS, (rows[0]?.length || 0) + 1)
     const ph = empty ? placeholder : []
     // Largeur de chaque colonne d'après son texte le plus long (police à chasse fixe).
@@ -133,6 +135,12 @@ export function createSheetGrid({ onChange, placeholder = [], label = '' }) {
     else if (e.key === 'ArrowUp') next = cell(r - 1, c)
     else if (e.key === 'ArrowLeft' && t.selectionStart === 0 && t.selectionEnd === 0) next = cell(r, c - 1)
     else if (e.key === 'ArrowRight' && t.selectionStart === t.value.length) next = cell(r, c + 1)
+    // Dernière ligne : Entrée ou flèche bas en ajoute une, comme au bout d'un tableur.
+    if (!next && (e.key === 'ArrowDown' || (e.key === 'Enter' && !e.shiftKey))) {
+      minRows = wrap.querySelectorAll('tbody tr').length + 1
+      render()
+      next = cell(r + 1, c)
+    }
     if (!next) {
       if (e.key === 'Enter') e.preventDefault()
       return
@@ -145,7 +153,14 @@ export function createSheetGrid({ onChange, placeholder = [], label = '' }) {
   render()
   return {
     el: wrap,
-    setRows(rows) { data = (rows || []).map((r) => [...r]); render() },
+    setRows(rows) { data = (rows || []).map((r) => [...r]); minRows = MIN_ROWS; render() },
+    // Ajoute n lignes vides au bout, les fait défiler en vue et place le curseur dans la première.
+    addRows(n = 10) {
+      const first = wrap.querySelectorAll('tbody tr').length
+      minRows = first + n
+      render({ r: first, c: 0 })
+      cell(first, 0)?.scrollIntoView({ block: 'nearest' })
+    },
     focus() { cell(0, 0)?.focus() },
   }
 }
