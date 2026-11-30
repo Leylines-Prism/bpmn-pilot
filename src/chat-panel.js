@@ -27,6 +27,7 @@ import { setChatModel } from './copilot-analysis.js'
 import { MIC_ICON, setupVoiceInput, voiceSupported } from './voice-input.js'
 import { renderMarkdownInto } from './ai/markdown.js'
 import { ACTIVE_AI_EVENT, getActiveAi, setActiveAi } from './active-ai.js'
+import { guardTool, newCopilotTurn, isDeclined } from './copilot-guard.js'
 
 const TOOL_LABELS = {
   get_shapes: T('reading the diagram', 'lecture du diagramme'),
@@ -1246,6 +1247,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       const fullText = withTextFiles(text, attachments.filter((a) => a.kind === 'text'))
       const payload = files.map(({ kind, mediaType, name, data }) => ({ kind, mediaType, name, data }))
       const request = { conn, model, text: fullText, attachments: payload, handle, signal: controller.signal, assist, rewind }
+      // Les accords donnés au Co-pilote valent pour une réponse seulement.
+      newCopilotTurn()
       if (mode === 'online') await sendLocal(request)
       else await sendServer(request)
     } catch (err) {
@@ -1310,7 +1313,9 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       else g.failed++
       groups.set(label, g)
     }
-    const refused = runs.filter((r) => !r.ok)
+    // Étapes que la personne a refusées dans la fenêtre d'accord : dites à part, sans détail technique.
+    const declined = runs.filter((r) => !r.ok && isDeclined(r.error))
+    const refused = runs.filter((r) => !r.ok && !isDeclined(r.error))
     const fixed = refused.filter((r) => runs.slice(runs.lastIndexOf(r) + 1).some((later) => later.ok && later.name === r.name)).length
     const summary = document.createElement('summary')
     const steps = [...groups.values()].filter((g) => g.ok).map((g) => (g.ok > 1 ? `${g.label} ×${g.ok}` : g.label))
@@ -1326,6 +1331,12 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         : T(`${refused.length} step${refused.length > 1 ? 's' : ''} refused by the editor`, `${refused.length} étape${refused.length > 1 ? 's' : ''} refusée${refused.length > 1 ? 's' : ''} par l'éditeur`)
       summary.append(warn)
     }
+    if (declined.length) {
+      const warn = document.createElement('span')
+      warn.className = 'chat-tools-refused'
+      warn.textContent = T(`${declined.length} step${declined.length > 1 ? 's' : ''} declined by you`, `${declined.length} étape${declined.length > 1 ? 's' : ''} refusée${declined.length > 1 ? 's' : ''} par vous`)
+      summary.append(warn)
+    }
     const list = document.createElement('ul')
     list.className = 'chat-tools-list'
     for (const run of runs) {
@@ -1335,11 +1346,16 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (!run.ok) {
         const why = document.createElement('div')
         why.className = 'chat-tools-why'
-        why.textContent = toolFailure(run.name)
-        const detail = document.createElement('div')
-        detail.className = 'chat-tools-detail'
-        detail.textContent = run.error
-        li.append(why, detail)
+        if (isDeclined(run.error)) {
+          why.textContent = T(`You declined this step (${TOOL_LABELS[run.name] || run.name}): nothing was changed.`, `Vous avez refusé cette étape (${TOOL_LABELS[run.name] || run.name}) : rien n'a changé.`)
+          li.append(why)
+        } else {
+          why.textContent = toolFailure(run.name)
+          const detail = document.createElement('div')
+          detail.className = 'chat-tools-detail'
+          detail.textContent = run.error
+          li.append(why, detail)
+        }
       }
       list.append(li)
     }
@@ -1718,6 +1734,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       executeTool: async (name, args) => {
         const tool = tools[name]
         if (!tool) throw new Error(`Unknown tool: ${name}`)
+        await guardTool(tools, name, args)
         return tool(args)
       },
       emit: handle,

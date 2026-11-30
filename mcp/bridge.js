@@ -13,6 +13,9 @@ import { randomUUID } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 
 const CALL_TIMEOUT_MS = 20000
+// L'onglet demande l'accord de la personne avant un changement qui efface beaucoup
+// (src/copilot-guard.js) : le délai s'allonge le temps qu'elle réponde.
+const CONFIRM_TIMEOUT_MS = 5 * 60 * 1000
 // Délai pour que l'onglet invisible charge l'éditeur et se relie au pont.
 const HEADLESS_START_MS = 30000
 
@@ -91,6 +94,13 @@ export class EditorBridge {
       } else if (msg.type === 'headless-take' && !client.headless && typeof msg.id === 'string') {
         client.lastActive = Date.now()
         this.onHeadlessTake?.(msg.id)
+      } else if (msg.type === 'waiting' && this.pending.get(msg.id)?.ws === ws) {
+        const call = this.pending.get(msg.id)
+        clearTimeout(call.timer)
+        call.timer = setTimeout(() => {
+          this.pending.delete(msg.id)
+          call.reject(new Error('The user did not confirm the change in the editor in time.'))
+        }, CONFIRM_TIMEOUT_MS)
       } else if (msg.type === 'result' && this.pending.get(msg.id)?.ws === ws) {
         // Seul l'onglet qui a reçu l'appel peut y répondre.
         const { resolve, reject, timer } = this.pending.get(msg.id)

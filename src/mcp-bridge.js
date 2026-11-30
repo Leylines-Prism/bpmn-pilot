@@ -40,6 +40,7 @@ import { repairBpmnXml } from './ai/repair-xml.js'
 import { encodeShare, shareUrl, shareSupported, MAX_LINK_LENGTH, LONG_LINK_LENGTH } from './share-link.js'
 import { PASSWORD_MIN_LENGTH } from './password-key.js'
 import { hasContent } from './replace-confirm.js'
+import { setToolGuard, guardTool } from './copilot-guard.js'
 
 // Formats de l'outil export_diagram qui portent le diagramme : l'export y signale les éléments sans flux.
 const DIAGRAM_FORMATS = ['bpmn', 'svg', 'png', 'pdf', 'drawio', 'camunda8', 'camunda7']
@@ -119,6 +120,9 @@ export function connectMcpBridge(modeler, url, options = {}) {
         // Appel d'un agent MCP alors que le Co-pilote est l'IA active (src/active-ai.js).
         if (msg.from === 'mcp' && getActiveAi() !== 'agent') throw new Error(agentRefusal())
         if (!tool) throw new Error(`Unknown tool: ${msg.tool}`)
+        // Chat intégré passé par le serveur : même garde que dans la page. Le pont patiente
+        // pendant que la personne répond.
+        if (msg.from !== 'mcp') await guardTool(tools, msg.tool, msg.args || {}, { timeoutMs: CONFIRM_TIMEOUT_MS, onWait: () => send({ type: 'waiting', id: msg.id }) })
         const data = await tool(msg.args || {})
         send({ type: 'result', id: msg.id, ok: true, data })
       } catch (err) {
@@ -249,9 +253,17 @@ function setBadge(badge, state, client = null) {
 // options.mining : l'analyse de journal d'événements de l'éditeur (src/mining/mining-ui.js).
 // options.versions : les versions nommées de Mes diagrammes (src/versions-dialog.js), pour
 // save_version et list_versions. Elles ne changent pas le diagramme : hors du suivi de l'IA.
+// Les outils qui effacent beaucoup demandent l'accord de la personne quand le Co-pilote les
+// appelle (src/copilot-guard.js) : guardTool(tools, name, args) avant l'appel.
 export function createTools(modeler, { exportDiagram, processReport, decisions, mining, versions, getName } = {}) {
-  return { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
+  const tools = { ...trackAiChanges(modeler, { ...buildTools(modeler, exportDiagram, processReport, decisions, getName), ...miningTools(mining) }), ...versionTools(versions) }
+  setToolGuard(tools, { modeler, decisions, getForm: (element) => formServiceOf(modeler).getForm(element) })
+  return tools
 }
+
+// Délai laissé à la personne pour répondre à la demande d'accord, quand l'appel vient du serveur
+// (chat intégré de la version docker) : sous le délai étendu du pont (mcp/bridge.js).
+const CONFIRM_TIMEOUT_MS = 4 * 60 * 1000
 
 // Processus principal d'une racine : le processus lui-même, ou celui du premier pool qui en a un.
 function processOfRoot(bo) {
