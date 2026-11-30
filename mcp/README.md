@@ -126,7 +126,9 @@ a domain name or from another machine, set these variables in a `.env` file next
 
 | Variable | Example | Purpose |
 |---|---|---|
-| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty: refused as soon as the server has its own keys or models (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), so Options only offers the server models. `on` accepts them as well, `off` always refuses them. The old name `CHAT_RELAY` still works |
+| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty or `off`: refused, Options only offers the server models. The old name `CHAT_RELAY` still works |
+| `RELAY_ENDPOINTS` | `ollama:11434` | with `BROWSER_KEYS=on`: local or private model servers (Ollama, LiteLLM, vLLM) the server may reach for a page, as `name:port` separated by commas. Left empty: public providers over HTTPS only. The machine itself, the local network and the other containers are refused, as are cloud metadata services |
+| `RELAY_MODE` | `strict` | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS` |
 | `BPMN_EDITOR_ORIGINS` | `https://bpmn.example.com` | addresses of the editor pages, with `http://` or `https://`, separated by commas. The WebSocket and the chat only accept them |
 | `MCP_ALLOWED_HOSTS` | `bpmn.example.com` | host names that MCP clients use |
 | `BPMN_BIND` | `0.0.0.0` | interface the site listens on (`127.0.0.1` by default). Only needed when the proxy runs on another machine |
@@ -174,7 +176,7 @@ relays the same tools and prompts as `server.js` (shared in `mcp-server.js`). No
 diagrams, no exports folder, no headless mode: it writes nothing to disk.
 
 `npm run build:relay` at the root bundles it into one file, `relay/dist/bpmn-pilot-mcp.mjs`, published
-on npm as `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp`). `npm run pack:mcpb` also builds the Claude
+on npm as `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp@1.4.8`). `npm run pack:mcpb` also builds the Claude
 Desktop extension `relay/dist/bpmn-pilot.mcpb`, attached to each release. The page connects to it once
 **Local agent** is on in its "Connect an agent" window. To try it with `npm run dev:online`, start it
 with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
@@ -327,8 +329,16 @@ They can also be placed in `mcp/.env`.
 | `MISTRAL_BASE_URL` | `https://api.mistral.ai/v1` | Mistral API address. `https://api.eu.mistral.ai/v1` keeps processing in the European Union |
 | `MISTRAL_REASONING_EFFORT` | none | sent as is as `reasoning_effort` (`low`, `medium`, `high`…). Without it, each model uses its own default |
 | `CHAT_MODEL` | the first in the list | model selected by default in the menu: `anthropic:claude-sonnet-5-5`, `openai:qwen3:14b`, or the id alone |
-| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty: refused as soon as the server has its own keys or models (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), so Options only offers the server models. `on` accepts them as well, `off` always refuses them. The old name `CHAT_RELAY` still works |
+| `BROWSER_KEYS` | `on` | API keys typed in the browser (Options window), relayed by the server. Left empty or `off`: refused, Options only offers the server models. The old name `CHAT_RELAY` still works |
+| `RELAY_ENDPOINTS` | `ollama:11434` | with `BROWSER_KEYS=on`: local or private model servers (Ollama, LiteLLM, vLLM) the server may reach for a page, as `name:port` separated by commas. Left empty: public providers over HTTPS only. The machine itself, the local network and the other containers are refused, as are cloud metadata services |
+| `RELAY_MODE` | `strict` | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS` |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` in the docker image) | folder of the diagrams saved on the server |
+| `CHAT_MAX_CONCURRENT` | `4` | chat conversations in progress at the same time. Past it, `/chat` answers 503. `0`: no limit |
+| `CHAT_RATE_LIMIT` | `30` | requests per minute and per client address on `/chat` and `/chat/models`. Past it, 429 with `Retry-After`. `0`: no limit |
+| `DIAGRAMS_MAX_COUNT` | `500` | diagrams saved on the server. Past it, a new diagram is refused (507); saving an existing one still works. `0`: no limit |
+| `STORAGE_MAX_MB` | `1024` | MB taken by `DIAGRAMS_DIR`, versions included. Past it, saves are refused (507). `0`: no limit |
+| `EXPORTS_MAX_MB` | `1024` | MB taken by `EXPORTS_DIR`. Past it, exports to the server are refused (507). `0`: no limit |
+| `TRUST_PROXY` | none (`uniquelocal` in the compose files) | proxies trusted to give the client address through `X-Forwarded-For`, in [Express syntax](https://expressjs.com/en/guide/behind-proxies.html). Empty: the address of the connection |
 | `VITE_MCP_BRIDGE_URL` (editor side) | `ws://127.0.0.1:3333/bridge` in development, `/bridge` in the compose file | bridge address. A relative address points to the site itself |
 
 ## Headless mode (no open browser)

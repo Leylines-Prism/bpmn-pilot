@@ -39,6 +39,11 @@ jobs:
       # Dépendances du serveur avant les tests : test/headless.test.mjs relie de vrais WebSocket au pont.
       - run: npm ci --omit=dev
         working-directory: mcp
+      # Chaîne d'approvisionnement : chaque paquet installé porte une signature valide du registre
+      # npm, et ceux qui publient une attestation de provenance (Sigstore) la voient vérifiée.
+      - run: npm audit signatures
+      - run: npm audit signatures
+        working-directory: mcp
       - run: npm run lint
       - run: npm test
       - run: npm run build

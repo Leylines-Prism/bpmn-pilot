@@ -76,9 +76,28 @@ function base64ToBytes(b64) {
   return Uint8Array.from(globalThis.Buffer.from(b64, 'base64'))
 }
 
+// Plafond de la page décompressée : un petit fichier piégé (« bombe de décompression »)
+// pourrait sinon remplir la mémoire de l'onglet. Une vraie page draw.io reste loin en dessous.
+export const MAX_INFLATED_BYTES = 32 * 1024 * 1024
+
 async function inflateRaw(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+  const chunks = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > MAX_INFLATED_BYTES) {
+      await reader.cancel()
+      throw new Error('too-large')
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const c of chunks) { out.set(c, at); at += c.length }
+  return out
 }
 
 // Le <mxGraphModel> de la première page, et le nombre de pages.
@@ -96,8 +115,8 @@ async function readModel(text) {
     let xml
     try {
       xml = decodeURIComponent(new TextDecoder().decode(await inflateRaw(base64ToBytes(data))))
-    } catch {
-      throw new Error('compressed-unreadable')
+    } catch (err) {
+      throw new Error(err.message === 'too-large' ? 'too-large' : 'compressed-unreadable', { cause: err })
     }
     const model = findAll(parseXml(xml), 'mxGraphModel')[0]
     if (!model) throw new Error('no-model')
@@ -205,6 +224,7 @@ export async function drawioToBpmn(text, { name = 'Process', T = (en) => en } = 
     const why = {
       'not-drawio': T('This is not a draw.io file.', 'Ce n\'est pas un fichier draw.io.'),
       'compressed-unreadable': T('The compressed page of the draw.io file could not be read.', 'La page compressée du fichier draw.io est illisible.'),
+      'too-large': T('The compressed page of the draw.io file is too large once unpacked.', 'La page compressée du fichier draw.io est trop grande une fois décompressée.'),
     }[err.message] || T('The draw.io file could not be read.', 'Le fichier draw.io est illisible.')
     return { xml: '', counts: null, warnings, errors: [why] }
   }

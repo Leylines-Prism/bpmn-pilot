@@ -23,7 +23,8 @@ body.presenting .process-name-edit { display: none; }
 #plan-panel .plan-root-row > .plan-node { flex: 1; min-width: 0; }
 #plan-panel .plan-root-row:hover > .process-name-edit { opacity: 1; }
 #plan-panel .process-name-edit { color: var(--accent, #0F6FAD); }
-#plan-panel .plan-name.is-fallback { font-style: italic; font-weight: 400; }
+/* Un peu de marge à droite : la dernière lettre penchée dépasse sinon la boîte et se fait couper. */
+#plan-panel .plan-name.is-fallback { font-style: italic; font-weight: 400; padding-right: 3px; }
 
 /* En-tête du panneau Processus, processus sans nom : le nom du diagramme en italique. */
 #properties-panel .bio-properties-panel-header-labels[data-fallback]:not(:has(.bio-properties-panel-header-label))::after {

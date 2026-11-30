@@ -215,3 +215,15 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public --provenance
+
+      # Nomenclature logicielle (SBOM, CycloneDX) des dépendances livrées : l'éditeur (paquets
+      # empaquetés par Vite) et le serveur MCP. Les images Docker portent déjà la leur (sbom: true).
+      - name: Attach the SBOMs to the release
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          npm sbom --sbom-format cyclonedx --omit dev > "bpmn-pilot-editor-${VERSION}.cdx.json"
+          (cd mcp && npm sbom --sbom-format cyclonedx --omit dev) > "bpmn-pilot-mcp-${VERSION}.cdx.json"
+          gh release upload "$VERSION" "bpmn-pilot-editor-${VERSION}.cdx.json" "bpmn-pilot-mcp-${VERSION}.cdx.json" --clobber --repo "$GITHUB_REPOSITORY"

@@ -84,6 +84,14 @@ export class DiagramStore {
     return { id, name: item.name, kind: kindOf(item.file), updatedAt: info.mtime.toISOString(), size: info.size, file: item.file, xml }
   }
 
+  // Taille du fichier d'un diagramme, ou null s'il n'existe pas (contrôle des quotas).
+  async sizeOf(id) {
+    await this.ready
+    const item = (await this.#readIndex())[id]
+    const info = item && (await this.#fileInfo(item.file))
+    return info ? info.size : null
+  }
+
   // kind : 'bpmn' (par défaut) ou 'dmn'. Un enregistrement garde le genre qu'il a déjà.
   put(id, name, xml, kind = 'bpmn') {
     return this.#locked(async () => {

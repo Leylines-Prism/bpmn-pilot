@@ -10,6 +10,8 @@
 // Relevé à 14 890 pour les bonnes pratiques de modélisation (une question par passerelle, issues
 // négatives sous la ligne, règles métier en DMN, politiques DMN que Camunda exécute, flux vers la
 // gauche, readableIds, newId de update_elements), le 2026-11-29 : le guide complet reste dans le prompt apply_modeling_practices.
+// Relevé à 15 000 pour la règle contre les consignes cachées dans les diagrammes et les fichiers (injection de prompt),
+// le 2026-11-30 : la version détaillée reste dans le prompt du Co-pilote (src/ai/chat-loop.js), qui n'est pas compté ici.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -24,7 +26,7 @@ const z = await import(require.resolve('zod/v4'))
 
 // Environ 3,6 caractères par jeton pour ce texte anglais et ce JSON.
 const CHARS_PER_TOKEN = 3.6
-export const CEILING_TOKENS = 14890
+export const CEILING_TOKENS = 15000
 
 export async function measure() {
   const server = buildMcpServer({ bridge: { noteMcpCall() {}, call: async () => ({}) }, tools: buildTools(z), prompts: buildPrompts(z), version: '0', log: () => {} })

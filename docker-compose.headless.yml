@@ -88,10 +88,15 @@ services:
       MISTRAL_REASONING_EFFORT: ${MISTRAL_REASONING_EFFORT:-}
       CHAT_MODEL: ${CHAT_MODEL:-}
       CHAT_EFFORT: ${CHAT_EFFORT:-}
-      # off : coupe les fournisseurs réglés dans la fenêtre Options (le serveur n'appelle plus
-      # d'adresse envoyée par la page).
+      # on : accepte les fournisseurs réglés dans la fenêtre Options (coupés par défaut : le
+      # serveur n'appelle alors aucune adresse envoyée par la page).
+      # RELAY_ENDPOINTS : serveurs de modèles locaux ou privés que ces fournisseurs peuvent viser,
+      # en nom:port (ollama:11434,host.docker.internal:11434). Sans eux, HTTPS public seulement.
+      # RELAY_MODE=strict : seulement les adresses de RELAY_ENDPOINTS, même publiques.
       BROWSER_KEYS: ${BROWSER_KEYS:-}
       CHAT_RELAY: ${CHAT_RELAY:-}
+      RELAY_ENDPOINTS: ${RELAY_ENDPOINTS:-}
+      RELAY_MODE: ${RELAY_MODE:-}
       # Jeton demandé aux clients MCP (fenêtre « Connecter un agent »).
       MCP_TOKEN: ${MCP_TOKEN:-}
       # off : ouvre /mcp sans jeton sous un autre nom que localhost (réseau de confiance, ou proxy
@@ -100,6 +105,16 @@ services:
       # Pour un autre nom ou une autre adresse (proxy, nom de domaine), voir le README.
       BPMN_EDITOR_ORIGINS: ${BPMN_EDITOR_ORIGINS:-http://localhost:${BPMN_PORT:-8080},http://127.0.0.1:${BPMN_PORT:-8080}}
       MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Limites du serveur (0 coupe une limite) : conversations du chat en même temps, requêtes par
+      # minute et par adresse sur /chat, nombre de diagrammes, place des diagrammes et des exports (Mo).
+      CHAT_MAX_CONCURRENT: ${CHAT_MAX_CONCURRENT:-}
+      CHAT_RATE_LIMIT: ${CHAT_RATE_LIMIT:-}
+      DIAGRAMS_MAX_COUNT: ${DIAGRAMS_MAX_COUNT:-}
+      STORAGE_MAX_MB: ${STORAGE_MAX_MB:-}
+      EXPORTS_MAX_MB: ${EXPORTS_MAX_MB:-}
+      # Le serveur n'est joint que par le nginx de l'éditeur, sur le réseau privé de Docker : il lit
+      # l'adresse du client dans l'en-tête que nginx écrit.
+      TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
       # Mode sans navigateur : actif dans ce fichier. Le serveur ferme l'onglet invisible après
       # HEADLESS_IDLE_SECONDS sans appel (300 par défaut).
       MCP_HEADLESS: "on"

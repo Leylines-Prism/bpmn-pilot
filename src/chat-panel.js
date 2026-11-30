@@ -27,6 +27,7 @@ import { setChatModel } from './copilot-analysis.js'
 import { MIC_ICON, setupVoiceInput, voiceSupported } from './voice-input.js'
 import { renderMarkdownInto } from './ai/markdown.js'
 import { ACTIVE_AI_EVENT, getActiveAi, setActiveAi } from './active-ai.js'
+import { guardTool, newCopilotTurn, isDeclined } from './copilot-guard.js'
 
 const TOOL_LABELS = {
   get_shapes: T('reading the diagram', 'lecture du diagramme'),
@@ -478,7 +479,9 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         'notice',
         mode === 'online'
           ? T('To start, open Options and choose a provider: Anthropic, OpenAI, Mistral, xAI (Grok), Ollama or an OpenAI-compatible server.', 'Pour commencer, ouvrez Options et choisissez un fournisseur : Anthropic, OpenAI, Mistral, xAI (Grok), Ollama ou un serveur compatible OpenAI.')
-          : T('No provider set up: choose one in Options, or set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, then restart it.', 'Aucun fournisseur configuré : choisissez-en un dans Options, ou définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, puis redémarrez-le.'),
+          : browserKeys
+            ? T('No provider set up: choose one in Options, or set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, then restart it.', 'Aucun fournisseur configuré : choisissez-en un dans Options, ou définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, puis redémarrez-le.')
+            : T('No provider set up: set ANTHROPIC_API_KEY, OPENAI_MODELS or MISTRAL_API_KEY on the server, or BROWSER_KEYS=on to enter keys in Options, then restart it.', 'Aucun fournisseur configuré : définissez ANTHROPIC_API_KEY, OPENAI_MODELS ou MISTRAL_API_KEY sur le serveur, ou BROWSER_KEYS=on pour saisir des clés dans Options, puis redémarrez-le.'),
       ).classList.add('setup-hint')
       return
     }
@@ -1242,16 +1245,26 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
     const conn = model.source === 'user' ? connectionFor(model, settings) : null
     const files = attachments.filter((a) => a.kind !== 'text')
     try {
+      // Clé liée à une autre adresse : rien ne part tant que la fenêtre Options ne l'a pas confirmée.
+      if (conn?.keyMismatch) {
+        const host = (o) => o.replace(/^https?:\/\//, '')
+        throw Object.assign(new Error(T(
+          `Nothing was sent: the ${conn.label} key was entered for ${host(conn.keyMismatch.from)}, and the address is now ${host(conn.keyMismatch.to)}. Open Options and click Test to confirm the new address.`,
+          `Rien n'est parti : la clé ${conn.label} a été saisie pour ${host(conn.keyMismatch.from)}, et l'adresse est maintenant ${host(conn.keyMismatch.to)}. Ouvrez Options et cliquez sur Tester pour confirmer la nouvelle adresse.`,
+        )), { keyMismatch: true })
+      }
       // Les fichiers lus comme du texte partent dans le message, les autres en pièces jointes.
       const fullText = withTextFiles(text, attachments.filter((a) => a.kind === 'text'))
       const payload = files.map(({ kind, mediaType, name, data }) => ({ kind, mediaType, name, data }))
       const request = { conn, model, text: fullText, attachments: payload, handle, signal: controller.signal, assist, rewind }
+      // Les accords donnés au Co-pilote valent pour une réponse seulement.
+      newCopilotTurn()
       if (mode === 'online') await sendLocal(request)
       else await sendServer(request)
     } catch (err) {
       failed = true
       errorText = err?.message || ''
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && !err?.keyMismatch) {
         // Classe d'erreur seulement : code HTTP par centaines, ou pas de réponse du serveur.
         const status = Number(err?.status)
         const classe = status === 401 || status === 403 || status === 429 ? String(status) : status >= 500 ? '5xx' : status >= 400 ? '4xx' : 'reseau'
@@ -1263,7 +1276,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         'You are offline. The AI co-pilot needs a connection to reach its provider. The editor itself still works.',
         "Vous êtes hors connexion. Le Co-pilote IA a besoin du réseau pour joindre son fournisseur. L'éditeur, lui, reste utilisable.",
       ))
-      else if (err?.streamCut) add('error', err.message)
+      else if (err?.streamCut || err?.keyMismatch) add('error', err.message)
       else if (conn && mode === 'online') add('error', describeProviderError(err, { label: conn.label, providerId: conn.provider, browser: true, origin: location.origin, lang }))
       else add('error', T(`Sending failed: ${err.message}`, `Échec de l'envoi : ${err.message}`))
     } finally {
@@ -1310,7 +1323,9 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       else g.failed++
       groups.set(label, g)
     }
-    const refused = runs.filter((r) => !r.ok)
+    // Étapes que la personne a refusées dans la fenêtre d'accord : dites à part, sans détail technique.
+    const declined = runs.filter((r) => !r.ok && isDeclined(r.error))
+    const refused = runs.filter((r) => !r.ok && !isDeclined(r.error))
     const fixed = refused.filter((r) => runs.slice(runs.lastIndexOf(r) + 1).some((later) => later.ok && later.name === r.name)).length
     const summary = document.createElement('summary')
     const steps = [...groups.values()].filter((g) => g.ok).map((g) => (g.ok > 1 ? `${g.label} ×${g.ok}` : g.label))
@@ -1326,6 +1341,12 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
         : T(`${refused.length} step${refused.length > 1 ? 's' : ''} refused by the editor`, `${refused.length} étape${refused.length > 1 ? 's' : ''} refusée${refused.length > 1 ? 's' : ''} par l'éditeur`)
       summary.append(warn)
     }
+    if (declined.length) {
+      const warn = document.createElement('span')
+      warn.className = 'chat-tools-refused'
+      warn.textContent = T(`${declined.length} step${declined.length > 1 ? 's' : ''} declined by you`, `${declined.length} étape${declined.length > 1 ? 's' : ''} refusée${declined.length > 1 ? 's' : ''} par vous`)
+      summary.append(warn)
+    }
     const list = document.createElement('ul')
     list.className = 'chat-tools-list'
     for (const run of runs) {
@@ -1335,11 +1356,16 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       if (!run.ok) {
         const why = document.createElement('div')
         why.className = 'chat-tools-why'
-        why.textContent = toolFailure(run.name)
-        const detail = document.createElement('div')
-        detail.className = 'chat-tools-detail'
-        detail.textContent = run.error
-        li.append(why, detail)
+        if (isDeclined(run.error)) {
+          why.textContent = T(`You declined this step (${TOOL_LABELS[run.name] || run.name}): nothing was changed.`, `Vous avez refusé cette étape (${TOOL_LABELS[run.name] || run.name}) : rien n'a changé.`)
+          li.append(why)
+        } else {
+          why.textContent = toolFailure(run.name)
+          const detail = document.createElement('div')
+          detail.className = 'chat-tools-detail'
+          detail.textContent = run.error
+          li.append(why, detail)
+        }
       }
       list.append(li)
     }
@@ -1652,7 +1678,8 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       signal,
     })
     if (res.status === 413) throw new Error(T('the attached files are too large for the server', 'les fichiers joints sont trop volumineux pour le serveur'))
-    if (!res.ok) throw new Error(T(`the server answered ${res.status}`, `le serveur a répondu ${res.status}`))
+    // 429 (trop de requêtes) ou 503 (trop de conversations en cours) : le message du serveur.
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || T(`the server answered ${res.status}`, `le serveur a répondu ${res.status}`))
     // Flux SSE : des blocs « data: {json} » séparés par une ligne vide. Les blocs qui commencent
     // par « : » sont le signal de vie du serveur, sans contenu.
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -1718,6 +1745,7 @@ export function createChatPanel({ mode, chatUrl, bridge, tools }) {
       executeTool: async (name, args) => {
         const tool = tools[name]
         if (!tool) throw new Error(`Unknown tool: ${name}`)
+        await guardTool(tools, name, args)
         return tool(args)
       },
       emit: handle,

@@ -25,7 +25,8 @@ import { DiagramStore, KINDS, MAX_XML_BYTES } from './diagrams.js'
 import { MAX_VERSIONS, VersionStore } from './versions.js'
 import { ExportStore, MAX_EXPORT_BYTES } from './exports.js'
 import { ChatService } from './chat.js'
-import { isForbiddenAddress, relayFetch } from './relay-guard.js'
+import { RelayBlockedError, checkRelayUrl, findRelayBlocked, relayBlockedMessage, relayFetch, relayPolicyFromEnv } from './relay-guard.js'
+import { ConcurrencyGate, QuotaError, RateLimiter, assertRoom, quotaMessage, readLimits } from './limits.js'
 import { HeadlessRenderer, headlessConfig } from './renderer.js'
 import { OpenAICompatError } from '../src/ai/openai-compat.js'
 import { buildTools } from '../src/ai/tools.js'
@@ -94,12 +95,13 @@ const bridge = new EditorBridge({
 })
 const chat = new ChatService({ bridge, log })
 // Clés API saisies dans le navigateur (fenêtre Options, relayées par ce serveur).
-// BROWSER_KEYS (ou son ancien nom CHAT_RELAY) : « on » les accepte, « off » les refuse.
-// Sans réglage, elles sont refusées dès que le serveur a ses propres clés : seuls les
-// modèles du serveur sont proposés, et le serveur n'appelle jamais une adresse envoyée par une page.
+// BROWSER_KEYS (ou son ancien nom CHAT_RELAY) : « on » les accepte. Sans réglage, elles sont
+// refusées : seuls les modèles du serveur sont proposés, et le serveur n'appelle jamais une
+// adresse envoyée par une page. Une fois activées, les adresses jointes suivent la garde du
+// relais (relay-guard.js : RELAY_ENDPOINTS, RELAY_MODE).
 const BROWSER_KEYS = (process.env.BROWSER_KEYS || process.env.CHAT_RELAY || '').trim()
 const RELAY = /^(on|true|1|yes)$/i.test(BROWSER_KEYS)
-  || (!/^(off|false|0|no)$/i.test(BROWSER_KEYS) && !chat.enabled)
+const RELAY_POLICY = relayPolicyFromEnv()
 const TOOLS = buildTools(z)
 for (const tool of TOOLS) if (tool.annotations?.readOnlyHint) READ_ONLY_TOOLS.add(tool.name)
 const PROMPTS = buildPrompts(z)
@@ -112,6 +114,12 @@ const app = createMcpExpressApp(
     ? { host: HOST }
     : { host: HOST, allowedHosts: [...(ALLOWED_HOSTS.length ? ALLOWED_HOSTS : ['localhost', '127.0.0.1']), ...(HEADLESS_HOST ? [HEADLESS_HOST] : [])] },
 )
+
+// Derrière un proxy (le nginx de l'image Docker), l'adresse du client vient de X-Forwarded-For.
+// TRUST_PROXY dit à quels proxys se fier, avec la syntaxe d'Express (« uniquelocal », une adresse,
+// un nombre de sauts). Vide : l'adresse de la connexion seule, que l'en-tête ne peut pas changer.
+const TRUST_PROXY = (process.env.TRUST_PROXY || '').trim()
+if (TRUST_PROXY) app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY)
 
 function checkToken(req, res, next) {
   if (MCP_ACCESS.locked) {
@@ -197,6 +205,29 @@ function chatCors(req, res, next) {
   }
   next()
 }
+// Débit par adresse et conversations simultanées (mcp/limits.js) : un appel au chat coûte des
+// crédits d'API et garde une connexion ouverte. Les valeurs viennent des variables CHAT_*.
+const LIMITS = readLimits()
+const chatRate = new RateLimiter(LIMITS.chatRate)
+const chatGate = new ConcurrencyGate(LIMITS.chatConcurrent)
+function chatLimit(req, res, next) {
+  const wait = chatRate.take(req.ip || req.socket.remoteAddress || '')
+  if (wait) {
+    res.set('Retry-After', String(wait))
+    return res.status(429).json({ error: T(req, `Too many requests: try again in ${wait} s.`, `Trop de requêtes : réessayez dans ${wait} s.`) })
+  }
+  next()
+}
+function chatSlot(req, res, next) {
+  const release = chatGate.enter()
+  if (!release) {
+    res.set('Retry-After', '10')
+    return res.status(503).json({ error: T(req, 'The co-pilot is busy with other conversations: try again in a moment.', "Le Co-pilote est occupé par d'autres conversations : réessayez dans un instant.") })
+  }
+  res.on('close', release)
+  next()
+}
+
 app.options('/chat', chatCors)
 app.options('/chat/models', chatCors)
 app.get('/chat', chatCors, (req, res) => res.json({ ...chat.status(), relay: RELAY, mcpAuth: Boolean(MCP_TOKEN), mcpLocked: MCP_ACCESS.locked }))
@@ -209,7 +240,7 @@ function readCustom(value, { needModel }) {
   const { provider, label, format, baseUrl, apiKey, model } = value
   if (!PROVIDER_IDS.has(provider) || (format !== 'anthropic' && format !== 'openai')) return null
   const url = checkBaseUrl(providerBaseUrl(provider, baseUrl))
-  if (!url || isForbiddenAddress(new URL(url).hostname)) return null
+  if (!url) return null
   if (apiKey !== undefined && apiKey !== null && (typeof apiKey !== 'string' || apiKey.length > 500)) return null
   if (needModel && (typeof model !== 'string' || !model.trim() || model.length > 200)) return null
   const fallbackLabel = PROVIDERS.find((p) => p.id === provider).label
@@ -223,7 +254,25 @@ function readCustom(value, { needModel }) {
   }
 }
 
-const RELAY_OFF = (req) => T(req, 'API keys entered in the browser are turned off: this server provides its own (BROWSER_KEYS).', 'Les clés API saisies dans le navigateur sont désactivées : ce serveur fournit les siennes (BROWSER_KEYS).')
+// Adresse refusée par la garde du relais, avant tout appel : message pour la page, ou null.
+function relayRefusal(req, custom) {
+  try {
+    checkRelayUrl(custom.baseUrl, RELAY_POLICY)
+    return null
+  } catch (err) {
+    if (err instanceof RelayBlockedError) return relayBlockedMessage(err, langOf(req))
+    throw err
+  }
+}
+
+// Message d'erreur d'un fournisseur relayé : la garde du relais d'abord, puis le fournisseur.
+function relayFailure(req, err, custom) {
+  const blocked = findRelayBlocked(err)
+  if (blocked) return relayBlockedMessage(blocked, langOf(req))
+  return describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) })
+}
+
+const RELAY_OFF = (req) => T(req, 'API keys entered in the browser are off on this server. Set its own keys (ANTHROPIC_API_KEY, OPENAI_MODELS, MISTRAL_API_KEY), or turn browser keys on with BROWSER_KEYS=on.', 'Les clés API saisies dans le navigateur sont désactivées sur ce serveur. Réglez ses propres clés (ANTHROPIC_API_KEY, OPENAI_MODELS, MISTRAL_API_KEY), ou activez les clés du navigateur avec BROWSER_KEYS=on.')
 
 // Erreur d'un fournisseur relayé, telle qu'elle repart vers le navigateur. Le relais
 // appelle une adresse choisie par la page : seul le message d'une erreur d'API en JSON
@@ -237,15 +286,17 @@ function relayError(err) {
 }
 
 // Bouton « Tester » ou « Lister » de la fenêtre Options, relayé par le serveur.
-app.post('/chat/models', chatCors, async (req, res) => {
+app.post('/chat/models', chatCors, chatLimit, async (req, res) => {
   if (!RELAY) return res.json({ error: RELAY_OFF(req) })
   const custom = readCustom(req.body, { needModel: false })
   if (!custom) return res.status(400).json({ error: T(req, 'Invalid settings', 'Réglages invalides') })
+  const refusal = relayRefusal(req, custom)
+  if (refusal) return res.json({ error: refusal })
   try {
     const models = await listModels({ ...custom, signal: AbortSignal.timeout(15000), fetch: relayFetch })
     res.json({ models })
   } catch (err) {
-    res.json({ error: describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) }) })
+    res.json({ error: relayFailure(req, err, custom) })
   }
 })
 
@@ -254,7 +305,7 @@ app.post('/chat/models', chatCors, async (req, res) => {
 const chatBody = express.json({ type: 'application/vnd.bpmn-chat+json', limit: '34mb' })
 const KEEPALIVE_MS = 20000 // signal de vie du flux du chat
 
-app.post('/chat', chatCors, chatBody, async (req, res) => {
+app.post('/chat', chatCors, chatBody, chatLimit, chatSlot, async (req, res) => {
   const { conversationId, tabId, text, model } = req.body ?? {}
   const attachments = checkAttachments(req.body?.attachments)
   if (!attachments) return res.status(400).json({ error: T(req, 'Invalid attachments (type or size)', 'Pièces jointes invalides (type ou taille)') })
@@ -264,6 +315,8 @@ app.post('/chat', chatCors, chatBody, async (req, res) => {
   if (req.body.custom !== undefined && !RELAY) return res.status(400).json({ error: RELAY_OFF(req) })
   const custom = req.body.custom === undefined ? null : readCustom(req.body.custom, { needModel: true })
   if (req.body.custom !== undefined && !custom) return res.status(400).json({ error: T(req, 'Invalid provider settings', 'Réglages du fournisseur invalides') })
+  const refusal = custom && relayRefusal(req, custom)
+  if (refusal) return res.status(400).json({ error: refusal })
   // Sinon, seuls les modèles configurés sur le serveur sont acceptés.
   if (!custom && model !== undefined && (typeof model !== 'string' || !chat.hasModel(model))) {
     return res.status(400).json({ error: T(req, 'Unknown model', 'Modèle inconnu') })
@@ -301,7 +354,7 @@ app.post('/chat', chatCors, chatBody, async (req, res) => {
   } catch (err) {
     if (!abort.signal.aborted) {
       log('[chat] erreur :', err.message)
-      emit({ type: 'error', message: custom ? describeProviderError(relayError(err), { label: custom.label, providerId: custom.provider, baseUrl: custom.baseUrl, lang: langOf(req) }) : chatErrorMessage(err, langOf(req)) })
+      emit({ type: 'error', message: custom ? relayFailure(req, err, custom) : chatErrorMessage(err, langOf(req)) })
     }
   }
   clearInterval(alive)
@@ -343,6 +396,7 @@ async function saveHeadlessDiagram(tool, send) {
   }
   const xml = await send('get_diagram_xml', {})
   if (typeof xml !== 'string' || !xml.includes('<')) return
+  await diagramRoom(headlessSession.id, xml)
   const saved = await diagrams.put(headlessSession.id, headlessSession.name, xml)
   bridge.notifyTabs({ type: 'headless-diagram', id: headlessSession.id, name: headlessSession.name, updatedAt: saved.updatedAt })
 }
@@ -375,8 +429,18 @@ function storageError(req, err, dir, generic) {
     : `Folder ${dir} unusable: ${cause[0]} (${err.code}).${rights ? ` ${RIGHTS_HINT[0]}` : ''}`
 }
 const failed = (req, res, err) => {
+  if (err.code === 'QUOTA') return res.status(507).json({ error: quotaMessage(err, langOf(req)), limit: true })
   log('[diagrams] erreur :', err.message)
   res.status(500).json({ error: storageError(req, err, diagrams.dir, T(req, 'Storage error', 'Erreur de stockage')) })
+}
+
+// Quotas de « Mes diagrammes » : nombre de diagrammes, place prise avec les versions.
+async function diagramRoom(id, xml) {
+  const old = await diagrams.sizeOf(id)
+  if (old === null && LIMITS.diagramsMaxCount && (await diagrams.list()).length >= LIMITS.diagramsMaxCount) {
+    throw new QuotaError('count', LIMITS.diagramsMaxCount)
+  }
+  await assertRoom({ dir: diagrams.dir, maxBytes: LIMITS.storageMaxBytes, kind: 'storage', adding: Buffer.byteLength(xml), replacing: old || 0 })
 }
 
 app.options('/diagrams', chatCors)
@@ -395,7 +459,10 @@ app.put('/diagrams/:id', chatCors, checkId, xmlBody, async (req, res) => {
   const name = DiagramStore.cleanName(req.query.name)
   const kind = req.query.kind === undefined ? 'bpmn' : req.query.kind
   if (!name || !KINDS[kind] || typeof req.body !== 'string' || !req.body.includes('<')) return res.status(400).json({ error: 'Invalid diagram' })
-  try { res.json(await diagrams.put(req.params.id, name, req.body, kind)) } catch (err) { failed(req, res, err) }
+  try {
+    await diagramRoom(req.params.id, req.body)
+    res.json(await diagrams.put(req.params.id, name, req.body, kind))
+  } catch (err) { failed(req, res, err) }
 })
 app.patch('/diagrams/:id', chatCors, checkId, async (req, res) => {
   const name = DiagramStore.cleanName(req.body?.name)
@@ -449,6 +516,7 @@ app.put('/diagrams/:id/versions/:vid', chatCors, checkId, checkVersionId, versio
   const xml = req.body?.xml
   if (!meta || typeof xml !== 'string' || !xml.includes('<') || Buffer.byteLength(xml) > MAX_XML_BYTES) return res.status(400).json({ error: 'Invalid version' })
   try {
+    await assertRoom({ dir: diagrams.dir, maxBytes: LIMITS.storageMaxBytes, kind: 'storage', adding: Buffer.byteLength(xml) })
     res.json(await versions.put(req.params.id, req.params.vid, meta, xml))
   } catch (err) {
     if (err.code === 'VERSION_LIMIT') return res.status(409).json({ error: T(req, `at most ${MAX_VERSIONS} versions per diagram: delete old ones first`, `${MAX_VERSIONS} versions au plus par diagramme : supprimez d'abord d'anciennes versions`), limit: true })
@@ -488,8 +556,10 @@ app.post('/exports', chatCors, exportBody, async (req, res) => {
   if (!name || !ExportStore.validFormat(format)) return res.status(400).json({ error: T(req, 'Invalid name or format', 'Nom ou format invalide') })
   if (!ExportStore.validContent(format, req.body)) return res.status(400).json({ error: T(req, 'The file does not match its format', 'Le fichier ne correspond pas à son format') })
   try {
+    await assertRoom({ dir: exportsStore.dir, maxBytes: LIMITS.exportsMaxBytes, kind: 'exports', adding: req.body.length })
     res.json({ file: await exportsStore.save(name, format, req.body) })
   } catch (err) {
+    if (err.code === 'QUOTA') return res.status(507).json({ error: quotaMessage(err, langOf(req)), limit: true })
     log('[exports] erreur :', err.message)
     res.status(500).json({ error: storageError(req, err, exportsStore.dir, T(req, 'The server could not save the file', "Le serveur n'a pas pu enregistrer le fichier")) })
   }
@@ -544,7 +614,8 @@ const httpServer = app.listen(PORT, HOST, (err) => {
     log(`ATTENTION : MCP_AUTH=off, /mcp est ouvert sans jeton sous le nom ${publicHosts}.`)
     log('Quiconque atteint cette adresse peut piloter l\'éditeur, utiliser les clés d\'API du serveur et lire les diagrammes.')
   }
-  if (!RELAY) log(BROWSER_KEYS ? 'Clés API du navigateur refusées (BROWSER_KEYS=off).' : 'Clés API du navigateur refusées : le serveur a ses propres clés (BROWSER_KEYS=on pour les accepter aussi).')
+  if (!RELAY) log('Clés API du navigateur refusées (BROWSER_KEYS=on pour les accepter).')
+  else log(`Clés API du navigateur acceptées. Garde du relais : mode ${RELAY_POLICY.strict ? 'strict' : 'standard'}, adresses déclarées : ${[...RELAY_POLICY.endpoints].join(', ') || 'aucune'}.`)
   log(`Origines de l'éditeur autorisées : ${ALLOWED_ORIGINS.join(', ')}`)
   if (renderer) {
     log(`Mode sans navigateur actif : navigateur ${HEADLESS.cdpUrl}, éditeur ${HEADLESS.editorUrl}, fermeture après ${HEADLESS.idleMs / 1000} s sans appel.`)
@@ -554,6 +625,9 @@ const httpServer = app.listen(PORT, HOST, (err) => {
     })
   }
   for (const warning of chat.warnings) log(`Attention : ${warning}`)
+  for (const warning of LIMITS.warnings) log(`Attention : ${warning}`)
+  const shown = (n, unit = '') => (n ? `${n}${unit}` : 'sans limite')
+  log(`Limites : ${shown(LIMITS.chatConcurrent)} conversation(s) à la fois, ${shown(LIMITS.chatRate, '/min')} par adresse sur /chat, ${shown(LIMITS.diagramsMaxCount)} diagrammes, ${shown(LIMITS.storageMaxBytes / 1048576, ' Mo')} pour les diagrammes, ${shown(LIMITS.exportsMaxBytes / 1048576, ' Mo')} pour les exports`)
   log(
     chat.enabled
       ? `Chat intégré actif : ${chat.models.map((m) => m.key).join(', ')} (par défaut ${chat.defaultKey})`

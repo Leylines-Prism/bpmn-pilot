@@ -8,7 +8,7 @@ import { join, relative, isAbsolute, sep } from 'node:path'
 import fc from 'fast-check'
 import { safeBaseName } from '../mcp/files.js'
 import { DiagramStore } from '../mcp/diagrams.js'
-import { isForbiddenAddress } from '../mcp/relay-guard.js'
+import { classifyAddress, isForbiddenAddress } from '../mcp/relay-guard.js'
 
 const RUNS = { numRuns: 2000 }
 const DIR = join('srv', 'data')
@@ -76,34 +76,56 @@ test('validId accepts every id the server can create', () => {
   )
 })
 
-// Liste de référence, tenue par Node, des adresses que le relais doit refuser.
-const forbidden = new BlockList()
-forbidden.addSubnet('169.254.0.0', 16, 'ipv4')
-forbidden.addSubnet('fe80::', 10, 'ipv6')
-forbidden.addAddress('fd00:ec2::254', 'ipv6')
-forbidden.addSubnet('::ffff:a9fe:0', 112, 'ipv6') // ::ffff:169.254.x.x
-forbidden.addSubnet('::a9fe:0', 112, 'ipv6') // ::169.254.x.x
-forbidden.addSubnet('64:ff9b::a9fe:0', 112, 'ipv6') // NAT64
+// Listes de référence, tenues par Node, des adresses que le relais refuse toujours (forbidden)
+// ou seulement quand elles ne sont pas déclarées (internal). Chaque plage IPv4 vaut aussi dans
+// ses écritures IPv6 : ::ffff:a.b.c.d, ::a.b.c.d, NAT64 64:ff9b::a.b.c.d et 6to4 2002:abcd:efgh::.
+const FORBIDDEN_V4 = [['0.0.0.0', 8], ['169.254.0.0', 16], ['224.0.0.0', 4], ['240.0.0.0', 4]]
+const INTERNAL_V4 = [['127.0.0.0', 8], ['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['100.64.0.0', 10], ['192.0.0.0', 24], ['198.18.0.0', 15]]
+function referenceList(v4Ranges, v6Ranges) {
+  const list = new BlockList()
+  for (const [net, bits] of v4Ranges) {
+    const [a, b, c, d] = net.split('.').map(Number)
+    const hex = `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
+    list.addSubnet(net, bits, 'ipv4')
+    list.addSubnet(`::ffff:${hex}`, 96 + bits, 'ipv6')
+    list.addSubnet(`::${hex}`, 96 + bits, 'ipv6')
+    list.addSubnet(`64:ff9b::${hex}`, 96 + bits, 'ipv6')
+    list.addSubnet(`2002:${hex}::`, 16 + bits, 'ipv6')
+  }
+  for (const [net, bits] of v6Ranges) list.addSubnet(net, bits, 'ipv6')
+  return list
+}
+const forbiddenList = referenceList(FORBIDDEN_V4, [['fe80::', 10], ['ff00::', 8], ['fd00:ec2::254', 128]])
+const internalList = referenceList(INTERNAL_V4, [['fc00::', 7], ['fec0::', 10]])
+const loopbackV6 = new BlockList()
+loopbackV6.addAddress('::1', 'ipv6')
+function referenceClass(ip, family) {
+  if (family === 'ipv6' && loopbackV6.check(ip, 'ipv6')) return 'internal' // ::1, avant ::0.0.0.0/104
+  if (forbiddenList.check(ip, family)) return 'forbidden'
+  return internalList.check(ip, family) ? 'internal' : 'public'
+}
 
-const linkLocalV4 = fc.tuple(fc.nat(255), fc.nat(255)).map(([c, d]) => `169.254.${c}.${d}`)
-const anyV4 = fc.oneof(fc.ipV4(), linkLocalV4)
+const privateV4 = fc.constantFrom('127', '10', '172.20', '192.168', '100.100', '169.254', '0', '224', '198.19')
+  .chain((prefix) => fc.array(fc.nat(255), { minLength: 4 - prefix.split('.').length, maxLength: 4 - prefix.split('.').length }).map((rest) => [prefix, ...rest].join('.')))
+const anyV4 = fc.oneof(fc.ipV4(), privateV4)
 
-test('isForbiddenAddress matches the reference list for any IPv4 address', () => {
+test('classifyAddress matches the reference lists for any IPv4 address', () => {
   fc.assert(
     fc.property(anyV4, (ip) => {
-      assert.equal(isForbiddenAddress(ip), forbidden.check(ip, 'ipv4'), ip)
+      assert.equal(classifyAddress(ip), referenceClass(ip, 'ipv4'), ip)
+      assert.equal(isForbiddenAddress(ip), referenceClass(ip, 'ipv4') === 'forbidden', ip)
     }),
     RUNS,
   )
 })
 
-test('isForbiddenAddress matches the reference list for any IPv6 address', () => {
-  const linkLocalV6 = fc
-    .tuple(fc.integer({ min: 0xfe80, max: 0xfebf }), fc.array(fc.nat(0xffff), { minLength: 7, maxLength: 7 }))
+test('classifyAddress matches the reference lists for any IPv6 address', () => {
+  const special = fc
+    .tuple(fc.constantFrom(0xfe80, 0xfebf, 0xfc00, 0xfd12, 0xff02, 0xfec0, 0x2002), fc.array(fc.nat(0xffff), { minLength: 7, maxLength: 7 }))
     .map(([first, rest]) => [first, ...rest].map((g) => g.toString(16)).join(':'))
   fc.assert(
-    fc.property(fc.oneof(fc.ipV6(), linkLocalV6), (ip) => {
-      assert.equal(isForbiddenAddress(ip), forbidden.check(ip, 'ipv6'), ip)
+    fc.property(fc.oneof(fc.ipV6(), special), (ip) => {
+      assert.equal(classifyAddress(ip), referenceClass(ip, 'ipv6'), ip)
     }),
     RUNS,
   )
@@ -114,10 +136,13 @@ test('isForbiddenAddress gives the same answer in every notation of an IPv4 addr
     fc.property(anyV4, fc.boolean(), (ip, upper) => {
       const [a, b, c, d] = ip.split('.').map(Number)
       const hex = `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
-      const expected = isForbiddenAddress(ip)
-      for (let form of [`::ffff:${ip}`, `::ffff:${hex}`, `[::ffff:${hex}]`, `0:0:0:0:0:ffff:${hex}`, `::${ip}`, `64:ff9b::${hex}`, `64:ff9b::${ip}`]) {
+      const expected = classifyAddress(ip)
+      const forms = [`::ffff:${ip}`, `::ffff:${hex}`, `[::ffff:${hex}]`, `0:0:0:0:0:ffff:${hex}`, `64:ff9b::${hex}`, `64:ff9b::${ip}`, `2002:${hex}::1`]
+      // ::a.b.c.d : sauf ::0.0.0.0 (« :: ») et ::0.0.0.1 (« ::1 »), qui ont leur propre sens en IPv6.
+      if (a !== 0) forms.push(`::${ip}`)
+      for (let form of forms) {
         if (upper) form = form.toUpperCase()
-        assert.equal(isForbiddenAddress(form), expected, form)
+        assert.equal(classifyAddress(form), expected, form)
       }
     }),
     RUNS,

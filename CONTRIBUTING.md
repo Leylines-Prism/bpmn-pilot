@@ -86,10 +86,12 @@ a commit that main has already published therefore leaves the stable page on the
 To avoid that, release in this order:
 
 1. Open a pull request that bumps the version in `package.json`, `package-lock.json`,
-   `mcp/package.json`, `mcp/package-lock.json` and the three image lines of
-   `docker-compose.image.yml` (editor, mcp and data-init). The MCP server announces the version of
-   `mcp/package.json` to clients and directories, and a test fails if it differs from the
-   application's.
+   `mcp/package.json`, `mcp/package-lock.json`, `relay/package.json`, the image lines of
+   `docker-compose.image.yml` and `docker-compose.headless.yml`, and the pinned
+   `npx -y bpmn-pilot-mcp@X.Y.Z` commands (`.claude-plugin/marketplace.json` and the READMEs). The
+   MCP server announces the version of `mcp/package.json` to clients and directories, and the
+   relay is installed at the pinned version: `test/version.test.mjs` fails if any of them differs
+   from the application's.
 2. Once its checks pass, publish the release with the pull request's branch as its target (not
    main). The tag builds the Docker images and publishes the stable page from that commit.
 3. Merge the pull request. The merge is a new commit, so the site is published again, with the

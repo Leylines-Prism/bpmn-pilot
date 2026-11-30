@@ -216,7 +216,11 @@ Les outils s'exécutent dans un onglet de l'éditeur, qui doit seulement rester 
 > mais la publier revient à ouvrir à tous un service sans authentification : vos clés API peuvent
 > être utilisées ou volées, et les diagrammes stockés dans le conteneur (les fichiers BPMN de « Mes
 > diagrammes ») peuvent être lus ou supprimés. Par défaut, elle ne répond que sur cette machine
-> (`127.0.0.1`). Toute exposition sur internet se fait à vos risques.
+> (`127.0.0.1`). Toute personne qui atteint le serveur est considérée comme autorisée : le réseau est
+> la frontière de confiance, et `MCP_TOKEN` protège `/mcp` seulement. Pour une petite équipe, un réseau
+> privé avec des règles d'accès (ACL) ; pour un accès à distance, un VPN ou un tunnel chiffré limité aux
+> personnes et aux appareils autorisés. Il n'y a pas d'accès invité. Toute exposition sur internet se
+> fait à vos risques.
 
 ## L'utiliser en ligne
 
@@ -248,10 +252,10 @@ contexte : aucune clé API n'est saisie dans la page.
 1. Installez le relais dans votre agent :
    - **Claude Desktop** : téléchargez `bpmn-pilot.mcpb` dans la [dernière version publiée](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      et double-cliquez dessus. Claude Desktop exécute lui-même le relais : pas de Node.js à installer.
-   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, ou le plugin, qui ajoute
+   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp@1.4.8`, ou le plugin, qui ajoute
      une compétence (skill) qui relit la demande, dessine, contrôle et compare le dessin à la demande :
      `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
-   - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+   - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp@1.4.8"] }`
      dans leurs réglages MCP (Node.js 20 ou plus).
 2. Dans l'éditeur, ouvrez le **Co-pilote IA**, choisissez **Agent MCP**, cliquez sur l'état MCP et activez **Agent local**. Jusque-là, la
    page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser
@@ -446,8 +450,9 @@ Ne collez jamais de clé.
 ## Le joindre depuis d'autres machines
 
 Le conteneur sert du HTTP simple sur `127.0.0.1:8080`, pour cette machine seulement. Pour l'utiliser
-depuis vos autres appareils, gardez-le sur un réseau privé : [Tailscale Serve](https://tailscale.com/kb/1312/serve),
-par exemple, lui donne une adresse HTTPS que seules les machines de votre tailnet peuvent joindre.
+depuis vos autres appareils, gardez-le sur un réseau privé : votre propre réseau local, ou un VPN ou
+un tunnel chiffré qui lui donne une adresse HTTPS joignable par vos seules machines, jamais un port
+ouvert sur internet.
 Donnez ensuite son nouveau nom à l'éditeur, dans le fichier `.env` à côté du fichier Compose, et
 ajoutez un jeton `MCP_TOKEN=...` (la fenêtre « Connecter un agent » en génère un ; depuis le code
 source, il va dans `mcp/.env`). Le jeton est obligatoire ici : dès que `MCP_ALLOWED_HOSTS` contient un
@@ -566,14 +571,25 @@ répond `"browser": true` quand le serveur joint Chromium.
 `docker-compose.image.yml` (ou `mcp/.env` depuis le code source). La clé reste sur le serveur et
 n'arrive jamais au navigateur.
 
-**Des clés dans le compose coupent la saisie dans le navigateur.** Dès que le serveur a sa propre clé
-ou son propre modèle (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…), la
-fenêtre Options du co-pilote ne propose plus que « Modèles du serveur » : ni choix de fournisseur, ni
-champ de clé API. Le serveur refuse aussi toute clé ou adresse de fournisseur envoyée par une page :
-aucune clé API ne reste dans un navigateur. Pour laisser les utilisateurs ajouter aussi leurs propres
-fournisseurs (Ollama sur leur machine, par exemple), réglez `BROWSER_KEYS=on`. Sans clé sur le
-serveur, une clé saisie dans Options est gardée dans le navigateur comme ci-dessous, puis envoyée à
-chaque message à votre serveur, qui la transmet au fournisseur sans l'enregistrer.
+**La saisie de clés dans le navigateur est coupée par défaut.** La fenêtre Options du co-pilote ne
+propose que « Modèles du serveur », ceux des clés et modèles du compose (`ANTHROPIC_API_KEY`,
+`MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…). Le serveur refuse toute clé ou adresse de
+fournisseur envoyée par une page : aucune clé API ne reste dans un navigateur. Pour laisser les
+utilisateurs choisir leurs propres fournisseurs, réglez `BROWSER_KEYS=on`. Une clé saisie dans
+Options est alors gardée dans le navigateur comme ci-dessous, puis envoyée à chaque message à votre
+serveur, qui la transmet au fournisseur sans l'enregistrer.
+
+**Adresses que le serveur accepte de joindre pour une page** (avec `BROWSER_KEYS=on`). Le serveur
+appelle l'adresse de fournisseur réglée dans Options : il ne joint que des fournisseurs publics en
+HTTPS. La machine elle-même, le réseau local et les autres conteneurs (127.0.0.1, 10.x, 172.16-31.x,
+192.168.x, fc00::/7…) sont refusés, comme les services de métadonnées des hébergeurs cloud. Un
+serveur de modèles local (Ollama, LiteLLM, vLLM) se déclare par son nom et son port dans
+`RELAY_ENDPOINTS`, par exemple `RELAY_ENDPOINTS=ollama:11434` ou
+`RELAY_ENDPOINTS=host.docker.internal:11434,192.168.1.20:8000` : il est alors joint, en HTTP si
+besoin. `RELAY_MODE=strict` limite le serveur aux seules adresses de cette liste, fournisseurs
+publics compris (`RELAY_ENDPOINTS=api.mistral.ai:443,ollama:11434`). Le nom est résolu au moment de
+la connexion et la connexion part vers l'adresse vérifiée, et les redirections ne sont pas suivies.
+Les modèles réglés dans le compose ne passent pas par ce contrôle.
 
 **Dans le navigateur** (la version en ligne, ou les clés saisies dans Options) :
 
@@ -601,12 +617,17 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
 |---|---|
 | `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`… (`mcp/.env`) | Clés API du co-pilote IA. Voir `mcp/.env.example`. |
 | `MCP_TOKEN` (`mcp/.env`) | Jeton que les agents doivent envoyer. La fenêtre « Connecter un agent » en génère un. Obligatoire quand `MCP_ALLOWED_HOSTS` contient un autre nom que localhost. |
-| `BROWSER_KEYS` (`mcp/.env`) | Clés API saisies dans le navigateur. Vide (par défaut) : coupées dès que le serveur a ses propres clés ou modèles, Options ne propose alors que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. |
+| `BROWSER_KEYS` (`mcp/.env`) | Clés API saisies dans le navigateur. Vide (par défaut) ou `off` : refusées, Options ne propose que les modèles du serveur. `on` les accepte aussi. |
+| `RELAY_ENDPOINTS` (`mcp/.env`) | Avec `BROWSER_KEYS=on` : serveurs de modèles locaux ou privés que le serveur peut joindre pour une page, en `nom:port` séparés par des virgules (`ollama:11434,192.168.1.20:8000`). Vide (par défaut) : fournisseurs publics en HTTPS seulement. |
+| `RELAY_MODE` (`mcp/.env`) | `standard` (par défaut) : fournisseurs publics en HTTPS, plus `RELAY_ENDPOINTS`. `strict` : seulement les adresses de `RELAY_ENDPOINTS`. |
 | `MCP_AUTH` (`mcp/.env`) | `off` ouvre `/mcp` sans jeton sous un autre nom que localhost. Seulement sur un réseau de confiance, ou derrière un proxy qui authentifie `/mcp`. |
+| `CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT` (`mcp/.env`) | Limites du Co-pilote IA : conversations en cours en même temps (4), requêtes par minute et par adresse sur `/chat` (30). Au-delà, le serveur répond 503 ou 429. `0` coupe une limite. |
+| `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`, `EXPORTS_MAX_MB` (`mcp/.env`) | Quotas de stockage : diagrammes dans Mes diagrammes (500), Mo pris par les diagrammes et leurs versions (1024), Mo pris par le dossier des exports (1024). Au-delà, l'enregistrement est refusé avec un message, rien n'est supprimé. `0` coupe un quota. |
+| `TRUST_PROXY` | Proxys de confiance pour l'adresse du client, en syntaxe Express. Les fichiers compose règlent `uniquelocal` : le serveur n'est joint que par le nginx de l'éditeur. Vide : l'adresse de la connexion. |
 | `BPMN_PORT` | Port du site (8080 par défaut). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | L'adresse et le nom du site quand il est servi sous un nom de domaine (voir plus haut). |
 | `BPMN_BIND` | Interface réseau où le site écoute (`127.0.0.1` par défaut). `0.0.0.0` l'ouvre à votre réseau, sans HTTPS. |
-| `BPMN_DATA_DIR` | Dossier des fichiers du serveur, Mes diagrammes et exports (`./bpmn-data` par défaut). Dans un outil de gestion de conteneurs, un chemin absolu. |
+| `BPMN_DATA_DIR` | Dossier des fichiers du serveur, Mes diagrammes et exports (`./bpmn-data` par défaut). Dans un outil de gestion de conteneurs, un chemin absolu. Pour le sauvegarder, voir [docs/backup.fr.md](docs/backup.fr.md). |
 | `PUID`, `PGID` | Utilisateur et groupe du serveur, propriétaires du dossier de données (1000 par défaut). |
 | `SHOWCASE` | `off` coupe la page vitrine (`about.html`) et ses fonds d'écran. Le logo de la barre d'outils ouvre alors la fenêtre « Votre avis ». `on` par défaut. |
 | `MCP_HEADLESS` (`mcp/.env`) | `on` active le [mode sans écran](#sans-navigateur-ouvert-mode-sans-écran). Coupé par défaut ; `docker-compose.headless.yml` le règle. `HEADLESS_BROWSER_URL` (`http://renderer:9222`) et `HEADLESS_EDITOR_URL` (`http://editor:8080`) ne changent que pour un montage sur mesure. |

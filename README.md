@@ -208,8 +208,11 @@ The tools run in an editor tab, which only needs to stay open.
 > version has no login. The risk stays limited, but publishing it means
 > a service open to anyone without authentication: your API keys can be used or stolen, and the
 > diagrams stored in the container (the BPMN files of "My diagrams") can be read or deleted. By
-> default it only answers on this machine (`127.0.0.1`). Any exposure to the internet is at your own
-> risk.
+> default it only answers on this machine (`127.0.0.1`). Anyone who reaches the server is treated as
+> authorized: the network is the trust boundary, and `MCP_TOKEN` only protects `/mcp`. For a small
+> team, use a private network with access rules (ACL); for remote access, a VPN or an encrypted tunnel
+> limited to authorized people and devices. There is no guest access. Any exposure to the internet is
+> at your own risk.
 
 ## Use it online
 
@@ -239,10 +242,10 @@ no API key is entered in the page.
 1. Install the relay in your agent:
    - **Claude Desktop**: download `bpmn-pilot.mcpb` from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      and double-click it. Claude Desktop runs the relay itself: no Node.js to install.
-   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, or the plugin, which adds
+   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp@1.4.8`, or the plugin, which adds
      a skill that reviews the request, draws, checks and compares the drawing with the request:
      `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
-   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp@1.4.8"] }`
      in their MCP settings (Node.js 20 or later).
 2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
    no connection to your computer. Chrome and Edge ask once to allow access to the local network:
@@ -419,8 +422,9 @@ form. Never paste a key.
 ## Reach it from other machines
 
 The container serves plain HTTP on `127.0.0.1:8080`, for this machine only. To use it from your
-other devices, keep it on a private network: [Tailscale Serve](https://tailscale.com/kb/1312/serve),
-for example, gives it an HTTPS address that only the machines of your tailnet can reach. Then tell
+other devices, keep it on a private network: your own local network, or a VPN or an encrypted
+tunnel that gives it an HTTPS address only your machines can reach, never a port open to the
+internet. Then tell
 the editor its new name, in the `.env` file next to the Compose file, and add a token
 `MCP_TOKEN=...` (the "Connect an agent" window generates one; from the source code, it goes in
 `mcp/.env`). The token is required here: as soon as `MCP_ALLOWED_HOSTS` holds a name other than
@@ -534,13 +538,23 @@ answers `"browser": true` when the server reaches Chromium.
 `docker-compose.image.yml` (or `mcp/.env` from the source code). The key stays on the server and never
 reaches the browser.
 
-**Keys in the compose turn off keys in the browser.** As soon as the server has a key or a model of
-its own (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODELS`…), the co-pilot's
-Options window only offers "Server models": no provider to pick, no API key field. The server also
-refuses any key or provider address sent by a page, so no API key stays in a browser. To let users
-add their own providers as well (Ollama on their machine, for example), set `BROWSER_KEYS=on`.
-Without any server key, keys typed in Options are kept in the browser as below, then sent with each
-message to your server, which passes them on to the provider without storing them.
+**Keys typed in the browser are off by default.** The co-pilot's Options window only offers "Server
+models", those of the keys and models in the compose (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`,
+`OPENAI_API_KEY`, `OPENAI_MODELS`…). The server refuses any key or provider address sent by a page,
+so no API key stays in a browser. To let users pick their own providers, set `BROWSER_KEYS=on`. Keys
+typed in Options are then kept in the browser as below, and sent with each message to your server,
+which passes them on to the provider without storing them.
+
+**Addresses the server agrees to reach for a page** (with `BROWSER_KEYS=on`). The server calls the
+provider address set in Options: it only reaches public providers over HTTPS. The machine itself,
+the local network and the other containers (127.0.0.1, 10.x, 172.16-31.x, 192.168.x, fc00::/7…) are
+refused, as are the metadata services of cloud hosts. A local model server (Ollama, LiteLLM, vLLM)
+is declared by its name and port in `RELAY_ENDPOINTS`, for example `RELAY_ENDPOINTS=ollama:11434` or
+`RELAY_ENDPOINTS=host.docker.internal:11434,192.168.1.20:8000`: it is then reached, over HTTP if
+needed. `RELAY_MODE=strict` limits the server to the addresses of that list only, public providers
+included (`RELAY_ENDPOINTS=api.mistral.ai:443,ollama:11434`). The name is resolved when connecting
+and the connection goes to the checked address, and redirects are not followed. Models set in the
+compose do not go through this check.
 
 **In the browser** (the online version, or keys typed in Options):
 
@@ -566,12 +580,17 @@ it), unless the table says `mcp/.env`, then run `docker compose up -d --build`.
 |---|---|
 | `MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`… (`mcp/.env`) | API keys for the AI co-pilot. See `mcp/.env.example`. |
 | `MCP_TOKEN` (`mcp/.env`) | Token that agents must send. The "Connect an agent" window generates one. Required when `MCP_ALLOWED_HOSTS` holds a name other than localhost. |
-| `BROWSER_KEYS` (`mcp/.env`) | API keys typed in the browser. Empty (default): turned off as soon as the server has its own keys or models, Options then only offers the server models. `on` accepts them as well, `off` always refuses them. |
+| `BROWSER_KEYS` (`mcp/.env`) | API keys typed in the browser. Empty (default) or `off`: refused, Options only offers the server models. `on` accepts them as well. |
+| `RELAY_ENDPOINTS` (`mcp/.env`) | With `BROWSER_KEYS=on`: local or private model servers the server may reach for a page, as `name:port` separated by commas (`ollama:11434,192.168.1.20:8000`). Empty (default): public providers over HTTPS only. |
+| `RELAY_MODE` (`mcp/.env`) | `standard` (default): public providers over HTTPS, plus `RELAY_ENDPOINTS`. `strict`: only the addresses in `RELAY_ENDPOINTS`. |
 | `MCP_AUTH` (`mcp/.env`) | `off` opens `/mcp` without a token under a name other than localhost. Only on a network you trust, or behind a proxy that authenticates `/mcp`. |
+| `CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT` (`mcp/.env`) | AI co-pilot limits: conversations in progress at the same time (4), requests per minute and per address on `/chat` (30). Past them, the server answers 503 or 429. `0` turns a limit off. |
+| `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`, `EXPORTS_MAX_MB` (`mcp/.env`) | Storage quotas: diagrams in My diagrams (500), MB taken by the diagrams and their versions (1024), MB taken by the exports folder (1024). Past them, a save is refused with a message, nothing is deleted. `0` turns a quota off. |
+| `TRUST_PROXY` | Proxies trusted to give the client address, in Express syntax. The compose files set `uniquelocal`: the server is only reached through the editor's nginx. Empty: the address of the connection. |
 | `BPMN_PORT` | Port of the site (8080 by default). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | The address and name of the site when it is served under a domain name (see above). |
 | `BPMN_BIND` | Network interface the site listens on (`127.0.0.1` by default). `0.0.0.0` opens it to your network, without HTTPS. |
-| `BPMN_DATA_DIR` | Folder of the server files, My diagrams and exports (`./bpmn-data` by default). In a container manager, an absolute path. |
+| `BPMN_DATA_DIR` | Folder of the server files, My diagrams and exports (`./bpmn-data` by default). In a container manager, an absolute path. To back it up, see [docs/backup.md](docs/backup.md). |
 | `PUID`, `PGID` | User and group the server runs as, and that own the data folder (1000 by default). |
 | `SHOWCASE` | `off` turns off the showcase page (`about.html`) and its wallpapers. The logo in the toolbar then opens the Feedback window. `on` by default. |
 | `MCP_HEADLESS` (`mcp/.env`) | `on` turns on the [headless mode](#without-an-open-browser-headless-mode). Off by default; `docker-compose.headless.yml` sets it. `HEADLESS_BROWSER_URL` (`http://renderer:9222`) and `HEADLESS_EDITOR_URL` (`http://editor:8080`) only change with a custom setup. |
