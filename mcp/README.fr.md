@@ -175,7 +175,7 @@ locaux, et relaie les mêmes outils et prompts que `server.js` (partagés dans `
 ni diagrammes enregistrés, ni dossier d'exports, ni mode sans écran : il n'écrit rien sur le disque.
 
 `npm run build:relay` à la racine le réunit en un seul fichier, `relay/dist/bpmn-pilot-mcp.mjs`, publié
-sur npm sous le nom `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp`). `npm run pack:mcpb` construit aussi
+sur npm sous le nom `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp@1.4.8`). `npm run pack:mcpb` construit aussi
 l'extension Claude Desktop `relay/dist/bpmn-pilot.mcpb`, jointe à chaque release. La page s'y relie une
 fois **Agent local** activé dans sa fenêtre « Connecter un agent ». Pour l'essayer avec
 `npm run dev:online`, lancez-le avec `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.

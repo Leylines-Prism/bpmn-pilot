@@ -216,7 +216,11 @@ Les outils s'exécutent dans un onglet de l'éditeur, qui doit seulement rester 
 > mais la publier revient à ouvrir à tous un service sans authentification : vos clés API peuvent
 > être utilisées ou volées, et les diagrammes stockés dans le conteneur (les fichiers BPMN de « Mes
 > diagrammes ») peuvent être lus ou supprimés. Par défaut, elle ne répond que sur cette machine
-> (`127.0.0.1`). Toute exposition sur internet se fait à vos risques.
+> (`127.0.0.1`). Toute personne qui atteint le serveur est considérée comme autorisée : le réseau est
+> la frontière de confiance, et `MCP_TOKEN` protège `/mcp` seulement. Pour une petite équipe, un réseau
+> privé avec des règles d'accès (ACL) ; pour un accès à distance, un VPN ou un tunnel chiffré limité aux
+> personnes et aux appareils autorisés. Il n'y a pas d'accès invité. Toute exposition sur internet se
+> fait à vos risques.
 
 ## L'utiliser en ligne
 
@@ -248,10 +252,10 @@ contexte : aucune clé API n'est saisie dans la page.
 1. Installez le relais dans votre agent :
    - **Claude Desktop** : téléchargez `bpmn-pilot.mcpb` dans la [dernière version publiée](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      et double-cliquez dessus. Claude Desktop exécute lui-même le relais : pas de Node.js à installer.
-   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, ou le plugin, qui ajoute
+   - **Claude Code** : `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp@1.4.8`, ou le plugin, qui ajoute
      une compétence (skill) qui relit la demande, dessine, contrôle et compare le dessin à la demande :
      `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
-   - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+   - **Cursor, VS Code et les autres clients MCP** : `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp@1.4.8"] }`
      dans leurs réglages MCP (Node.js 20 ou plus).
 2. Dans l'éditeur, ouvrez le **Co-pilote IA**, choisissez **Agent MCP**, cliquez sur l'état MCP et activez **Agent local**. Jusque-là, la
    page n'ouvre aucune connexion vers votre ordinateur. Chrome et Edge demandent une fois d'autoriser
@@ -446,8 +450,9 @@ Ne collez jamais de clé.
 ## Le joindre depuis d'autres machines
 
 Le conteneur sert du HTTP simple sur `127.0.0.1:8080`, pour cette machine seulement. Pour l'utiliser
-depuis vos autres appareils, gardez-le sur un réseau privé : [Tailscale Serve](https://tailscale.com/kb/1312/serve),
-par exemple, lui donne une adresse HTTPS que seules les machines de votre tailnet peuvent joindre.
+depuis vos autres appareils, gardez-le sur un réseau privé : votre propre réseau local, ou un VPN ou
+un tunnel chiffré qui lui donne une adresse HTTPS joignable par vos seules machines, jamais un port
+ouvert sur internet.
 Donnez ensuite son nouveau nom à l'éditeur, dans le fichier `.env` à côté du fichier Compose, et
 ajoutez un jeton `MCP_TOKEN=...` (la fenêtre « Connecter un agent » en génère un ; depuis le code
 source, il va dans `mcp/.env`). Le jeton est obligatoire ici : dès que `MCP_ALLOWED_HOSTS` contient un

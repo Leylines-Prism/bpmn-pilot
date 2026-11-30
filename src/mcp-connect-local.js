@@ -5,11 +5,14 @@
 
 import { T } from './i18n/lang.js'
 import { addDialogClose } from './dialog-close.js'
+import { version as RELAY_VERSION } from '../relay/package.json'
 
 const LOCAL_MCP_KEY = 'bpmn-editor-local-mcp'
 const AGENT_KEY = 'bpmn-editor-mcp-agent'
 const MCPB_URL = 'https://github.com/Leylines-Prism/bpmn-pilot/releases/latest/download/bpmn-pilot.mcpb'
-const NPX = ['-y', 'bpmn-pilot-mcp']
+// Version du relais fixée : npx lance exactement le paquet publié avec cette version de l'éditeur,
+// pas une version plus récente qui n'aurait pas été relue.
+const NPX = ['-y', `bpmn-pilot-mcp@${RELAY_VERSION}`]
 
 export function localMcpWanted() {
   try { return localStorage.getItem(LOCAL_MCP_KEY) === '1' } catch { return false }

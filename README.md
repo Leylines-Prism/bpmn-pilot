@@ -208,8 +208,11 @@ The tools run in an editor tab, which only needs to stay open.
 > version has no login. The risk stays limited, but publishing it means
 > a service open to anyone without authentication: your API keys can be used or stolen, and the
 > diagrams stored in the container (the BPMN files of "My diagrams") can be read or deleted. By
-> default it only answers on this machine (`127.0.0.1`). Any exposure to the internet is at your own
-> risk.
+> default it only answers on this machine (`127.0.0.1`). Anyone who reaches the server is treated as
+> authorized: the network is the trust boundary, and `MCP_TOKEN` only protects `/mcp`. For a small
+> team, use a private network with access rules (ACL); for remote access, a VPN or an encrypted tunnel
+> limited to authorized people and devices. There is no guest access. Any exposure to the internet is
+> at your own risk.
 
 ## Use it online
 
@@ -239,10 +242,10 @@ no API key is entered in the page.
 1. Install the relay in your agent:
    - **Claude Desktop**: download `bpmn-pilot.mcpb` from the [latest release](https://github.com/Leylines-Prism/bpmn-pilot/releases/latest)
      and double-click it. Claude Desktop runs the relay itself: no Node.js to install.
-   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp`, or the plugin, which adds
+   - **Claude Code**: `claude mcp add bpmn-pilot -- npx -y bpmn-pilot-mcp@1.4.8`, or the plugin, which adds
      a skill that reviews the request, draws, checks and compares the drawing with the request:
      `claude plugin marketplace add Leylines-Prism/bpmn-pilot && claude plugin install bpmn-pilot@bpmn-pilot`
-   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp"] }`
+   - **Cursor, VS Code and other MCP clients**: `{ "command": "npx", "args": ["-y", "bpmn-pilot-mcp@1.4.8"] }`
      in their MCP settings (Node.js 20 or later).
 2. In the editor, open the **AI co-pilot**, pick **MCP agent**, click the MCP state and turn on **Local agent**. Until then, the page opens
    no connection to your computer. Chrome and Edge ask once to allow access to the local network:
@@ -419,8 +422,9 @@ form. Never paste a key.
 ## Reach it from other machines
 
 The container serves plain HTTP on `127.0.0.1:8080`, for this machine only. To use it from your
-other devices, keep it on a private network: [Tailscale Serve](https://tailscale.com/kb/1312/serve),
-for example, gives it an HTTPS address that only the machines of your tailnet can reach. Then tell
+other devices, keep it on a private network: your own local network, or a VPN or an encrypted
+tunnel that gives it an HTTPS address only your machines can reach, never a port open to the
+internet. Then tell
 the editor its new name, in the `.env` file next to the Compose file, and add a token
 `MCP_TOKEN=...` (the "Connect an agent" window generates one; from the source code, it goes in
 `mcp/.env`). The token is required here: as soon as `MCP_ALLOWED_HOSTS` holds a name other than

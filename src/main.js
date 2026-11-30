@@ -251,8 +251,11 @@ const processName = setupProcessName(modeler, { getName: baseName, nameInput })
 const diagramPlan = setupDiagramPlan(modeler, { button: document.getElementById('btn-plan'), processName })
 
 // Onglet invisible du mode sans navigateur (version Docker) : le serveur l'ouvre avec ?headless=<clé>.
-// Il part d'un diagramme vide, sans reprendre le travail gardé par ce navigateur.
+// Il part d'un diagramme vide, sans reprendre le travail gardé par ce navigateur. La version en
+// ligne n'a pas d'onglet invisible et ignore ce paramètre : un lien piégé ne doit pas lui faire
+// remplacer la sauvegarde automatique par un diagramme vide.
 const HEADLESS_KEY = (() => {
+  if (import.meta.env.MODE === 'online') return null
   try {
     const key = new URLSearchParams(location.search).get('headless')
     return key && /^[0-9a-f]{32}$/.test(key) ? key : null
