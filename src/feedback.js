@@ -181,7 +181,7 @@ export function setupFeedback({ container, env = import.meta.env, sealed = SEALE
             : `<a class="choice" href="${esc(c.url)}" target="_blank" rel="noopener" data-choice="${esc(c.icon)}">${inner}</a>`
         })
         .join('')}
-      <a class="choice" href="${SUPPORT_URL}" target="_blank" rel="noopener" data-support="avis"><span class="choice-icon icon-support">${CUP_ICON}</span><span class="choice-text"><strong>${T('Buy the author a coffee', "Offrir un café à l'auteur")}</strong><span>${T('If the editor is useful to you, a small thank-you on Ko-fi.', 'Si l\'éditeur vous rend service, un petit merci sur Ko-fi.')}</span></span><span class="choice-go">${CHEVRON}</span></a>
+      <a class="choice" href="${SUPPORT_URL}" target="_blank" rel="noopener" data-support="avis"><span class="choice-icon icon-support">${CUP_ICON}</span><span class="choice-text"><strong>${T('Buy the author a coffee', "Offrir un café à l'auteur")}</strong><span>${T('If the editor is useful to you, a small thank-you on <span class="nowrap">Ko-fi</span>.', 'Si l\'éditeur vous rend service, un petit merci sur <span class="nowrap">Ko-fi</span>.')}</span></span><span class="choice-go">${CHEVRON}</span></a>
       <div class="actions">
         <span class="grow"></span>
         <button type="submit" class="btn" value="close">${T('Close', 'Fermer')}</button>

@@ -13,7 +13,8 @@ export function fitView(canvas) {
     const { clientWidth: w, clientHeight: h } = container
     const palette = container.querySelector('.djs-palette')
     const paletteRight = palette ? palette.getBoundingClientRect().right - container.getBoundingClientRect().left : 0
-    const pad = { left: Math.max(100, paletteRight + 30), right: 30, top: 70, bottom: 90 }
+    // top : sous Rechercher et Plan, posés à droite de la palette, sous Annuler et le zoom.
+    const pad = { left: Math.max(100, paletteRight + 30), right: 30, top: 110, bottom: 90 }
     const availW = Math.max(w - pad.left - pad.right, 100)
     const availH = Math.max(h - pad.top - pad.bottom, 100)
     const scale = Math.min(availW / inner.width, availH / inner.height, 1)
