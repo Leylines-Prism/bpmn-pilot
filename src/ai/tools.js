@@ -667,7 +667,7 @@ export function buildTools(z) {
     {
       name: 'save_version',
       title: 'Save a named version',
-      description: 'Saves the open diagram as a named version in My diagrams, for the user to compare or restore later. Use it when asked or before a large rework. The diagram does not change.',
+      description: 'Saves the open diagram as a named version in My diagrams, for the user to compare or restore later. Use it when asked or before a large rework, as a safety net that undo cannot replace. Keeps the diagram in My diagrams if it is not there yet, then returns { saved, diagram, levels }. The diagram itself does not change.',
       annotations: edit(false, false),
       inputSchema: {
         name: z.string().min(1).max(120).describe('Version name, shown in My diagrams, for example "Before the review"'),
@@ -678,7 +678,8 @@ export function buildTools(z) {
     {
       name: 'list_versions',
       title: 'List the named versions',
-      description: 'Named versions of the open diagram, newest first. To create one: save_version.',
+      description: 'Lists the named versions of the open diagram, newest first: { diagram, inMyDiagrams, versions: [{ name, note?, date, wholeMap? }] }. An empty list when the diagram was never saved in My diagrams or has no version. ' +
+        'Create one with save_version. Versions are restored by the user in the editor: no tool restores one, and undo and redo only step through the current editing history.',
       annotations: READ,
       inputSchema: {},
     },
