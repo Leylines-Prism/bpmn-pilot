@@ -216,8 +216,8 @@ export function setupVersions({ library, getXml, getName, reloadOpen, collectMap
     try {
       const [{ usage }, persisted] = await Promise.all([navigator.storage.estimate(), navigator.storage.persisted?.() ?? false])
       line.textContent = T(
-        `This browser keeps ${formatSize(usage || 0)} for BPMN Pilot (diagrams, versions, settings)${persisted ? ', protected from automatic clean-up' : ''}. Export a project pack to keep a copy elsewhere.`,
-        `Ce navigateur garde ${formatSize(usage || 0)} pour BPMN Pilot (diagrammes, versions, réglages)${persisted ? ', à l\'abri du nettoyage automatique' : ''}. Exportez un pack du projet pour en garder une copie ailleurs.`)
+        `Your browser keeps ${formatSize(usage || 0)} for BPMN Pilot (diagrams, versions, settings)${persisted ? ', protected from automatic clean-up' : ''}. Export a project pack to keep a copy elsewhere.`,
+        `Votre navigateur garde ${formatSize(usage || 0)} pour BPMN Pilot (diagrammes, versions, réglages)${persisted ? ', à l\'abri du nettoyage automatique' : ''}. Exportez un pack du projet pour en garder une copie ailleurs.`)
     } catch { /* estimation indisponible */ }
   }
 

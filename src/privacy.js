@@ -64,8 +64,8 @@ export function setupPrivacy({ container, env = import.meta.env }) {
                  "Vos messages, le diagramme et votre clé API sont envoyés directement de votre navigateur au fournisseur que vous avez choisi (Anthropic, OpenAI, Mistral, etc.).")}</p>
           <p>${T("The provider's own terms and privacy policy apply, and it bills you for usage.",
                  "Les conditions d'utilisation et la politique de confidentialité de ce fournisseur s'appliquent, et c'est lui qui vous facture l'usage.")}</p>
-          <p>${T('Voice dictation is recognized on your device: neither the sound nor the dictated text leaves the browser until you send the message.',
-                 "La dictée vocale est reconnue sur votre appareil : ni le son ni le texte dicté ne quittent le navigateur avant l'envoi du message.")}</p>`)
+          <p>${T('Voice dictation is recognized on your device: neither the sound nor the dictated text leaves your browser until you send the message.',
+                 "La dictée vocale est reconnue sur votre appareil : ni le son ni le texte dicté ne quittent votre navigateur avant l'envoi du message.")}</p>`)
 
   // Votre propre agent (MCP), à ne pas confondre avec le co-pilote intégré à la page.
   const agent = section('agent', T('With your AI agent (MCP)', 'Avec votre agent IA (MCP)'), `

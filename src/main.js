@@ -368,7 +368,7 @@ async function importAndReport(xml, fileName, { encrypted = false } = {}) {
     clearTimeout(saveTimer)
     await autosave({ quiet: true }) // garde le message d'import dans la barre
     let status = fileName ? T('File opened', 'Fichier ouvert') : T('XML imported', 'XML importé')
-    if (encrypted) status = T('Encrypted file opened, not kept in the browser', 'Fichier chiffré ouvert, non gardé dans le navigateur')
+    if (encrypted) status = T('Encrypted file opened, not kept in your browser', 'Fichier chiffré ouvert, non gardé dans votre navigateur')
     if (laidOut) status += T(', laid out automatically (no diagram layout in the file)', ', rangé automatiquement (pas de partie graphique)')
     if (warnings.length) {
       status += ', ' + warnings.length + (warnings.length > 1 ? T(' warnings', ' avertissements') : T(' warning', ' avertissement')) + T(' (see the console)', ' (voir la console)')
@@ -895,7 +895,7 @@ async function openShared(fragment, { ask = true } = {}) {
     return
   }
   setStatus(shared.locked
-    ? T('Protected shared diagram opened, not kept in the browser', 'Diagramme partagé protégé ouvert, non gardé dans le navigateur')
+    ? T('Protected shared diagram opened, not kept in your browser', 'Diagramme partagé protégé ouvert, non gardé dans votre navigateur')
     : T('Shared diagram opened', 'Diagramme partagé ouvert'))
   // Lien en lecture seule : le diagramme s'ouvre en présentation, Échap passe à l'édition.
   if (shared.readOnly) presentation.enter()

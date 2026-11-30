@@ -136,7 +136,7 @@ export function setupVoiceInput({ button, input, interim, notify, onText, meter 
     button.dataset.state = state
     button.setAttribute('aria-pressed', String(state === 'listening'))
     const label = {
-      idle: T('Dictate (speech recognized on this device)', 'Dicter (voix reconnue sur cet appareil)'),
+      idle: T('Dictate (speech recognized on your device)', 'Dicter (voix reconnue sur votre appareil)'),
       preparing: T('Preparing speech recognition…', 'Préparation de la reconnaissance vocale…'),
       listening: T('Stop dictation', 'Arrêter la dictée'),
     }[state]
@@ -193,10 +193,10 @@ export function setupVoiceInput({ button, input, interim, notify, onText, meter 
     r.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return
       const message = {
-        'not-allowed': T('Microphone access refused. Allow it in the site settings of the browser, then try again.', "Accès au micro refusé. Autorisez-le dans les réglages du site du navigateur, puis réessayez."),
+        'not-allowed': T('Microphone access refused. Allow it in the site settings of your browser, then try again.', "Accès au micro refusé. Autorisez-le dans les réglages du site de votre navigateur, puis réessayez."),
         'audio-capture': T('No microphone found.', 'Aucun micro trouvé.'),
-        'service-not-allowed': T('Speech recognition on this device is not available for this language.', "La reconnaissance vocale sur cet appareil n'est pas disponible pour cette langue."),
-        'language-not-supported': T('Speech recognition on this device is not available for this language.', "La reconnaissance vocale sur cet appareil n'est pas disponible pour cette langue."),
+        'service-not-allowed': T('Speech recognition on your device is not available for this language.', "La reconnaissance vocale sur votre appareil n'est pas disponible pour cette langue."),
+        'language-not-supported': T('Speech recognition on your device is not available for this language.', "La reconnaissance vocale sur votre appareil n'est pas disponible pour cette langue."),
       }[e.error] || T(`Dictation stopped: ${e.error}.`, `Dictée arrêtée : ${e.error}.`)
       notify('error', message)
       stop()
@@ -226,7 +226,7 @@ export function setupVoiceInput({ button, input, interim, notify, onText, meter 
     } catch (err) {
       if (!active) return
       notify('error', err?.name === 'NotAllowedError'
-        ? T('Microphone access refused. Allow it in the site settings of the browser, then try again.', "Accès au micro refusé. Autorisez-le dans les réglages du site du navigateur, puis réessayez.")
+        ? T('Microphone access refused. Allow it in the site settings of your browser, then try again.', "Accès au micro refusé. Autorisez-le dans les réglages du site de votre navigateur, puis réessayez.")
         : T(`Microphone level unavailable: ${err?.message || err}`, `Niveau du micro indisponible : ${err?.message || err}`))
       return
     }
@@ -254,8 +254,8 @@ export function setupVoiceInput({ button, input, interim, notify, onText, meter 
       }
       if (status !== 'available') {
         notify('error', T(
-          'This browser cannot recognize speech on this device for this language. Dictation stays off so that no audio leaves the device.',
-          "Ce navigateur ne sait pas reconnaître la voix sur cet appareil pour cette langue. La dictée reste coupée pour qu'aucun son ne quitte l'appareil."))
+          'Your browser cannot recognize speech on your device for this language. Dictation stays off so that no audio leaves your device.',
+          "Votre navigateur ne sait pas reconnaître la voix sur votre appareil pour cette langue. La dictée reste coupée pour qu'aucun son ne quitte votre appareil."))
         setState('idle')
         return
       }

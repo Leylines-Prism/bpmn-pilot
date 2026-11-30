@@ -61,7 +61,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
       <div class="providers">
         <div class="provider server-block" data-id="server" hidden>
           <p class="hint server-hint">${T('Models set up in the server variables (Docker stack or mcp/.env). The server holds their keys.', 'Modèles réglés dans les variables du serveur (pile Docker ou mcp/.env). Le serveur garde leurs clés.')}</p>
-          <p class="server-only-note">${T('API keys provided by the server: entering keys in the browser is off (BROWSER_KEYS=on turns it back on).', 'Clés API fournies par le serveur : la saisie dans le navigateur est désactivée (BROWSER_KEYS=on la rétablit).')}</p>
+          <p class="server-only-note">${T('API keys provided by the server: entering keys in your browser is off (BROWSER_KEYS=on turns it back on).', 'Clés API fournies par le serveur : la saisie dans votre navigateur est désactivée (BROWSER_KEYS=on la rétablit).')}</p>
         </div>
         ${PROVIDERS.map(
           (p) => `
@@ -92,7 +92,7 @@ export function createOptionsDialog({ mode, test, onSave, onForget }) {
       <div class="keys-row">
         <label><input type="checkbox" id="options-remember" /> ${T('Remember API keys on your device', 'Se souvenir des clés API sur votre appareil')}</label>
         <span class="grow"></span>
-        <button type="button" class="btn" id="options-forget" title="${T('Remove every API key stored in this browser', 'Supprimer toutes les clés API gardées dans ce navigateur')}">${T('Clear API keys', 'Effacer les clés API')}</button>
+        <button type="button" class="btn" id="options-forget" title="${T('Remove every API key stored in your browser', 'Supprimer toutes les clés API gardées dans votre navigateur')}">${T('Clear API keys', 'Effacer les clés API')}</button>
       </div>
       <p class="hint privacy">${esc(PRIVACY[mode])} ${T('Without the box above, keys are forgotten when the tab is closed.', "Sans la case ci-dessus, les clés sont oubliées à la fermeture de l'onglet.")}</p>
       <div class="actions">
