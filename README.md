@@ -208,8 +208,9 @@ The tools run in an editor tab, which only needs to stay open.
 > version has no login. The risk stays limited, but publishing it means
 > a service open to anyone without authentication: your API keys can be used or stolen, and the
 > diagrams stored in the container (the BPMN files of "My diagrams") can be read or deleted. By
-> default it only answers on this machine (`127.0.0.1`). Any exposure to the internet is at your own
-> risk.
+> default it only answers on this machine (`127.0.0.1`). For your other devices, host it on your own
+> local network, or reach it through a VPN or an encrypted tunnel. Any exposure to the internet is at
+> your own risk.
 
 ## Use it online
 
@@ -419,8 +420,9 @@ form. Never paste a key.
 ## Reach it from other machines
 
 The container serves plain HTTP on `127.0.0.1:8080`, for this machine only. To use it from your
-other devices, keep it on a private network: [Tailscale Serve](https://tailscale.com/kb/1312/serve),
-for example, gives it an HTTPS address that only the machines of your tailnet can reach. Then tell
+other devices, keep it on a private network: your own local network, or a VPN or an encrypted
+tunnel that gives it an HTTPS address only your machines can reach, never a port open to the
+internet. Then tell
 the editor its new name, in the `.env` file next to the Compose file, and add a token
 `MCP_TOKEN=...` (the "Connect an agent" window generates one; from the source code, it goes in
 `mcp/.env`). The token is required here: as soon as `MCP_ALLOWED_HOSTS` holds a name other than

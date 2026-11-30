@@ -2,8 +2,8 @@
 
 [English](online-privacy.md) | **Français**
 
-Cette page résume une revue de la version en ligne (https://bpmn.leylines.fr), faite le 2026-11-26 sur la version v1.2.2. Elle suit où vit chaque donnée et où elle peut aller.
-Elle ne couvre pas la version Docker, qui a son propre serveur (voir le [README](../README.fr.md)).
+Cette page résume une revue de la version en ligne (https://bpmn.leylines.fr), faite le 2026-11-30 sur la version v1.4.8 (la première, le 2026-11-26, portait sur la v1.2.2). Elle suit où vit chaque donnée et où elle peut aller.
+La version Docker a son propre serveur : la [dernière section](#la-version-docker) dit ce qui la protège et ce qui ne la protège pas.
 
 ## En bref
 
@@ -74,6 +74,10 @@ que l'agent lance lui-même ([relay/README.md](../relay/README.md), code dans
   une fois, d'autoriser l'accès au réseau local.
 - **Rien ne passe par un autre serveur.** Le diagramme va de l'agent au relais, puis à l'onglet, et
   retour. Le relais n'écrit rien sur le disque et n'appelle aucun service.
+- **Une version fixée.** Les commandes données par la fenêtre « Connecter un agent », le README et le
+  plugin Claude Code nomment le relais avec sa version (`npx -y bpmn-pilot-mcp@1.4.8`) : l'agent installe
+  le paquet publié avec cette release, pas une version ultérieure. Un test garde cette version égale à
+  celle de l'application à chaque release.
 - **Ce que l'agent fait du diagramme** dépend de l'agent et de son fournisseur d'IA, comme pour tout
   fichier que vous lui donnez. La mesure d'audience n'enregistre ni diagramme ni message de l'agent.
 
@@ -83,9 +87,12 @@ que l'agent lance lui-même ([relay/README.md](../relay/README.md), code dans
   (`script-src 'self'`, plus un court script intégré, autorisé par son empreinte). Ni CDN,
   ni script de suivi, ni police externe.
 - **Aucun HTML venu de l'extérieur.** Les réponses du co-pilote, les noms de diagrammes et de modèles
-  s'affichent en texte simple, jamais interprétés comme du HTML. Le code n'utilise pas `eval`.
-- **Aucun réglage lu dans l'adresse.** La page ne lit rien dans les paramètres de l'URL : un lien piégé ne
-  peut pas changer l'adresse d'un fournisseur pour détourner une clé.
+  s'affichent en texte simple, jamais interprétés comme du HTML. La documentation des éléments, écrite en
+  Markdown, passe par un convertisseur qui échappe tout HTML et ne garde que les liens `https`, `http` et
+  `mailto`. Le code n'utilise pas `eval`.
+- **Aucun réglage de fournisseur lu dans l'adresse.** Les paramètres de l'URL ne portent qu'un
+  interrupteur qui exclut ce navigateur de la mesure d'audience, et la clé de l'onglet invisible de la
+  version Docker. Un lien piégé ne peut pas changer l'adresse d'un fournisseur pour détourner une clé.
 - **Aucune sortie par le co-pilote.** Les outils du co-pilote ne font que lire et modifier le diagramme,
   ou proposer un téléchargement. Aucun n'envoie de données vers une adresse : des consignes cachées dans un
   diagramme ou un PDF ne peuvent pas faire envoyer votre clé ailleurs.
@@ -110,6 +117,47 @@ que l'agent lance lui-même ([relay/README.md](../relay/README.md), code dans
 - **Connexions ouvertes.** La page peut se connecter à toute adresse `https`, car vous pouvez choisir
   n'importe quel fournisseur. La protection contre le vol d'une clé repose donc sur les points ci-dessus
   (aucun script tiers, aucun HTML venu de l'extérieur), pas sur une liste d'adresses autorisées.
+
+## La version Docker
+
+La version Docker (voir le [README](../README.fr.md#le-lancer-avec-docker)) est prévue pour une machine ou
+un réseau privé. Revue à la même date, sur la même version.
+
+Ce qui la protège :
+
+- **Fermée par défaut.** Le site ne répond que sur `127.0.0.1` tant que vous ne changez pas `BPMN_BIND`.
+- **Un jeton pour les agents.** Dès que le serveur accepte un nom d'hôte autre que localhost, `/mcp`
+  répond 401 tant que `MCP_TOKEN` n'est pas réglé (ou que `MCP_AUTH=off` ne l'ouvre pas exprès). Le jeton
+  est comparé en temps constant. Seuls les noms d'hôte de `MCP_ALLOWED_HOSTS` sont acceptés (protection
+  contre le DNS rebinding).
+- **Des clés sur le serveur.** Les clés API réglées sur le serveur n'atteignent jamais le navigateur. Dès
+  que le serveur a ses propres clés, celles saisies dans le navigateur sont refusées (`BROWSER_KEYS`), et
+  le serveur n'appelle alors aucune adresse choisie par une page.
+- **Des conteneurs durcis.** L'éditeur et le serveur MCP tournent sans root, sans aucune capacité Linux
+  et avec `no-new-privileges`, à partir d'images de base épinglées par empreinte. Le serveur MCP a en plus
+  un système de fichiers en lecture seule hors de ses dossiers de données, et crée des fichiers lisibles
+  par leur propriétaire et son groupe seulement. Le navigateur sans écran est sur un réseau interne, sans accès à internet ni clé API.
+- **Les mêmes protections de la page** que la version en ligne (politique de sécurité du contenu, aucun
+  script tiers, aucun HTML venu de l'extérieur), avec des connexions limitées au site lui-même. nginx
+  envoie en plus `X-Frame-Options: DENY` et `frame-ancestors 'none'`, et limite le débit des requêtes
+  sur `/chat` et les autres routes du serveur.
+
+Ce qui ne la protège pas :
+
+- **Pas de comptes utilisateurs.** Hors `/mcp`, les routes (`/chat`, `/diagrams`, `/exports`, `/bridge`)
+  ne vérifient que l'en-tête `Origin`. Cela arrête une page web étrangère dans un navigateur, pas un
+  programme qui écrit ses propres en-têtes. Quiconque atteint le serveur peut lire, modifier ou supprimer
+  les diagrammes enregistrés, utiliser les clés API du serveur, ou se connecter comme un onglet de
+  l'éditeur et recevoir les diagrammes qu'un agent envoie.
+- **Des adresses de fournisseur venues du navigateur.** Quand les clés saisies dans le navigateur sont
+  acceptées, le serveur appelle l'adresse de fournisseur donnée par la page. Il refuse les adresses de
+  lien local et les services de métadonnées des hébergeurs cloud, mais pas les adresses de votre réseau
+  local, dont Ollama a besoin.
+- **Pas de chiffrement propre.** Le conteneur sert du HTTP simple : le HTTPS vient du réseau ou du proxy
+  placé devant.
+
+Ne l'exposez donc pas sur internet. Hébergez-la sur votre propre réseau local, ou joignez-la par un VPN
+ou un tunnel chiffré, et ne laissez entrer sur ce réseau que des personnes de confiance.
 
 ## Bonnes pratiques
 

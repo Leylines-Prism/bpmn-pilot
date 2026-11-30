@@ -2,8 +2,8 @@
 
 **English** | [Français](online-privacy.fr.md)
 
-This page sums up a review of the online version (https://bpmn.leylines.fr), done on 2026-11-26 on version v1.2.2. It traces where each piece of data lives and where it can go.
-It does not cover the Docker version, which has its own server (see the [README](../README.md)).
+This page sums up a review of the online version (https://bpmn.leylines.fr), done on 2026-11-30 on version v1.4.8 (the first one, on 2026-11-26, covered v1.2.2). It traces where each piece of data lives and where it can go.
+The Docker version has its own server: the [last section](#the-docker-version) says what protects it and what does not.
 
 ## In short
 
@@ -72,6 +72,10 @@ that the agent starts itself ([relay/README.md](../relay/README.md), code in
   access to the local network.
 - **Nothing goes through another server.** The diagram goes from the agent to the relay, then to the
   tab, and back. The relay writes nothing to disk and calls no service.
+- **A fixed version.** The commands given by the "Connect an agent" window, the README and the Claude
+  Code plugin name the relay with its version (`npx -y bpmn-pilot-mcp@1.4.8`): the agent installs the
+  package published with this release, not a later one. A test keeps that version equal to the
+  application's at each release.
 - **What the agent does with the diagram** depends on the agent and its AI provider, as for any file
   you give it. The audience measurement records no diagram and no message from the agent.
 
@@ -81,9 +85,11 @@ that the agent starts itself ([relay/README.md](../relay/README.md), code in
   (`script-src 'self'`, plus one short inline script allowed by its hash). No CDN, no
   tracker script, no external font.
 - **No HTML from outside.** The co-pilot's replies, diagram names and model names are shown as plain
-  text, never interpreted as HTML. The code uses no `eval`.
-- **No setting read from the address.** The page reads nothing from the URL's query string: a crafted
-  link cannot change a provider address to divert a key.
+  text, never interpreted as HTML. Element documentation, written in Markdown, goes through a converter
+  that escapes all HTML and only keeps `https`, `http` and `mailto` links. The code uses no `eval`.
+- **No provider setting read from the address.** The query string only holds a switch that excludes
+  this browser from the audience measurement, and the key of the Docker version's invisible tab. A
+  crafted link cannot change a provider address to divert a key.
 - **No exit through the co-pilot.** The co-pilot's tools only read and change the diagram, or offer a
   download. None of them sends data to an address, so instructions hidden in a diagram or a PDF cannot
   make the co-pilot send your key elsewhere.
@@ -106,6 +112,46 @@ that the agent starts itself ([relay/README.md](../relay/README.md), code in
 - **Open connections.** The page may connect to any `https` address, because you can choose any provider.
   Protection against a stolen key therefore rests on the points above (no third-party script, no HTML from
   outside), not on a list of allowed addresses.
+
+## The Docker version
+
+The Docker version (see the [README](../README.md#run-it-with-docker)) is meant for one machine or a
+private network. Reviewed on the same date, on the same version.
+
+What protects it:
+
+- **Closed by default.** The site only answers on `127.0.0.1` until you change `BPMN_BIND`.
+- **Agents need a token.** As soon as the server accepts a host name other than localhost, `/mcp` answers
+  401 until `MCP_TOKEN` is set (or `MCP_AUTH=off` opens it on purpose). The token is compared in
+  constant time. Only the host names in `MCP_ALLOWED_HOSTS` are accepted (protection against DNS
+  rebinding).
+- **Keys on the server.** API keys set on the server never reach the browser. Once the server has its
+  own keys, keys typed in the browser are refused (`BROWSER_KEYS`), and the server then calls no
+  address chosen by a page.
+- **Hardened containers.** The editor and the MCP server run without root, with every Linux capability
+  dropped and `no-new-privileges`, from base images pinned by digest. The MCP server also has a
+  read-only file system apart from its data folders, and creates files readable by their owner and
+  group only. The headless browser sits on an
+  internal network with no internet access and no API key.
+- **Same page protections** as the online version (Content Security Policy, no third-party script, no
+  HTML from outside), with connections limited to the site itself. nginx also sends
+  `X-Frame-Options: DENY` and `frame-ancestors 'none'`, and limits the request rate on `/chat` and the
+  other server routes.
+
+What does not protect it:
+
+- **No user accounts.** Apart from `/mcp`, the routes (`/chat`, `/diagrams`, `/exports`, `/bridge`)
+  only check the `Origin` header. That stops a foreign web page in a browser, not a program that writes
+  its own headers. Anyone who reaches the server can read, change or delete the saved diagrams, use the
+  server's API keys, or connect as an editor tab and receive the diagrams an agent sends.
+- **Provider addresses from the browser.** When keys typed in the browser are accepted, the server calls
+  the provider address given by the page. It refuses link-local addresses and the cloud metadata
+  services, but not the addresses of your local network, which Ollama needs.
+- **No encryption of its own.** The container serves plain HTTP: HTTPS comes from the network or the
+  proxy in front of it.
+
+So do not expose it on the internet. Host it on your own local network, or reach it through a VPN or an
+encrypted tunnel, and only let people you trust onto that network.
 
 ## Good practice
 
