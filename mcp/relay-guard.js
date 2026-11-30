@@ -5,7 +5,9 @@
 // - toujours refusés : adresses de lien local (169.254.0.0/16, fe80::/10), adresse IPv6 des
 //   métadonnées d'AWS, metadata.google.internal, adresses non routables ou de diffusion ;
 // - refusés sauf déclaration : la machine elle-même (127.0.0.0/8, ::1), les réseaux privés
-//   (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7…), donc aussi les autres conteneurs.
+//   (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7…), donc aussi les autres conteneurs, et les
+//   autres plages que les registres IANA disent non joignables sur internet (documentation
+//   192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32, bancs d'essai…).
 //   Un serveur de modèles local (Ollama, LiteLLM, vLLM) se déclare par son nom et son port
 //   dans RELAY_ENDPOINTS, par exemple « ollama:11434,192.168.1.20:8000 » ;
 // - HTTPS obligatoire, sauf pour un serveur déclaré ;
@@ -41,29 +43,37 @@ function ipv6Groups(address) {
   return groups.length === 8 && groups.every((g) => g >= 0 && g <= 0xffff) ? groups : null
 }
 
-// [premier octet, deuxième octet, longueur du préfixe]
+// Plages tirées des registres IANA des adresses à usage spécial (IPv4 et IPv6), en notation CIDR.
+// Une adresse que ces registres disent non joignable sur internet n'est jamais « public » : elle est
+// refusée, ou acceptée seulement si elle est déclarée, car un réseau privé ou un VPN peut la router.
 const FORBIDDEN_V4 = [
-  [0, 0, 8], // « cette machine », non routable
-  [169, 254, 16], // lien local : services de métadonnées des hébergeurs cloud
-  [224, 0, 4], // multidiffusion
-  [240, 0, 4], // réservé, et 255.255.255.255
+  '0.0.0.0/8', // « cette machine », non routable
+  '169.254.0.0/16', // lien local : services de métadonnées des hébergeurs cloud
+  '224.0.0.0/4', // multidiffusion
+  '240.0.0.0/4', // réservé, et 255.255.255.255
 ]
 const INTERNAL_V4 = [
-  [127, 0, 8], // la machine elle-même
-  [10, 0, 8],
-  [172, 16, 12], // dont les réseaux Docker par défaut
-  [192, 168, 16],
-  [100, 64, 10], // espace partagé (CGNAT), utilisé par les réseaux privés virtuels
-  [192, 0, 24], // 192.0.0.0/24, réservé aux protocoles
-  [198, 18, 15], // bancs d'essai
+  '127.0.0.0/8', // la machine elle-même
+  '10.0.0.0/8',
+  '172.16.0.0/12', // dont les réseaux Docker par défaut
+  '192.168.0.0/16',
+  '100.64.0.0/10', // espace partagé (CGNAT), utilisé par les réseaux privés virtuels
+  '192.0.0.0/24', // réservé aux protocoles
+  '192.0.2.0/24', // documentation (TEST-NET-1)
+  '198.51.100.0/24', // documentation (TEST-NET-2)
+  '203.0.113.0/24', // documentation (TEST-NET-3)
+  '192.88.99.0/24', // ancien relais 6to4
+  '198.18.0.0/15', // bancs d'essai
 ]
 
+const v4Value = (ip) => ip.split('.').reduce((acc, part) => ((acc << 8) >>> 0) + Number(part), 0) >>> 0
+
 function inRanges(ip, ranges) {
-  const [a, b, c, d] = ip.split('.').map(Number)
-  const value = (((a << 24) >>> 0) + (b << 16) + (c << 8) + d) >>> 0
-  return ranges.some(([x, y, bits]) => {
-    const mask = (0xffffffff << (32 - bits)) >>> 0
-    return ((value & mask) >>> 0) === (((((x << 24) >>> 0) + (y << 16)) & mask) >>> 0)
+  const value = v4Value(ip)
+  return ranges.some((cidr) => {
+    const [base, bits] = cidr.split('/')
+    const mask = Number(bits) === 0 ? 0 : (0xffffffff << (32 - Number(bits))) >>> 0
+    return ((value & mask) >>> 0) === ((v4Value(base) & mask) >>> 0)
   })
 }
 
@@ -71,6 +81,25 @@ function classifyV4(ip) {
   if (inRanges(ip, FORBIDDEN_V4)) return 'forbidden'
   return inRanges(ip, INTERNAL_V4) ? 'internal' : 'public'
 }
+
+// Préfixe IPv6 [groupes de tête, longueur] : vrai si les « bits » premiers bits de g y correspondent.
+function inV6(g, head, bits) {
+  for (let i = 0; bits > 0; i++, bits -= 16) {
+    const mask = bits >= 16 ? 0xffff : (0xffff << (16 - bits)) & 0xffff
+    if ((g[i] & mask) !== ((head[i] || 0) & mask)) return false
+  }
+  return true
+}
+const FORBIDDEN_V6 = [
+  [[0x100, 0, 0, 0], 64], // 100::/64, rejet
+]
+const INTERNAL_V6 = [
+  [[0x2001, 0x0db8], 32], // documentation
+  [[0x3fff, 0x0000], 20], // documentation
+  [[0x2001, 0x0000], 23], // attributions des protocoles de l'IETF, dont Teredo
+  [[0x0064, 0xff9b, 0x0001], 48], // NAT64 à usage local
+  [[0x5f00], 16], // identifiants de segment SRv6
+]
 
 const v4Of = (hi, lo) => `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`
 
@@ -86,6 +115,7 @@ export function classifyAddress(address) {
   if ((g[0] & 0xff00) === 0xff00) return 'forbidden' // multidiffusion ff00::/8
   if ((g[0] & 0xffc0) === 0xfe80) return 'forbidden' // lien local fe80::/10
   if (g[0] === 0xfd00 && g[1] === 0x0ec2 && g.slice(2, 7).every((x) => x === 0) && g[7] === 0x0254) return 'forbidden' // fd00:ec2::254
+  if (FORBIDDEN_V6.some(([head, bits]) => inV6(g, head, bits))) return 'forbidden'
   if ((g[0] & 0xfe00) === 0xfc00) return 'internal' // adresses uniques locales fc00::/7
   if ((g[0] & 0xffc0) === 0xfec0) return 'internal' // ancien site local fec0::/10
   // IPv4 dans IPv6 : ::ffff:a.b.c.d, ::a.b.c.d, NAT64 64:ff9b::a.b.c.d et 6to4 2002:abcd:efgh::.
@@ -93,6 +123,7 @@ export function classifyAddress(address) {
   const nat64 = g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)
   if (mapped || nat64) return classifyV4(v4Of(g[6], g[7]))
   if (g[0] === 0x2002) return classifyV4(v4Of(g[1], g[2]))
+  if (INTERNAL_V6.some(([head, bits]) => inV6(g, head, bits))) return 'internal'
   return 'public'
 }
 

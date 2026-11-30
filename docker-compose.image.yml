@@ -86,6 +86,7 @@ services:
       # en nom:port (ollama:11434,host.docker.internal:11434). Sans eux, HTTPS public seulement.
       # RELAY_MODE=strict : seulement les adresses de RELAY_ENDPOINTS, même publiques.
       BROWSER_KEYS: ${BROWSER_KEYS:-}
+      # Ancien nom, plus lu : transmis seulement pour que le serveur prévienne au démarrage.
       CHAT_RELAY: ${CHAT_RELAY:-}
       RELAY_ENDPOINTS: ${RELAY_ENDPOINTS:-}
       RELAY_MODE: ${RELAY_MODE:-}

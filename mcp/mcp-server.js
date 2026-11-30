@@ -28,7 +28,7 @@ export function buildMcpServer({ bridge, tools, prompts, version, log, before = 
               ],
             }
           }
-          const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2)
+          const text = typeof data === 'string' ? data : JSON.stringify(data)
           return { content: [{ type: 'text', text }] }
         } catch (err) {
           log(`[mcp] ${tool.name} : ${err.message}`)

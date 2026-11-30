@@ -144,35 +144,6 @@ On an internal purchase process with four lanes:
 </tr>
 </table>
 
-BPMN 2.0 (Business Process Model and Notation) is the international standard ISO/IEC 19510,
-published by the OMG. A diagram made here reads the same in any compliant editor or engine, and the
-.bpmn file opens there.
-
-<details>
-<summary><h3>📖 Why BPMN rather than a flowchart?</h3> <kbd>Show</kbd></summary>
-
-General drawing tools such as draw.io, Lucidchart or Visio draw boxes and arrows. A shape means what its
-author meant, and every team invents its own conventions. BPMN gives each symbol a defined meaning:
-
-- **Who does what**: pools for organisations, lanes for roles, message flows for what they exchange.
-- **What triggers and what waits**: start, timer, message and error events, and events attached to a
-  task for deadlines and exceptions.
-- **How paths split and join**: exclusive (one branch), parallel (all of them) and inclusive (some)
-  gateways, each with its own rule.
-- **A file that tools understand**: the .bpmn file describes the process, not a picture of it. It can
-  be checked, simulated, turned into a report, read and written by an AI agent, and run by a workflow
-  engine. A flowchart image allows none of this.
-- **No lock-in**: the same file opens in any compliant editor, today and in ten years.
-
-To learn the notation:
-
-- [Camunda BPMN reference](https://camunda.com/bpmn/reference/): each symbol and its use.
-- [Camunda Academy](https://academy.camunda.com/page/bpmn): online courses on BPMN modeling.
-- YouTube channel [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603): video lessons (in French).
-- [BPMN 2.0 poster](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_EN.pdf) (PDF): every symbol on one page.
-
-</details>
-
 > [!TIP]
 > **The online version, [bpmn.leylines.fr](https://bpmn.leylines.fr), is safe to use as is.** It is only
 > static files served by GitHub Pages: there is no application server, no account and no database
@@ -213,6 +184,32 @@ The tools run in an editor tab, which only needs to stay open.
 > team, use a private network with access rules (ACL); for remote access, a VPN or an encrypted tunnel
 > limited to authorized people and devices. There is no guest access. Any exposure to the internet is
 > at your own risk.
+
+## Why BPMN rather than a flowchart?
+
+BPMN 2.0 (Business Process Model and Notation) is the international standard ISO/IEC 19510,
+published by the OMG. A diagram made here reads the same in any compliant editor or engine, and the
+.bpmn file opens there.
+
+General drawing tools such as draw.io, Lucidchart or Visio draw boxes and arrows. A shape means what its
+author meant, and every team invents its own conventions. BPMN gives each symbol a defined meaning:
+
+- **Who does what**: pools for organisations, lanes for roles, message flows for what they exchange.
+- **What triggers and what waits**: start, timer, message and error events, and events attached to a
+  task for deadlines and exceptions.
+- **How paths split and join**: exclusive (one branch), parallel (all of them) and inclusive (some)
+  gateways, each with its own rule.
+- **A file that tools understand**: the .bpmn file describes the process, not a picture of it. It can
+  be checked, simulated, turned into a report, read and written by an AI agent, and run by a workflow
+  engine. A flowchart image allows none of this.
+- **No lock-in**: the same file opens in any compliant editor, today and in ten years.
+
+To learn the notation:
+
+- [Camunda BPMN reference](https://camunda.com/bpmn/reference/): each symbol and its use.
+- [Camunda Academy](https://academy.camunda.com/page/bpmn): online courses on BPMN modeling.
+- YouTube channel [@mooccartopros4603](https://www.youtube.com/@mooccartopros4603): video lessons (in French).
+- [BPMN 2.0 poster](https://bpm-conference.org/assets/docs/bpmn-poster/BPMN2_0_Poster_EN.pdf) (PDF): every symbol on one page.
 
 ## Use it online
 

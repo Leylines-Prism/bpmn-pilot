@@ -2,7 +2,7 @@
 
 **English** | [Français](online-privacy.fr.md)
 
-This page sums up a review of the online version (https://bpmn.leylines.fr), done on 2026-11-30 on version v1.4.8 (the first one, on 2026-11-26, covered v1.2.2). It traces where each piece of data lives and where it can go.
+This page sums up a review of the online version (https://bpmn.leylines.fr), done on 2026-11-30 on version v1.5.0 (earlier ones covered v1.2.2 on 2026-11-26 and v1.4.8 on 2026-11-30). It traces where each piece of data lives and where it can go.
 The Docker version has its own server: the [last section](#the-docker-version) says what protects it and what does not.
 
 ## In short
@@ -90,6 +90,9 @@ that the agent starts itself ([relay/README.md](../relay/README.md), code in
 - **No provider setting read from the address.** The query string only holds a switch that excludes
   this browser from the audience measurement, and the key of the Docker version's invisible tab. A
   crafted link cannot change a provider address to divert a key.
+- **A key tied to its address.** A key is only sent to the provider address it was entered for. If the
+  address changes, the editor asks you to confirm before sending the key there, and Options shows where
+  requests go.
 - **No exit through the co-pilot.** The co-pilot's tools only read and change the diagram, or offer a
   download. None of them sends data to an address, so instructions hidden in a diagram or a PDF cannot
   make the co-pilot send your key elsewhere.
@@ -125,9 +128,26 @@ What protects it:
   401 until `MCP_TOKEN` is set (or `MCP_AUTH=off` opens it on purpose). The token is compared in
   constant time. Only the host names in `MCP_ALLOWED_HOSTS` are accepted (protection against DNS
   rebinding).
-- **Keys on the server.** API keys set on the server never reach the browser. Once the server has its
-  own keys, keys typed in the browser are refused (`BROWSER_KEYS`), and the server then calls no
-  address chosen by a page.
+- **Two kinds of keys.** Keys set on the server (compose file) never reach the browser, and the server
+  calls the providers the administrator chose. Keys typed in Options are a separate mechanism, off by
+  default: the server refuses them, and then calls no address chosen by a page, until `BROWSER_KEYS=on`.
+  The old name `CHAT_RELAY` is no longer read.
+- **A guarded relay.** Once keys typed in Options are accepted, the provider address given by the page
+  goes through a guard ([mcp/relay-guard.js](../mcp/relay-guard.js)). Link-local addresses and cloud
+  metadata services are always refused. The machine itself, private networks, other containers and the
+  other special-purpose ranges of the IANA registries (documentation, benchmarking…) are refused unless
+  declared in `RELAY_ENDPOINTS` (for example `ollama:11434`). HTTPS is required, except for a declared
+  address. The address checked is the one the connection uses, so a name that changes address in
+  between (DNS rebinding) does not get through, and redirects are not followed. `RELAY_MODE=strict`
+  only allows declared addresses. It applies to this relay only, not to the providers set on the server,
+  nor to the rest of the server's traffic: it is not a firewall.
+- **Consent before the co-pilot erases.** Before the built-in co-pilot removes three shapes or more,
+  replaces a diagram, overwrites a decision table or replaces a form, the editor asks you. MCP agents do
+  not go through this window: their tools that erase are marked as such, and whether you are asked
+  depends on the MCP client and its approval settings.
+- **Server limits.** Concurrent chats, requests per minute and per address, number of diagrams and storage
+  are capped (`CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT`, `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`,
+  `EXPORTS_MAX_MB`). These are application caps checked before each write, not strict disk quotas.
 - **Hardened containers.** The editor and the MCP server run without root, with every Linux capability
   dropped and `no-new-privileges`, from base images pinned by digest. The MCP server also has a
   read-only file system apart from its data folders, and creates files readable by their owner and
@@ -144,9 +164,8 @@ What does not protect it:
   only check the `Origin` header. That stops a foreign web page in a browser, not a program that writes
   its own headers. Anyone who reaches the server can read, change or delete the saved diagrams, use the
   server's API keys, or connect as an editor tab and receive the diagrams an agent sends.
-- **Provider addresses from the browser.** When keys typed in the browser are accepted, the server calls
-  the provider address given by the page. It refuses link-local addresses and the cloud metadata
-  services, but not the addresses of your local network, which Ollama needs.
+- **Declared addresses are trusted.** An address listed in `RELAY_ENDPOINTS` can be reached by any page
+  that sends keys typed in Options. Declare only the model servers you need.
 - **No encryption of its own.** The container serves plain HTTP: HTTPS comes from the network or the
   proxy in front of it.
 

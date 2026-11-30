@@ -95,12 +95,17 @@ const bridge = new EditorBridge({
 })
 const chat = new ChatService({ bridge, log })
 // Clés API saisies dans le navigateur (fenêtre Options, relayées par ce serveur).
-// BROWSER_KEYS (ou son ancien nom CHAT_RELAY) : « on » les accepte. Sans réglage, elles sont
+// BROWSER_KEYS : « on » les accepte. Sans réglage, elles sont
 // refusées : seuls les modèles du serveur sont proposés, et le serveur n'appelle jamais une
 // adresse envoyée par une page. Une fois activées, les adresses jointes suivent la garde du
 // relais (relay-guard.js : RELAY_ENDPOINTS, RELAY_MODE).
-const BROWSER_KEYS = (process.env.BROWSER_KEYS || process.env.CHAT_RELAY || '').trim()
+// L'ancien nom CHAT_RELAY n'est plus lu : un ancien fichier .env ne doit pas rouvrir les clés
+// du navigateur que la 1.5.0 coupe par défaut. Le serveur prévient au démarrage.
+const BROWSER_KEYS = (process.env.BROWSER_KEYS || '').trim()
 const RELAY = /^(on|true|1|yes)$/i.test(BROWSER_KEYS)
+if ((process.env.CHAT_RELAY || '').trim()) {
+  log('[chat] CHAT_RELAY n\'est plus lu : les clés du navigateur restent refusées. Réglez BROWSER_KEYS=on pour les accepter.')
+}
 const RELAY_POLICY = relayPolicyFromEnv()
 const TOOLS = buildTools(z)
 for (const tool of TOOLS) if (tool.annotations?.readOnlyHint) READ_ONLY_TOOLS.add(tool.name)

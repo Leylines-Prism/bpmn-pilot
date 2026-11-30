@@ -31,6 +31,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
       <div class="actions">
         <button type="button" class="btn" data-icon="open" id="table-file">${T('Choose a file…', 'Choisir un fichier…')}</button>
         <button type="button" class="btn" data-icon="save" id="table-template" title="${T('An Excel workbook with the columns and a short example', 'Un classeur Excel avec les colonnes et un court exemple')}">${T('Template (.xlsx)', 'Modèle (.xlsx)')}</button>
+        <button type="button" class="btn" data-icon="new" id="table-add-rows" title="${T('Add 10 empty rows at the end of the table. Enter on the last row also adds one.', 'Ajouter 10 lignes vides au bout du tableau. Entrée sur la dernière ligne en ajoute une aussi.')}">${T('Add rows', 'Ajouter des lignes')}</button>
         <span class="grow"></span>
         <button type="button" class="btn" id="table-cancel">${T('Cancel', 'Annuler')}</button>
         <button type="button" class="btn primary" id="table-create" disabled>${T('Create the diagram', 'Créer le diagramme')}</button>
@@ -57,6 +58,7 @@ export function setupTableDialog({ openButton, onCreate, download }) {
     },
   })
   dialog.querySelector('#table-grid').replaceWith(grid.el)
+  dialog.querySelector('#table-add-rows').addEventListener('click', () => grid.addRows(10))
 
   function show() {
     error.textContent = ''
