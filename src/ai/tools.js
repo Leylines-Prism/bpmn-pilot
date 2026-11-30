@@ -152,8 +152,8 @@ export function buildTools(z) {
       description:
         'Lists the elements of the open diagram: shapes (id, type, name, position, parent, lane, flows) and connections (id, type, name, source, target), ' +
         'with their Documentation (Markdown written by the user, cut past 1,500 characters: use it to answer questions) and filled-in fields (activity fields, branch condition and probability, linked diagram); the root carries the process identity. ' +
-        'Call it before changing a diagram: the other tools take these ids, and update_elements replaces a field as a whole. Read-only. Full BPMN content: get_diagram_xml; layout: get_diagram_image. ' +
-        'With ids, only those elements (and the root).',
+        'Call it before changing a diagram: the other tools take these ids, and update_elements replaces a field as a whole. Full BPMN content: get_diagram_xml; how it looks: get_diagram_image. ' +
+        'With ids, only those elements (and the root); an unknown id is an error.',
       inputSchema: {
         ids: z.array(z.string().min(1)).min(1).optional().describe('Only these elements. Omit for all'),
       },
@@ -163,7 +163,7 @@ export function buildTools(z) {
       name: 'get_diagram_xml',
       title: 'Read the BPMN XML',
       description:
-        'Returns the open diagram as BPMN 2.0 XML, with its diagram layout. Read-only. ' +
+        'Returns the open diagram as BPMN 2.0 XML, with its diagram layout. ' +
         'Use it to keep or pass on the exact file, or to read details get_shapes leaves out; to list ids before an edit, get_shapes is shorter.',
       inputSchema: {},
       annotations: READ,
@@ -173,7 +173,7 @@ export function buildTools(z) {
       title: 'See the diagram',
       description:
         'Returns a PNG image of the open diagram, as drawn on the canvas. Use it to check the layout visually (overlaps, crossing flows, readability), or to show the diagram to the user. ' +
-        'Read-only: nothing is saved. To give the user an image file, use export_diagram.',
+        'To give the user an image file, use export_diagram.',
       inputSchema: {},
       annotations: READ,
     },
@@ -188,7 +188,7 @@ export function buildTools(z) {
         'An empty document (no decision, no RACI role, no user story) fails with the field to fill in. ' +
         'With the editor\'s server, the file is saved in its exports folder without replacing a file ("Name (2).pdf"). The user gets a Download button and nothing downloads unless they click it. ' +
         'returnFile also returns the file to you (png as an image, text formats as text, pdf, docx and xlsx as a resource). ' +
-        'Elements still lacking a sequence flow do not block a diagram export: the result lists them (unconnected). The diagram is not changed.',
+        'Unconnected elements are listed in the result, not blocking. The diagram is not changed.',
       inputSchema: {
         format: z
           .enum(EXPORT_FORMATS)
@@ -226,8 +226,8 @@ export function buildTools(z) {
       title: 'Import a Mermaid flowchart',
       description:
         'Replaces the whole open diagram with a process converted from a Mermaid flowchart (flowchart or graph), then laid out automatically. ' +
-        'Rectangles become tasks, {decisions} exclusive gateways, ((circles)) and ([stadiums]) events, [[subroutines]] call activities, [(cylinders)] data stores, ' +
-        '[/parallelograms/] and documents data objects, comment or brace shapes annotations (%% lines are left out), fork parallel gateways, delay timer events. Link labels become flow names. ' +
+        'Rectangles become tasks, {decisions} exclusive gateways, circles and stadiums events, [[subroutines]] call activities, cylinders data stores, ' +
+        'parallelograms and documents data objects, comments annotations, forks parallel gateways, delays timer events. Link labels become flow names. ' +
         'A step with several outgoing links gets a split gateway: exclusive if the links are labelled, parallel otherwise. Missing start and end events are added. ' +
         'Subgraphs become lanes, or expanded subprocesses with subgraphs "subprocesses". Styles, clicks and the direction are ignored. ' +
         'Other Mermaid diagrams (sequence, state, class…) are rejected and the diagram stays unchanged. Returns the counts and the warnings, line by line.',
@@ -252,7 +252,7 @@ export function buildTools(z) {
       name: 'get_share_link',
       title: 'Share by link',
       description:
-        'Only when the user asks for a link: a BPMN Pilot address carrying the diagram in its # fragment, never sent to a server.',
+        'Only when the user asks for a link: returns a BPMN Pilot address carrying the diagram in its # fragment (never sent to a server). With password it is encrypted; for a file instead, use export_diagram.',
       annotations: READ,
       inputSchema: {
         password: z.string().min(8).optional().describe('Encrypts the link; to send apart from it'),
@@ -268,7 +268,8 @@ export function buildTools(z) {
         'A Lane is added at the bottom of its participant, which grows to make room. ' +
         'With "attachTo", the shape becomes a boundary event on a task or subprocess. ' +
         'Returns the id created for each shape, and for each "key" given, plus the elements still lacking a sequence flow (unconnected), if any. To connect existing shapes, use connect_shapes. ' +
-        'If one shape fails, the whole call is undone.',
+        'If one shape fails (unknown id, forbidden combination), the whole call is undone and the user can undo it in one step. ' +
+        'Optional per-shape flags, each described in its field: marker and agent (activities), eventDefinition and interrupting (events), expanded and eventSubProcess (subprocesses), shape (flowchart look). To change a shape that exists, use update_elements.',
       annotations: edit(false, false),
       inputSchema: {
         shapes: z
@@ -320,8 +321,8 @@ export function buildTools(z) {
       description:
         'Creates connections between existing shapes. The type follows the BPMN rules: sequence flow within a process, ' +
         'message flow between participants, association to an annotation. Returns the id of each connection, plus the elements still lacking a sequence flow (unconnected), if any. ' +
-        'Shapes added with "after" in add_shapes are already connected. To rename a connection later, use update_elements; ' +
-        'to remove one, remove_elements.',
+        'Shapes added with "after" in add_shapes are already connected: connect only branches and loops back. An unknown id, or a pair BPMN does not allow, is an error. ' +
+        'To rename a connection later, use update_elements; to remove one, remove_elements.',
       annotations: edit(false, false),
       inputSchema: {
         connections: z
@@ -339,9 +340,9 @@ export function buildTools(z) {
       name: 'update_elements',
       title: 'Update elements',
       description:
-        'Changes the name, type, marker, event settings, Documentation, branch probability or condition, timer, and the activity fields (assignee, systems, RACI, AI potential, risks, controls, requirements, user stories, acceptance criteria) of elements. ' +
+        'Changes existing elements: name, type, marker, event settings, Documentation, branch probability or condition, timer, activity fields (assignee, systems, RACI, AI potential, risks, controls, requirements, user stories, acceptance criteria). ' +
         'With the id of the diagram root from get_shapes (process, or collaboration when there are pools), it sets the process name and identity: owner, version, status, approval date, scope. ' +
-        'Only the fields given change; an empty string or null clears one. The activity fields apply to activities only. A type change can produce a new id, returned in the result. Colors and fonts: style_elements; positions: move_elements or layout_diagram.',
+        'Only the fields given change, and each replaces the existing value as a whole (send the current text plus your additions; an empty string or null clears it). The activity fields apply to activities only. An unknown id is an error. A type change can produce a new id, returned in the result. Colors and fonts: style_elements; positions: move_elements or layout_diagram; new shapes: add_shapes.',
       annotations: edit(false, false),
       inputSchema: {
         elements: z
@@ -425,10 +426,9 @@ export function buildTools(z) {
       name: 'layout_diagram',
       title: 'Tidy up the diagram',
       description:
-        'Recalculates the position of every shape and the route of every connection, like the editor\'s "Tidy up" button. ' +
-        'Handles pools, lanes, message flows, boundary events, expanded subprocesses, annotations and groups. ' +
-        'Colors, names and connections are kept: only positions and routes change. Returns the layout warnings, if any, and the number of shapes and connections. ' +
-        'Call it once the drawing is complete, then check the result with get_diagram_image. To place or shift a few shapes without touching the rest, use move_elements.',
+        'Recalculates the position of every shape and the route of every connection (pools, lanes, boundary events, subprocesses, annotations included), like the editor\'s "Tidy up" button. ' +
+        'Only positions and routes change. Returns the layout warnings, if any, and the counts. ' +
+        'Call it once the drawing is complete, then check with get_diagram_image. To place or shift a few shapes without touching the rest, use move_elements.',
       inputSchema: {},
       annotations: edit(false, true),
     },
@@ -473,9 +473,8 @@ export function buildTools(z) {
       name: 'undo',
       title: 'Undo',
       description:
-        'Undoes the last changes on the diagram, like the editor\'s Undo button (Ctrl+Z): a whole tool call, or a user gesture, per step, ' +
-        'including a layout or a replaced diagram. Use it to back out of your own last call when its result is wrong, after checking with get_shapes or get_diagram_image. ' +
-        'It also undoes the user\'s own edits if they come last: read the diagram first. Returns how many steps were undone and whether more can be undone or redone.',
+        'Undoes the last changes, like the editor\'s Ctrl+Z: one tool call or user gesture per step, a layout or replaced diagram included. ' +
+        'Use it to back out of your own last call when its result is wrong. It also undoes the user\'s own edits if they come last: read the diagram first. Returns how many steps were undone and whether more can be undone or redone.',
       annotations: edit(true, false),
       inputSchema: {
         steps: z.number().int().min(1).max(20).optional().describe('Number of steps to undo. Default: 1'),
@@ -496,12 +495,12 @@ export function buildTools(z) {
       name: 'validate_diagram',
       title: 'Validate the diagram',
       description:
-        'Checks the diagram. Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
+        'Checks the diagram itself (for an event log, check_conformance). Seven checks: well-formed XML; BPMN 2.0 metamodel; references and scopes (unique ids, sequence flows inside their process, message flows between pools); ' +
         'every element drawn; bpmn-js reimport without warnings; bpmnlint recommended rules (isolated element, missing start or end, unnamed element…); ' +
-        'readable drawing (overlapping shapes are errors; warnings: labels on a shape, label or border; flows crossing any label or shape, stacked, slanted, sharing a point or flowing leftward without a loop; over 50 elements on a level). ' +
+        'readable drawing (overlapping shapes are errors; warnings: labels on shapes or borders, flows crossing labels or shapes, stacked, slanted or leftward without a loop, over 50 elements on a level). ' +
         'Returns the counts, each check with its problems and warnings, and the bpmnlint issues by element id. ' +
         'With target, also checks the Camunda export against Camunda\'s rules (notSupported: change the diagram; toCompleteInCamundaModeler: engine settings, normal for a documentation model; readableIds: generated ids to rename with update_elements newId). ' +
-        'Read-only: fix with the editing tools, then validate again.',
+        'Changes nothing: fix with the editing tools, then validate again.',
       inputSchema: {
         target: z.enum(['camunda8', 'camunda7']).optional().describe('Also check the Camunda 8.10 or 7.24 export of the diagram'),
       },
@@ -512,7 +511,7 @@ export function buildTools(z) {
       title: 'Read the decisions',
       description:
         'Lists the DMN decisions kept in the diagram file (one DMN 1.3 model): id, name, and for a table its hit policy, inputs, outputs and rules. ' +
-        'Also returns the business rule tasks calling each decision, the input data, and the findings (overlapping rules under Unique, uncovered values, outputs outside their values, unquoted text, unlinked tasks). Read-only.',
+        'Also returns the business rule tasks calling each decision, the input data, and the findings (overlapping rules under Unique, uncovered values, outputs outside their values, unquoted text, unlinked tasks). Call it before set_decision_table (to replace a table), test_decision or link_decision: they take its decision ids.',
       inputSchema: {},
       annotations: READ,
     },
@@ -523,7 +522,7 @@ export function buildTools(z) {
         'Creates a DMN decision with its decision table, or replaces the table of an existing decision (decisionId), in the decision model kept in the diagram file. ' +
         'A new decision gets one input data per input in the requirements diagram. linkTo links a task to it (a plain task becomes a business rule task, linked for Camunda 8 too). ' +
         'Entries are FEEL: "-" or an empty string for any value; text values may be given without quotes when the type is string. ' +
-        'Returns the decision id and the findings on the table.',
+        'With decisionId, the existing table is overwritten, so read it with get_decisions first. Returns the decision id and the findings on the table; then check it with test_decision.',
       annotations: edit(true, false),
       inputSchema: {
         decisionId: z.string().optional().describe('Id of an existing decision to replace its table; omit to create a decision'),
@@ -571,7 +570,7 @@ export function buildTools(z) {
         'Evaluates a DMN decision table of the diagram on input cases, without changing anything: for each case, the rules that apply and the result ' +
         'under the hit policy, or the conflict (two rules under Unique, different outputs under Any). Give each case its input values in column order, ' +
         'or as an object keyed by input label or expression. Without cases, builds one case per rule from its simple entries and says whether each rule fires. ' +
-        'Use it after set_decision_table to check the table, and to explain it with examples. Read-only.',
+        'Use it after set_decision_table to check the table, and to explain it with examples. An unknown decisionId, or a decision that is not a table, is an error.',
       annotations: READ,
       inputSchema: {
         decisionId: z.string().min(1).describe('Id of the decision, as returned by get_decisions'),
@@ -600,7 +599,7 @@ export function buildTools(z) {
       description:
         'Lists the forms kept in the diagram file: for each user task or start event that has one, its form id, title and fields ' +
         '(key, label, type, required, allowed values) and the process variables it fills in. Also lists the user tasks and start events without a form, ' +
-        'and the data findings: a gateway or a decision table that reads a variable no form before it fills in. With elementId, also returns the full form-js schema of that element. Read-only.',
+        'and the data findings: a gateway or a decision table that reads a variable no form before it fills in. With elementId (a user task or start event; an unknown id is an error), also returns its full form-js schema. Read it before set_task_form, which replaces a form.',
       inputSchema: {
         elementId: elementId.optional().describe('Id of a user task or start event, to get its full form-js schema'),
       },
@@ -612,7 +611,7 @@ export function buildTools(z) {
       description:
         'Creates or replaces the form of a user task or start event (a plain task becomes a user task), kept in the diagram file as a form-js schema linked for Camunda 8. ' +
         'Each field key is the process variable it fills in: reuse the names the diagram reads ("Amount > 3000" reads amount; a gateway "Category?" with answer branches reads category). ' +
-        'An empty fields list with no schema removes the form. Returns the form id, its variables and the findings.',
+        'An existing form is replaced as a whole: read it with get_task_forms first and keep its fields. An empty fields list with no schema removes the form. Returns the form id, its variables and the findings.',
       annotations: edit(true, true),
       inputSchema: {
         elementId,
@@ -642,7 +641,7 @@ export function buildTools(z) {
       description:
         'Removes shapes or connections from the diagram. Removing a shape also removes its connections and, for a pool or an expanded subprocess, what it contains. ' +
         'Read the ids with get_shapes first. To change an element rather than delete it, use update_elements; to replace the whole diagram, set_diagram_xml. ' +
-        'If one id is unknown, nothing is removed.',
+        'If one id is unknown, nothing is removed. The user can undo it with Ctrl+Z, or you with undo.',
       annotations: edit(true, true),
       inputSchema: {
         ids: z.array(elementId).min(1).describe('Ids of the shapes and connections to remove, as returned by get_shapes'),
@@ -655,7 +654,7 @@ export function buildTools(z) {
         'Returns the process report of the open diagram in Markdown, as exported by the editor: key figures, findings by level and source, ' +
         'improvement areas by priority, the user\'s goals and whether the simulation reaches them, end events, activities by lane, and the element sequence with documentation and conditions. ' +
         'Use it to review a model, write a procedure or propose improvements (your own analysis, for the process owner to validate). ' +
-        'Read-only. Checks only: validate_diagram; to store your analysis: set_report_commentary.',
+        'Rules checks only: validate_diagram; to store your analysis: set_report_commentary.',
       annotations: READ,
       inputSchema: {
         simulate: z
@@ -682,7 +681,7 @@ export function buildTools(z) {
     {
       name: 'list_versions',
       title: 'List the named versions',
-      description: 'Named versions of the open diagram, newest first. Read-only.',
+      description: 'Named versions of the open diagram, newest first. To create one: save_version.',
       annotations: READ,
       inputSchema: {},
     },
@@ -692,7 +691,7 @@ export function buildTools(z) {
       description:
         'Loads an event log (process mining): a CSV with one row per step carried out (case id, step, start and/or end date, optional resource), or XES. ' +
         'Columns are guessed from the headers. Returns cases, events, period, steps with counts, and the proposed match of each step with a diagram element. ' +
-        'Case ids and resources stay in the editor: no tool returns them. Then map_log_activities, apply_log_frequencies, check_conformance, or get_log_summary on an empty diagram.',
+        'Replaces any log already loaded. Case ids and resources stay in the editor: no tool returns them. Next: get_log_summary to draw a process from the log, or map_log_activities, then apply_log_frequencies or check_conformance on an existing diagram.',
       annotations: edit(false, true),
       inputSchema: {
         content: z.string().min(1).max(50_000_000).describe('The whole file content, CSV or XES text'),
@@ -718,7 +717,7 @@ export function buildTools(z) {
         'the most frequent variants (sequences of steps), and the directly-follows graph (who follows whom, how many times, ' +
         'median wait), filtered to the most frequent steps and paths. Use it to draw the process from the log: exclusive ' +
         'choices where a step is followed by different steps, parallel branches where two steps appear in both orders, loops ' +
-        'where a step comes back. Read-only.',
+        'where a step comes back. Needs a loaded log (load_event_log). To compare the log with an existing diagram: check_conformance.',
       annotations: READ,
       inputSchema: {
         activities: z.number().min(0.05).max(1).optional().describe('Share of the events covered by the steps kept, 0.05 to 1 (default 1)'),
@@ -731,7 +730,7 @@ export function buildTools(z) {
       description:
         'Sets which diagram element each step of the loaded event log stands for. Keys are step names as returned by ' +
         'load_event_log; values are element ids from get_shapes, or null for a step that is not in the diagram. Steps not ' +
-        'listed keep their current match. Returns the full matching.',
+        'listed keep their current match; an unknown step or element id is an error. Needs a loaded log. Run it when load_event_log left steps unmatched or matched wrongly. Returns the full matching.',
       annotations: edit(false, true),
       inputSchema: {
         mapping: z.record(z.string(), elementId.nullable()).describe('Step name → element id, or null'),
@@ -741,8 +740,8 @@ export function buildTools(z) {
       name: 'apply_log_frequencies',
       title: 'Apply the real frequencies of the log',
       description:
-        'Replays the loaded event log on the diagram, writes the observed share of each gateway branch as its probability ' +
-        '(marked as coming from the log), and shows the real passes on the canvas. Returns passes per element and per flow, ' +
+        'Needs a loaded log whose steps are matched to diagram elements (load_event_log, map_log_activities). Replays it on the diagram and overwrites the probability of every gateway branch the log covers, including values set by hand or proposed earlier, ' +
+        'with the observed share (marked as coming from the log); undoable with undo. Shows the real passes on the canvas. Returns passes per element and per flow, ' +
         'the branch shares, the median wait before and duration of each step, and the three longest waits (bottlenecks).',
       annotations: edit(true, true),
       inputSchema: {},
@@ -751,10 +750,10 @@ export function buildTools(z) {
       name: 'check_conformance',
       title: 'Check the log against the diagram',
       description:
-        'Replays each case of the loaded event log on the diagram (token replay) and returns the share of cases that follow it, ' +
+        'Needs a loaded log, steps matched to diagram elements (load_event_log, map_log_activities). Compares what really happened with the diagram: replays each case (token replay) and returns the share of cases that follow it, ' +
         'the fitness (0 to 1), and the deviations with their number of cases: skipped step, step done before another, step ' +
         'without the expected step before, case stopped before an end, step not in the diagram. Shows them on the canvas. ' +
-        'Read-only for the diagram.',
+        'The diagram is not changed; for its own structural checks, validate_diagram.',
       annotations: READ,
       inputSchema: {},
     },
