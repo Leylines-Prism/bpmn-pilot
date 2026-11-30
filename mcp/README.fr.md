@@ -336,6 +336,12 @@ Elles peuvent aussi être placées dans `mcp/.env`.
 | `CHAT_MODEL` | le premier de la liste | modèle choisi par défaut dans le menu : `anthropic:claude-sonnet-5-5`, `openai:qwen3:14b`, ou l'identifiant seul |
 | `BROWSER_KEYS` | `on` | clés API saisies dans le navigateur (fenêtre Options), relayées par le serveur. Vide : refusées dès que le serveur a ses propres clés ou modèles (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_MODELS`…), et Options ne propose plus que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. L'ancien nom `CHAT_RELAY` reste accepté |
 | `DIAGRAMS_DIR` | `mcp/data/diagrams` (`/data/diagrams` dans l'image docker) | dossier des diagrammes enregistrés sur le serveur |
+| `CHAT_MAX_CONCURRENT` | `4` | conversations du chat en cours en même temps. Au-delà, `/chat` répond 503. `0` : sans limite |
+| `CHAT_RATE_LIMIT` | `30` | requêtes par minute et par adresse de client sur `/chat` et `/chat/models`. Au-delà, 429 avec `Retry-After`. `0` : sans limite |
+| `DIAGRAMS_MAX_COUNT` | `500` | diagrammes enregistrés sur le serveur. Au-delà, un nouveau diagramme est refusé (507) ; enregistrer un diagramme existant reste possible. `0` : sans limite |
+| `STORAGE_MAX_MB` | `1024` | Mo pris par `DIAGRAMS_DIR`, versions comprises. Au-delà, les enregistrements sont refusés (507). `0` : sans limite |
+| `EXPORTS_MAX_MB` | `1024` | Mo pris par `EXPORTS_DIR`. Au-delà, les exports vers le serveur sont refusés (507). `0` : sans limite |
+| `TRUST_PROXY` | aucune (`uniquelocal` dans les fichiers compose) | proxys de confiance pour l'adresse du client, lue dans `X-Forwarded-For`, en [syntaxe Express](https://expressjs.com/en/guide/behind-proxies.html). Vide : l'adresse de la connexion |
 | `VITE_MCP_BRIDGE_URL` (côté éditeur) | `ws://127.0.0.1:3333/bridge` en développement, `/bridge` dans le compose | adresse du pont. Une adresse relative vise le site lui-même |
 
 ## Mode sans écran (sans navigateur ouvert)

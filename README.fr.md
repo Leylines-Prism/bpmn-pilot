@@ -603,10 +603,13 @@ commande `up -d`. Depuis le code source, mettez-les dans un fichier `.env` à c�
 | `MCP_TOKEN` (`mcp/.env`) | Jeton que les agents doivent envoyer. La fenêtre « Connecter un agent » en génère un. Obligatoire quand `MCP_ALLOWED_HOSTS` contient un autre nom que localhost. |
 | `BROWSER_KEYS` (`mcp/.env`) | Clés API saisies dans le navigateur. Vide (par défaut) : coupées dès que le serveur a ses propres clés ou modèles, Options ne propose alors que les modèles du serveur. `on` les accepte aussi, `off` les refuse toujours. |
 | `MCP_AUTH` (`mcp/.env`) | `off` ouvre `/mcp` sans jeton sous un autre nom que localhost. Seulement sur un réseau de confiance, ou derrière un proxy qui authentifie `/mcp`. |
+| `CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT` (`mcp/.env`) | Limites du Co-pilote IA : conversations en cours en même temps (4), requêtes par minute et par adresse sur `/chat` (30). Au-delà, le serveur répond 503 ou 429. `0` coupe une limite. |
+| `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`, `EXPORTS_MAX_MB` (`mcp/.env`) | Quotas de stockage : diagrammes dans Mes diagrammes (500), Mo pris par les diagrammes et leurs versions (1024), Mo pris par le dossier des exports (1024). Au-delà, l'enregistrement est refusé avec un message, rien n'est supprimé. `0` coupe un quota. |
+| `TRUST_PROXY` | Proxys de confiance pour l'adresse du client, en syntaxe Express. Les fichiers compose règlent `uniquelocal` : le serveur n'est joint que par le nginx de l'éditeur. Vide : l'adresse de la connexion. |
 | `BPMN_PORT` | Port du site (8080 par défaut). |
 | `BPMN_EDITOR_ORIGINS`, `MCP_ALLOWED_HOSTS` | L'adresse et le nom du site quand il est servi sous un nom de domaine (voir plus haut). |
 | `BPMN_BIND` | Interface réseau où le site écoute (`127.0.0.1` par défaut). `0.0.0.0` l'ouvre à votre réseau, sans HTTPS. |
-| `BPMN_DATA_DIR` | Dossier des fichiers du serveur, Mes diagrammes et exports (`./bpmn-data` par défaut). Dans un outil de gestion de conteneurs, un chemin absolu. |
+| `BPMN_DATA_DIR` | Dossier des fichiers du serveur, Mes diagrammes et exports (`./bpmn-data` par défaut). Dans un outil de gestion de conteneurs, un chemin absolu. Pour le sauvegarder, voir [docs/backup.fr.md](docs/backup.fr.md). |
 | `PUID`, `PGID` | Utilisateur et groupe du serveur, propriétaires du dossier de données (1000 par défaut). |
 | `SHOWCASE` | `off` coupe la page vitrine (`about.html`) et ses fonds d'écran. Le logo de la barre d'outils ouvre alors la fenêtre « Votre avis ». `on` par défaut. |
 | `MCP_HEADLESS` (`mcp/.env`) | `on` active le [mode sans écran](#sans-navigateur-ouvert-mode-sans-écran). Coupé par défaut ; `docker-compose.headless.yml` le règle. `HEADLESS_BROWSER_URL` (`http://renderer:9222`) et `HEADLESS_EDITOR_URL` (`http://editor:8080`) ne changent que pour un montage sur mesure. |
