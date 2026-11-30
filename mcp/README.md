@@ -176,7 +176,7 @@ relays the same tools and prompts as `server.js` (shared in `mcp-server.js`). No
 diagrams, no exports folder, no headless mode: it writes nothing to disk.
 
 `npm run build:relay` at the root bundles it into one file, `relay/dist/bpmn-pilot-mcp.mjs`, published
-on npm as `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp@1.5.0`). `npm run pack:mcpb` also builds the Claude
+on npm as `bpmn-pilot-mcp` (`npx -y bpmn-pilot-mcp@1.5.1`). `npm run pack:mcpb` also builds the Claude
 Desktop extension `relay/dist/bpmn-pilot.mcpb`, attached to each release. The page connects to it once
 **Local agent** is on in its "Connect an agent" window. To try it with `npm run dev:online`, start it
 with `BPMN_EDITOR_ORIGINS=http://localhost:5173 node mcp/relay.js`.
