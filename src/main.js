@@ -1412,6 +1412,10 @@ const presentation = setupPresentation({ button: document.getElementById('btn-pr
   const actions = document.getElementById('canvas-actions')
   const canvasEl = document.getElementById('canvas')
   new ResizeObserver(() => canvasEl.style.setProperty('--actions-width', `${actions.offsetWidth}px`)).observe(actions)
+  // Annuler et Rétablir prennent la largeur de la palette (une ou deux colonnes), et Rechercher
+  // et Plan se calent à sa droite (voir #canvas-tools dans le thème).
+  const palette = canvasEl.querySelector('.djs-palette')
+  if (palette) new ResizeObserver(() => canvasEl.style.setProperty('--palette-width', `${palette.offsetWidth}px`)).observe(palette)
 }
 // Le plan du diagramme reste à portée en présentation, dans la barre, avant le zoom.
 {

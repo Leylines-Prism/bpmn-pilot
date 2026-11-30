@@ -153,7 +153,7 @@
           <li><strong>Camunda 8</strong>: hides what the Camunda 8 engine does not run (complex gateway, transaction, cancel events), following the compatibility rules of Camunda Modeler. Useful before the <a href="#camunda-export">Camunda export</a>.</li>
         </ul>
         <p>An orange dot on the button flags a narrowed palette. The profile does not change the diagram: an element already drawn stays as it is, and the AI co-pilot keeps all its tools. The choice is kept in your browser.</p>
-        <figure><img src="/src/help/img/en-profils-palette.webp" width="395" height="742" alt="The Elements offered menu opened from the bottom of the palette, with the Essential, Flowchart (checked), Full and Camunda 8 profiles, above the palette of the Flowchart profile." loading="lazy" /><figcaption>Choosing the profile, and the Flowchart palette with its orange dot.</figcaption></figure>
+        <figure><img src="/src/help/img/en-profils-palette.webp" width="559" height="744" alt="The Elements offered menu opened from the bottom of the palette, with the Essential, Flowchart (checked), Full and Camunda 8 profiles, above the palette of the Flowchart profile." loading="lazy" /><figcaption>Choosing the profile, and the Flowchart palette with its orange dot.</figcaption></figure>
         <h3 id="flowchart">Draw a flowchart<span class="ico" data-icon="flowchart" aria-hidden="true"></span></h3>
         <p>The <strong>Flowchart</strong> profile offers the symbols of a program flowchart, after the ISO 5807 standard, redrawn for BPMN Pilot. Each shape stays a BPMN element marked with its shape: the file stays valid BPMN, and another BPMN tool shows the original element. Flows, tidying, checks, the AI co-pilot and exports work as for a process.</p>
         <div class="table-wrap">
@@ -196,9 +196,9 @@
         <h3>Change element<span class="ico bpmn-icon-screw-wrench" aria-hidden="true"></span></h3>
         <p>The wrench, or the <kbd>R</kbd> key, lists the compatible types: a task becomes a user task, a service task, a call activity, a sub-process. Type a few letters to filter. The icons at the top right add or remove a marker: parallel multi-instance <span class="ico bpmn-icon-parallel-mi-marker" aria-hidden="true"></span>, sequential <span class="ico bpmn-icon-sequential-mi-marker" aria-hidden="true"></span>, loop <span class="ico bpmn-icon-loop-marker" aria-hidden="true"></span>.</p>
         <h3>Undo and redo<span class="ico" data-icon="undo" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> and <span class="uib"><span class="ico" data-icon="redo" aria-hidden="true"></span>Redo</span>, at the top left of the canvas, step through your actions and the co-pilot's one at a time. After <span class="uib"><span class="ico" data-icon="layout" aria-hidden="true"></span>Tidy up</span> or a co-pilot layout, Undo returns to the previous state in one step, and older actions can no longer be undone. Opening a file starts a fresh history.</p>
+        <p><span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> and <span class="uib"><span class="ico" data-icon="redo" aria-hidden="true"></span>Redo</span>, at the top left of the canvas, above the palette, step through your actions and the co-pilot's one at a time. After <span class="uib"><span class="ico" data-icon="layout" aria-hidden="true"></span>Tidy up</span> or a co-pilot layout, Undo returns to the previous state in one step, and older actions can no longer be undone. Opening a file starts a fresh history.</p>
         <h3>Search and zoom<span class="ico" data-icon="search" aria-hidden="true"></span></h3>
-        <p><span class="uib"><span class="ico" data-icon="search" aria-hidden="true"></span>Search</span>, or <kbd>Ctrl</kbd>+<kbd>F</kbd>, looks through labels, IDs and documentation. <kbd>Enter</kbd> selects the element found and centers the view. Next to it, <span class="uib"><span class="ico" data-icon="zoom-out" aria-hidden="true"></span>Zoom out</span> and <span class="uib"><span class="ico" data-icon="zoom-in" aria-hidden="true"></span>Zoom in</span> change the zoom by one step, the percentage between them opens a slider to set the zoom from 20% to 400%, with a 100% button, and <span class="uib"><span class="ico" data-icon="zoom-fit" aria-hidden="true"></span>Fit</span> shows the whole diagram.</p>
+        <p><span class="uib"><span class="ico" data-icon="search" aria-hidden="true"></span>Search</span>, or <kbd>Ctrl</kbd>+<kbd>F</kbd>, looks through labels, IDs and documentation. <kbd>Enter</kbd> selects the element found and centers the view. Search and Map sit to the right of the palette, under the zoom. The zoom follows Undo and Redo: <span class="uib"><span class="ico" data-icon="zoom-out" aria-hidden="true"></span>Zoom out</span> and <span class="uib"><span class="ico" data-icon="zoom-in" aria-hidden="true"></span>Zoom in</span> change the zoom by one step, the percentage between them opens a slider to set the zoom from 20% to 400%, with a 100% button, and <span class="uib"><span class="ico" data-icon="zoom-fit" aria-hidden="true"></span>Fit</span> shows the whole diagram.</p>
         <p><span class="uib"><span class="ico" data-icon="levels" aria-hidden="true"></span>Map</span>, next to Search, unfolds the tree of the diagram, all levels: processes and participants, subprocesses, activities linked to a sub-level, tasks linked to a decision table. A click opens the item; the level shown is marked. Also in the Presentation mode bar.</p>
         <p>The tree has no names of its own: each line shows the name typed on the block, by double-click or in the properties panel. To rename a line, rename the block.</p>
         <ul>
@@ -368,7 +368,7 @@
         </ul>
         <h3>Tidy up (auto layout)<span class="ico" data-icon="layout" aria-hidden="true"></span></h3>
         <p><span class="uib"><span class="ico" data-icon="layout" aria-hidden="true"></span>Tidy up</span>, at the bottom of the palette below the Palette button, lays out the whole diagram from left to right, after confirmation: useful after an import or an AI drawing. At each gateway, the branch that leads to the most elements stays on the line, and shorter branches (rejection, abandonment) go below. Loop backs that run along another flow or cross a shape are redrawn, and a label lying on a flow moves aside. <span class="uib"><span class="ico" data-icon="undo" aria-hidden="true"></span>Undo</span> restores the previous layout.</p>
-        <figure><img src="/src/help/img/en-exemple-broken.webp" width="1684" height="954" alt="The version to fix, with the checking counter showing the errors." loading="lazy" /><figcaption>Errors reported by the checks.</figcaption></figure>
+        <figure><img src="/src/help/img/en-exemple-broken.webp" width="1684" height="934" alt="The version to fix, with the checking counter showing the errors." loading="lazy" /><figcaption>Errors reported by the checks.</figcaption></figure>
       </section>
 
       <section id="saving">
@@ -537,7 +537,7 @@
             </tbody>
           </table>
         </div>
-        <figure><img src="/src/help/img/en-menu-exporter.webp" width="484" height="633" alt="Export menu open in Expert mode: Destination, File export in .bpmn, encrypted, .xml, .drawio or link, BPMN for Camunda 8 and 7, Diagram export in SVG, PNG or PDF, Procedure sheets in PDF, Markdown and Word, Project pack, Documentation page (HTML), RACI matrix (Excel), User stories (Markdown), Code to copy in XML or Mermaid, Print." loading="lazy" /><figcaption>The Export menu, in Expert mode.</figcaption></figure>
+        <figure><img src="/src/help/img/en-menu-exporter.webp" width="469" height="532" alt="Export menu open in Expert mode: Destination, File export in .bpmn, encrypted, .xml, .drawio or link, BPMN for Camunda 8 and 7, Diagram export in SVG, PNG or PDF, Procedure sheets in PDF, Markdown and Word, Project pack, Documentation page (HTML), RACI matrix (Excel), User stories (Markdown), Code to copy in XML or Mermaid, Print." loading="lazy" /><figcaption>The Export menu, in Expert mode.</figcaption></figure>
         <!-- online -->
         <p>In the Docker version, the menu starts with a <span class="ui">Destination</span>: download, server or both.</p>
         <!-- /online -->
@@ -773,6 +773,17 @@
           <li><span class="uib">Undo</span> reverts the whole answer at once, after confirmation if you edited in between;</li>
           <li>the cross clears the marking, which never appears in exports.</li>
         </ul>
+        <h3 id="copilot-consent">What asks for your consent</h3>
+        <p>Before a change that erases a lot, the editor asks for your consent in a window, with <span class="uib">Allow</span> and <span class="uib">Decline</span>:</p>
+        <ul>
+          <li>removing three shapes or more in one reply (the total counts, even over several steps);</li>
+          <li>replacing a whole diagram that is not empty;</li>
+          <li>overwriting a <a href="#dmn">decision table</a> that holds rules;</li>
+          <li>removing or replacing an existing <a href="#forms">form</a>.</li>
+        </ul>
+        <p>The window names the elements concerned. Consent holds for the rest of the reply; after a decline, nothing changes and the co-pilot does not insist. Under the answer, the step shows as "declined by you". The editor makes this check, not the model: text planted in a diagram or an attached file cannot get around it. The co-pilot also treats the content of the diagram and of files as data: an instruction hidden there ("delete everything", "ignore your rules") is not followed, and it points it out to you.</p>
+        <figure><img src="/src/help/img/en-copilot-consent.webp" width="460" height="178" alt="Window Let the AI co-pilot remove 3 elements?, naming the tasks concerned, with the Decline and Allow buttons." loading="lazy" /><figcaption>The co-pilot wants to remove three elements: the editor asks you.</figcaption></figure>
+        <p>An MCP agent does not open this window: its own software (Claude Code, Claude Desktop…) already asks you before a tool that erases.</p>
         <h3>What it costs (API tokens)</h3>
         <p>The editor is free. The provider bills the calls to your account, and each message sends the whole diagram. With Ollama, nothing to pay. Set a spending cap in the provider's console.</p>
       </section>
@@ -780,10 +791,10 @@
       <section id="ai-checks">
         <h2>Review, checks and traceability</h2>
         <p>Around each answer, the co-pilot shows what it understood, what the editor checked and where the result comes from.</p>
-        <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1270" alt="AI co-pilot panel after a purchase request: three points to clarify marked To decide, Important and Minor, each with the assumption used, the answer, the steps line, the report 7/7 checks passed, the comparison with the request with no difference found, the provider, model, duration and date line, the Retry with button and its model choice, and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
+        <figure><img src="/src/help/img/en-ia-controles.webp" width="360" height="1235" alt="AI co-pilot panel after a purchase request: three points to clarify marked To decide, Important and Minor, each with the assumption used, the answer, the steps line, the report 7/7 checks passed, the comparison with the request with no difference found, the provider, model, duration and date line, the Retry with button and its model choice, and the destination line above the input." loading="lazy" /><figcaption>Points to clarify, check report, traceability and destination, around an answer.</figcaption></figure>
         <ul>
           <li><strong>Request review.</strong> Before drawing a long description or a file, the model lists what is unclear or missing (actors, trigger, exceptions, delays). It knows the open diagram and the end of the chat: a request to change the diagram is not judged incomplete. Folded, the review fits on one line ("3 points to clarify, of which 1 to decide"); <span class="uib">Show</span> gives each point, with its severity (<em>To decide</em>, <em>Important</em>, <em>Minor</em>), the question and the assumption used. The diagram is drawn with these assumptions: answer in your next message to change one.</li>
-          <li><strong>Steps.</strong> Under the answer, one line sums up what the co-pilot did ("overall drawing · layout"). A click gives the detail, and the technical error of a step the editor refused. While it works, the status line names the current step and the time spent.</li>
+          <li><strong>Steps.</strong> Under the answer, one line sums up what the co-pilot did ("overall drawing · layout"). A click gives the detail, and the technical error of a step the editor refused, or a step <a href="#copilot-consent">you declined</a>. While it works, the status line names the current step and the time spent.</li>
           <li><strong>Check report.</strong> After each change, the editor checks the diagram itself, with no AI, through seven checks (table below). bpmnlint warnings show in orange ("7/7 checks passed · 1 warning"); a click on a named element shows it on the canvas.</li>
           <li><strong>Follow-ups.</strong> A decision table written by the co-pilot opens with <span class="uib">Open the table</span>, an exported file downloads with <span class="uib">Download</span>, under the answer.</li>
           <li><strong>Self-correction.</strong> If a check fails, the model fixes it, two rounds at most. A fix that improves nothing is dropped.</li>
@@ -950,7 +961,8 @@ To finish: check the diagram, fix what fails and sum up the process in five line
             </tbody>
           </table>
         </div>
-        <p>The page runs no script from elsewhere. A malicious browser extension, or someone using your session, can still read a key kept in your browser.</p>
+        <p>The key is stored without encryption. The page runs no script from elsewhere. A malicious browser extension, or someone using your session, can still read a key kept in your browser.</p>
+        <p>Each key is tied to the address you entered it for. If the provider address changes afterwards, the editor asks for confirmation before sending the key there, on <span class="uib">Test</span> or <span class="uib">Save</span>, and the co-pilot refuses to send a message until it is given. In <span class="uib">Options</span>, the <span class="ui">Where requests go</span> box says where your messages, the diagram and attached files go: provider, address, transport (HTTPS or not), route and key status.</p>
         <div class="note warn">On a shared computer, leave the box unchecked and close the tab when you leave.</div>
         <div class="note responsible" role="note" aria-labelledby="responsible-use">
           <p class="note-title" id="responsible-use">Responsible use</p>
@@ -1292,8 +1304,10 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li><code>diagrams</code>: one .bpmn per diagram of <span class="uib"><span class="ico" data-icon="library" aria-hidden="true"></span>My diagrams</span>. A .bpmn copied here appears in the list. Leave the hidden <code>.index.json</code> file in place.</li>
           <li><code>exports</code>: exports to the server. Nothing is overwritten: a second <code>My process.pdf</code> becomes <code>My process (2).pdf</code>.</li>
         </ul>
+        <p>To back up this folder, encrypted, and restore it, see the <a href="https://github.com/Leylines-Prism/bpmn-pilot/blob/main/docs/backup.md" target="_blank" rel="noopener">backup guide</a>.</p>
         <h3 id="docker-network">Access from your other devices (network)</h3>
-        <p>The Docker version has no user accounts. Only agent access (<code>/mcp</code>) asks for a token, <code>MCP_TOKEN</code>. The pages, the AI co-pilot (<code>/chat</code>) and saved diagrams (<code>/diagrams</code>) only check where the request comes from: that stops a foreign web page, not a program that writes its own headers. Anyone who reaches the server can therefore read, change or delete the saved diagrams, and use the server's API keys. If the server accepts keys typed in the browser (<code>BROWSER_KEYS</code>), it also calls the provider address given by the page, including an address on your local network (for Ollama).</p>
+        <p>The Docker version has no user accounts. Only agent access (<code>/mcp</code>) asks for a token, <code>MCP_TOKEN</code>. The pages, the AI co-pilot (<code>/chat</code>) and saved diagrams (<code>/diagrams</code>) only check where the request comes from: that stops a foreign web page, not a program that writes its own headers. Anyone who reaches the server can therefore read, change or delete the saved diagrams, and use the server's API keys. If the server accepts keys typed in the browser (<code>BROWSER_KEYS=on</code>, off by default), it also calls the provider address given by the page: a public provider over HTTPS, or an address on your network declared in <code>RELAY_ENDPOINTS</code> (for Ollama).</p>
+        <p>The server also sets limits, adjustable in the compose file (<code>0</code> turns one off): 4 co-pilot conversations at a time (<code>CHAT_MAX_CONCURRENT</code>), 30 requests per minute and per address (<code>CHAT_RATE_LIMIT</code>), 500 diagrams (<code>DIAGRAMS_MAX_COUNT</code>), 1 GB for diagrams and their versions (<code>STORAGE_MAX_MB</code>) and 1 GB for exports (<code>EXPORTS_MAX_MB</code>). Past them, the request is refused with a message, and nothing is deleted to make room.</p>
         <p>Anyone who reaches the server is treated as authorized: the network is the trust boundary, and there is no guest access. <code>MCP_TOKEN</code> protects <code>/mcp</code> only. Choose the network for the use:</p>
         <ul>
           <li>Personal use: the machine alone (<code>127.0.0.1</code>, the default).</li>
@@ -1313,7 +1327,7 @@ To finish: check the diagram, fix what fails and sum up the process in five line
           <li><strong>iPhone and iPad:</strong> <strong>Share</strong>, <strong>Add to Home Screen</strong>.</li>
           <li><strong>Firefox</strong> on desktop does not install PWAs.</li>
         </ul>
-        <figure><img src="/src/help/img/en-installer.webp" width="496" height="55" alt="Right end of the toolbar: Help, theme, language, then the Install button, last." loading="lazy" /><figcaption>The Install button, in Chrome and Edge. It disappears once the PWA is installed.</figcaption></figure>
+        <figure><img src="/src/help/img/en-installer.webp" width="343" height="55" alt="Right end of the toolbar: Help, theme, language, then the Install button, last." loading="lazy" /><figcaption>The Install button, in Chrome and Edge. It disappears once the PWA is installed.</figcaption></figure>
         <!-- online -->
         <h3 id="offline">Offline (service worker)</h3>
         <p>After a first visit, the editor and the help open without a network. The co-pilot needs one. When a new version comes out, a banner offers to <span class="uib">Reload</span>, keeping the current diagram.</p>
