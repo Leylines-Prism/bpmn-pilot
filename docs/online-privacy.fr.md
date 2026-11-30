@@ -2,7 +2,7 @@
 
 [English](online-privacy.md) | **Français**
 
-Cette page résume une revue de la version en ligne (https://bpmn.leylines.fr), faite le 2026-11-30 sur la version v1.4.8 (la première, le 2026-11-26, portait sur la v1.2.2). Elle suit où vit chaque donnée et où elle peut aller.
+Cette page résume une revue de la version en ligne (https://bpmn.leylines.fr), faite le 2026-11-30 sur la version v1.5.0 (les précédentes portaient sur la v1.2.2 le 2026-11-26 et sur la v1.4.8 le 2026-11-30). Elle suit où vit chaque donnée et où elle peut aller.
 La version Docker a son propre serveur : la [dernière section](#la-version-docker) dit ce qui la protège et ce qui ne la protège pas.
 
 ## En bref
@@ -93,6 +93,9 @@ que l'agent lance lui-même ([relay/README.md](../relay/README.md), code dans
 - **Aucun réglage de fournisseur lu dans l'adresse.** Les paramètres de l'URL ne portent qu'un
   interrupteur qui exclut ce navigateur de la mesure d'audience, et la clé de l'onglet invisible de la
   version Docker. Un lien piégé ne peut pas changer l'adresse d'un fournisseur pour détourner une clé.
+- **Une clé liée à son adresse.** Une clé n'est envoyée qu'à l'adresse de fournisseur pour laquelle elle
+  a été saisie. Si l'adresse change, l'éditeur vous demande de confirmer avant d'y envoyer la clé, et
+  Options montre où partent les requêtes.
 - **Aucune sortie par le co-pilote.** Les outils du co-pilote ne font que lire et modifier le diagramme,
   ou proposer un téléchargement. Aucun n'envoie de données vers une adresse : des consignes cachées dans un
   diagramme ou un PDF ne peuvent pas faire envoyer votre clé ailleurs.
@@ -130,9 +133,29 @@ Ce qui la protège :
   répond 401 tant que `MCP_TOKEN` n'est pas réglé (ou que `MCP_AUTH=off` ne l'ouvre pas exprès). Le jeton
   est comparé en temps constant. Seuls les noms d'hôte de `MCP_ALLOWED_HOSTS` sont acceptés (protection
   contre le DNS rebinding).
-- **Des clés sur le serveur.** Les clés API réglées sur le serveur n'atteignent jamais le navigateur. Dès
-  que le serveur a ses propres clés, celles saisies dans le navigateur sont refusées (`BROWSER_KEYS`), et
-  le serveur n'appelle alors aucune adresse choisie par une page.
+- **Deux sortes de clés.** Les clés réglées sur le serveur (fichier compose) n'atteignent jamais le
+  navigateur, et le serveur appelle les fournisseurs choisis par l'administrateur. Les clés saisies dans
+  Options sont un mécanisme distinct, coupé par défaut : le serveur les refuse, et n'appelle alors aucune
+  adresse choisie par une page, tant que `BROWSER_KEYS=on` n'est pas réglé. L'ancien nom `CHAT_RELAY`
+  n'est plus lu.
+- **Un relais gardé.** Une fois les clés saisies dans Options acceptées, l'adresse de fournisseur donnée
+  par la page passe par une garde ([mcp/relay-guard.js](../mcp/relay-guard.js)). Les adresses de lien
+  local et les services de métadonnées des hébergeurs cloud sont toujours refusés. La machine elle-même,
+  les réseaux privés, les autres conteneurs et les autres plages à usage spécial des registres IANA
+  (documentation, bancs d'essai…) sont refusés sauf déclaration dans `RELAY_ENDPOINTS` (par exemple
+  `ollama:11434`). Le HTTPS est obligatoire, sauf pour une adresse déclarée. L'adresse vérifiée est celle
+  qu'utilise la connexion : un nom qui change d'adresse entre-temps (DNS rebinding) ne passe pas, et les
+  redirections ne sont pas suivies. `RELAY_MODE=strict` n'autorise que les adresses déclarées. Il ne vaut
+  que pour ce relais, ni pour les fournisseurs réglés sur le serveur, ni pour le reste du trafic du
+  serveur : ce n'est pas un pare-feu.
+- **Un accord avant que le co-pilote efface.** Avant que le co-pilote intégré supprime trois formes ou
+  plus, remplace un diagramme, écrase une table de décision ou remplace un formulaire, l'éditeur vous le
+  demande. Les agents MCP ne passent pas par cette fenêtre : leurs outils qui effacent sont signalés comme
+  tels, et la demande dépend du client MCP et de ses réglages d'approbation.
+- **Des limites du serveur.** Les conversations simultanées, les requêtes par minute et par adresse, le
+  nombre de diagrammes et le stockage sont plafonnés (`CHAT_MAX_CONCURRENT`, `CHAT_RATE_LIMIT`,
+  `DIAGRAMS_MAX_COUNT`, `STORAGE_MAX_MB`, `EXPORTS_MAX_MB`). Ce sont des plafonds vérifiés par
+  l'application avant chaque écriture, pas des quotas disque stricts.
 - **Des conteneurs durcis.** L'éditeur et le serveur MCP tournent sans root, sans aucune capacité Linux
   et avec `no-new-privileges`, à partir d'images de base épinglées par empreinte. Le serveur MCP a en plus
   un système de fichiers en lecture seule hors de ses dossiers de données, et crée des fichiers lisibles
@@ -149,10 +172,9 @@ Ce qui ne la protège pas :
   programme qui écrit ses propres en-têtes. Quiconque atteint le serveur peut lire, modifier ou supprimer
   les diagrammes enregistrés, utiliser les clés API du serveur, ou se connecter comme un onglet de
   l'éditeur et recevoir les diagrammes qu'un agent envoie.
-- **Des adresses de fournisseur venues du navigateur.** Quand les clés saisies dans le navigateur sont
-  acceptées, le serveur appelle l'adresse de fournisseur donnée par la page. Il refuse les adresses de
-  lien local et les services de métadonnées des hébergeurs cloud, mais pas les adresses de votre réseau
-  local, dont Ollama a besoin.
+- **Les adresses déclarées sont de confiance.** Une adresse listée dans `RELAY_ENDPOINTS` peut être
+  jointe par toute page qui envoie des clés saisies dans Options. Ne déclarez que les serveurs de modèles
+  utiles.
 - **Pas de chiffrement propre.** Le conteneur sert du HTTP simple : le HTTPS vient du réseau ou du proxy
   placé devant.
 

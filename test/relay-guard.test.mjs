@@ -7,6 +7,7 @@ import {
   checkRelayUrl,
   classifyAddress,
   createRelayFetch,
+  findRelayBlocked,
   isForbiddenAddress,
   relayBlockedMessage,
   relayPolicyFromEnv,
@@ -53,9 +54,19 @@ test('the machine, private networks and container addresses are internal', () =>
   for (const address of ['127.0.0.1', '127.8.9.10', '::1', '::ffff:7f00:1', '10.1.2.3', '172.17.0.2', '172.31.255.1', '192.168.1.10', '100.101.1.2', 'fd12:3456::1', 'fc00::1', '64:ff9b::a00:1', '2002:c0a8:101::1']) {
     assert.equal(classifyAddress(address), 'internal', address)
   }
-  for (const address of ['203.0.113.5', '8.8.8.8', '172.32.0.1', '2001:db8::1', '2606:4700::1111']) {
+  for (const address of ['8.8.8.8', '172.32.0.1', '192.0.3.1', '203.0.114.1', '2606:4700::1111', '2001:4860:4860::8888']) {
     assert.equal(classifyAddress(address), 'public', address)
   }
+})
+
+test('special-purpose ranges of the IANA registries are never public', () => {
+  // Documentation, bancs d'essai, ancien relais 6to4, attributions de l'IETF, NAT64 local, SRv6.
+  for (const address of ['192.0.2.10', '198.51.100.7', '203.0.113.5', '198.19.255.1', '192.88.99.1', '2001:db8::1', '3fff:abc::1', '2001::1', '2001:1ff::1', '64:ff9b:1::a00:1', '5f00::1', '::ffff:203.0.113.5']) {
+    assert.equal(classifyAddress(address), 'internal', address)
+  }
+  assert.equal(classifyAddress('100::1'), 'forbidden')
+  assert.throws(() => checkRelayUrl('https://203.0.113.5/v1', policy()), blocked('private'))
+  assert.doesNotThrow(() => checkRelayUrl('https://203.0.113.5/v1', policy({ RELAY_ENDPOINTS: '203.0.113.5:443' })))
 })
 
 test('RELAY_ENDPOINTS and RELAY_MODE are read from the environment', () => {
@@ -112,7 +123,7 @@ test('a name resolving to a private address is refused at connection time', asyn
 })
 
 test('a name with a public A record and a private AAAA record is refused', async () => {
-  const resolve = async () => [{ address: '203.0.113.5', family: 4 }, { address: 'fd00::5', family: 6 }]
+  const resolve = async () => [{ address: '8.8.8.8', family: 4 }, { address: 'fd00::5', family: 6 }]
   const relayFetch = createRelayFetch({ policy: policy(), resolve })
   try {
     await assert.rejects(relayFetch('https://dual.example.com/v1/models'), blocked('private'))
@@ -136,7 +147,7 @@ test('DNS rebinding: the connection goes to the checked address, never to a seco
   // service interne. Une garde qui résout pour vérifier puis laisse fetch résoudre à nouveau
   // se connecterait au service interne.
   const internal = await localServer()
-  const answers = ['203.0.113.5', '127.0.0.1']
+  const answers = ['8.8.8.8', '127.0.0.1']
   const calls = []
   const resolve = async (name) => {
     calls.push(name)
@@ -144,8 +155,9 @@ test('DNS rebinding: the connection goes to the checked address, never to a seco
   }
   const relayFetch = createRelayFetch({ policy: policy(), resolve })
   try {
-    // 203.0.113.5 (TEST-NET-3) ne répond pas : l'appel échoue, sans toucher au service interne.
-    await assert.rejects(relayFetch(`https://rebind.example.com:${internal.port}/v1/models`, { signal: AbortSignal.timeout(800) }))
+    // L'adresse publique est acceptée, mais ne répond pas sur ce port : l'appel échoue (délai ou
+    // refus), sans être bloqué par la garde et sans toucher au service interne.
+    await assert.rejects(relayFetch(`https://rebind.example.com:${internal.port}/v1/models`, { signal: AbortSignal.timeout(800) }), (err) => !findRelayBlocked(err))
     assert.equal(internal.hits.length, 0)
     assert.equal(calls.length, 1, 'one resolution per connection, the one that was checked')
     // Connexion suivante : le DNS donne maintenant l'adresse interne, refusée à son tour.
