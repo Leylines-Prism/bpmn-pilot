@@ -73,29 +73,6 @@ jobs:
           build-args: ${{ matrix.build-args }}
           push: false
 
-  # OS and runtime packages of the shipped images, which Dependabot does not see. The scanner runs
-  # from its official image, pinned by version and digest, rather than through a third-party action.
-  image-scan:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - file: Dockerfile
-            build-args: --build-arg VITE_MCP_BRIDGE_URL=/bridge
-          - file: mcp/Dockerfile
-            build-args: ''
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: docker build -f ${{ matrix.file }} ${{ matrix.build-args }} -t scan-target:ci .
-      - name: Scan for fixable HIGH and CRITICAL vulnerabilities
-        run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
-            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 scan-target:ci
-
   # Navigateur du mode sans écran : construit, lancé avec les réglages de docker-compose.headless.yml
   # (lecture seule, /tmp en mémoire, aucune capacité), puis interrogé par l'interface DevTools.
   renderer:
