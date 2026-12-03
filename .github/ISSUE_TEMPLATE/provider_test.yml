@@ -54,4 +54,4 @@ body:
     id: version
     attributes:
       label: BPMN Pilot version
-      placeholder: 1.5.1
+      placeholder: 1.5.2
