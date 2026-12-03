@@ -75,7 +75,7 @@ que l'agent lance lui-même ([relay/README.md](../relay/README.md), code dans
 - **Rien ne passe par un autre serveur.** Le diagramme va de l'agent au relais, puis à l'onglet, et
   retour. Le relais n'écrit rien sur le disque et n'appelle aucun service.
 - **Une version fixée.** Les commandes données par la fenêtre « Connecter un agent », le README et le
-  plugin Claude Code nomment le relais avec sa version (`npx -y bpmn-pilot-mcp@1.5.1`) : l'agent installe
+  plugin Claude Code nomment le relais avec sa version (`npx -y bpmn-pilot-mcp@1.5.2`) : l'agent installe
   le paquet publié avec cette release, pas une version ultérieure. Un test garde cette version égale à
   celle de l'application à chaque release.
 - **Ce que l'agent fait du diagramme** dépend de l'agent et de son fournisseur d'IA, comme pour tout

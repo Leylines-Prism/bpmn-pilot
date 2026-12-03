@@ -73,7 +73,7 @@ that the agent starts itself ([relay/README.md](../relay/README.md), code in
 - **Nothing goes through another server.** The diagram goes from the agent to the relay, then to the
   tab, and back. The relay writes nothing to disk and calls no service.
 - **A fixed version.** The commands given by the "Connect an agent" window, the README and the Claude
-  Code plugin name the relay with its version (`npx -y bpmn-pilot-mcp@1.5.1`): the agent installs the
+  Code plugin name the relay with its version (`npx -y bpmn-pilot-mcp@1.5.2`): the agent installs the
   package published with this release, not a later one. A test keeps that version equal to the
   application's at each release.
 - **What the agent does with the diagram** depends on the agent and its AI provider, as for any file

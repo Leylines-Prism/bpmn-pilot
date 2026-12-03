@@ -19,7 +19,7 @@
       "mcpServers": {
         "bpmn-pilot": {
           "command": "npx",
-          "args": ["-y", "bpmn-pilot-mcp@1.5.1"]
+          "args": ["-y", "bpmn-pilot-mcp@1.5.2"]
         }
       }
     },
