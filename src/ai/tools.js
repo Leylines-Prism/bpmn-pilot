@@ -16,6 +16,8 @@ Recommended method:
 5. When the drawing is complete, call layout_diagram: it places every shape and connection cleanly, pools and lanes included.
 6. Finish with validate_diagram and fix the reported errors.
 
+Revision: get_shapes and the writing tools return a "revision" that goes up on every change to the diagram (yours, another agent's, the user's). Optionally pass it as baseRevision on a writing tool: if the diagram changed since, nothing is modified and you re-read with get_shapes. Calls run one at a time.
+
 Pools and lanes: create each Participant first (add_shapes with x and y, one under the other),
 then its lanes, from top to bottom (type Lane, parent: the participant id), then the shapes with parent: the lane id.
 Connect shapes of two different participants with connect_shapes: it creates a message flow.

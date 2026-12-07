@@ -273,7 +273,18 @@ export class EditorBridge {
     return this.#send(target, tool, args, from)
   }
 
+  // Les appels destinés à un même onglet passent un par un, dans l'ordre d'arrivée : un outil
+  // asynchrone (mise en page, attente d'une confirmation) ne se mélange pas avec le suivant.
+  // Le délai de réponse ne court qu'une fois l'appel réellement envoyé.
   #send(target, tool, args, from) {
+    const client = target.client
+    const run = (client.queue ?? Promise.resolve()).then(() => this.#sendNow(target, tool, args, from))
+    client.queue = run.catch(() => {})
+    return run
+  }
+
+  #sendNow(target, tool, args, from) {
+    if (target.ws.readyState !== target.ws.OPEN) return Promise.reject(new Error('The editor tab was closed during the call.'))
     const id = randomUUID()
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
