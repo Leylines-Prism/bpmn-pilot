@@ -15,6 +15,8 @@
 // Relevé à 15 850 pour les descriptions des outils réécrites après la notation Glama (quand utiliser chaque outil
 // face à ses voisins, préconditions du journal d'événements, écrasement des valeurs existantes, ids inconnus),
 // le 2026-11-30 : les mentions « Read-only » redondantes avec readOnlyHint ont été retirées pour compenser.
+// Relevé à 16 300 pour baseRevision, paramètre facultatif ajouté à chaque outil qui écrit (garde de cohérence,
+// environ 480 jetons), le 2026-12-07.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -29,7 +31,7 @@ const z = await import(require.resolve('zod/v4'))
 
 // Environ 3,6 caractères par jeton pour ce texte anglais et ce JSON.
 const CHARS_PER_TOKEN = 3.6
-export const CEILING_TOKENS = 15850
+export const CEILING_TOKENS = 16300
 
 export async function measure() {
   const server = buildMcpServer({ bridge: { noteMcpCall() {}, call: async () => ({}) }, tools: buildTools(z), prompts: buildPrompts(z), version: '0', log: () => {} })

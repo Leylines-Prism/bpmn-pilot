@@ -18,6 +18,9 @@ import { autoLayout } from './auto-layout.js'
 import { separateMessageFlowsUndoable } from './separate-flows.js'
 import { reloadWithCopy, getHistory } from './history.js'
 import { trackAiChanges } from './ai-changes.js'
+import { trackRevision } from './revision.js'
+import { isFileResult } from './ai/file-result.js'
+import { isImageResult } from './ai/image-result.js'
 import { checkDiagram } from './diagram-checks.js'
 import { setDecisionTable, summarize as summarizeDmn, checkDecision } from './dmn/dmn-model.js'
 import { evaluateDecision, casesPerRule } from './dmn/dmn-eval.js'
@@ -73,6 +76,7 @@ export function connectMcpBridge(modeler, url, options = {}) {
   if (options.local) localRelay = true
   const badge = options.badge || createBadge()
   const state = { tabId: null, badge }
+  const revision = trackRevision(modeler)
   let retryDelay = RETRY_MIN_MS
   let ws = null
   let stopped = false
@@ -123,8 +127,12 @@ export function connectMcpBridge(modeler, url, options = {}) {
         // Chat intégré passé par le serveur : même garde que dans la page. Le pont patiente
         // pendant que la personne répond.
         if (msg.from !== 'mcp') await guardTool(tools, msg.tool, msg.args || {}, { timeoutMs: CONFIRM_TIMEOUT_MS, onWait: () => send({ type: 'waiting', id: msg.id }) })
-        const data = await tool(msg.args || {})
-        send({ type: 'result', id: msg.id, ok: true, data })
+        // baseRevision : garde de cohérence facultative d'un agent MCP (voir src/revision.js).
+        const { baseRevision, ...args } = msg.args || {}
+        if (msg.from === 'mcp') revision.check(baseRevision)
+        const data = await tool(args)
+        const plain = data && typeof data === 'object' && !Array.isArray(data) && !isFileResult(data) && !isImageResult(data)
+        send({ type: 'result', id: msg.id, ok: true, data: plain ? { ...data, revision: revision.value } : data })
       } catch (err) {
         console.warn('[MCP] %s :', String(msg.tool), err)
         send({ type: 'result', id: msg.id, ok: false, error: err.message || String(err) })
