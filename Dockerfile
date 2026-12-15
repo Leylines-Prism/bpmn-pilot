@@ -1,7 +1,7 @@
 # ── Stage 1 : build ────────────────────────────────────────────────────────
 # Tourne sur la plateforme de la machine de construction : le résultat est fait de fichiers
 # statiques, identiques pour amd64 et arm64, inutile d'émuler l'autre plateforme.
-FROM --platform=$BUILDPLATFORM node:26.14.0-alpine3.24@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
+FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 # npm ci : exactement les versions du package-lock.json.
