@@ -55,7 +55,7 @@ body { background: var(--surface); color: var(--ink); font-family: var(--font-sa
 }
 .contact svg { width: 20px; height: 20px; }
 .contact:hover { --disc: var(--accent); color: var(--on-accent); }
-/* Icônes chiffrées (contact, e-mail) pendant la preuve de travail (feedback.js) : un anneau tourne autour,
+/* Icônes chiffrées (contact) pendant la preuve de travail (feedback.js) : un anneau tourne autour,
    puis un filet orange si la vérification échoue. */
 .contact { position: relative; }
 .contact[data-state="busy"] { cursor: progress; }

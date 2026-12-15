@@ -1,4 +1,4 @@
-// Chiffrement de l'adresse mail par preuve de travail : module d'obfuscation d'ALTCHA
+// Chiffrement du lien de contact par preuve de travail : module d'obfuscation d'ALTCHA
 // (altcha/plugins/obfuscation, licence MIT). Sert au build (vite.config.js, qui chiffre)
 // et au navigateur (feedback.js, qui déchiffre au clic).
 //
