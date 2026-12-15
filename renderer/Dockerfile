@@ -6,7 +6,7 @@
 # expose l'interface DevTools sur le port 9222. On y ajoute les polices Liberation, de mêmes
 # dimensions qu'Arial, Times New Roman et Courier New : les libellés se coupent comme dans
 # l'éditeur ouvert sous Windows ou macOS.
-FROM chromedp/headless-shell:159.0.8154.34@sha256:5bb2432d550896f4cb4266c367c48d82e6e2ed61f71ced68687bb175d62ce312
+FROM chromedp/headless-shell:160.0.8195.7@sha256:25af4b7b775bcdacd7b4b7e9e7474fe323910a42d4fa81b1bc0ddff8f245f2cc
 RUN apt-get update -y \
   && apt-get install --no-install-recommends -y fonts-liberation \
   && apt-get clean && rm -rf /var/lib/apt/lists/* \
