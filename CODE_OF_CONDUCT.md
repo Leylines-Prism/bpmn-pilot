@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement privately: use the contact listed on the [Leylines-Prism GitHub profile](https://github.com/Leylines-Prism), or GitHub's "Report content" feature on the comment, issue or pull request concerned. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement privately: use GitHub's "Report content" feature on the comment, issue or pull request concerned, or open a [private security advisory](https://github.com/Leylines-Prism/bpmn-pilot/security/advisories/new) addressed to the maintainer. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

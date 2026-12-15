@@ -58,18 +58,16 @@ function serverConnect(mode) {
   return sources.join(' ')
 }
 
-// Contact et adresse mail de la fenêtre « Feedback » (CONTACT_URL et FEEDBACK_EMAIL,
-// dans .env ou l'environnement) : chiffrés au build par le module d'obfuscation d'ALTCHA
-// (src/seal.js). La clé ne se retrouve que par une preuve de travail, que le navigateur
-// calcule au clic (une seconde environ) : un robot qui fouille le code n'y lit ni l'un
-// ni l'autre sans refaire ce calcul. Du contact, seuls restent en clair son domaine et
-// le fait que ce soit LinkedIn, pour l'icône et le texte du choix.
+// Contact de la fenêtre « Feedback » (CONTACT_URL, dans .env ou l'environnement) : chiffré
+// au build par le module d'obfuscation d'ALTCHA (src/seal.js). La clé ne se retrouve que par
+// une preuve de travail, que le navigateur calcule au clic (une seconde environ) : un robot
+// qui fouille le code n'y lit pas l'adresse sans refaire ce calcul. Du contact, seuls restent
+// en clair son domaine et le fait que ce soit LinkedIn, pour l'icône et le texte du choix.
 // SEAL_WORK : nombre d'essais demandés au navigateur, tiré au hasard dans cette plage.
 const SEAL_WORK = { cost: 5000, counterMin: 400, counterMax: 800 }
 
 async function sealedContacts(mode) {
   const env = loadEnv(mode, process.cwd(), '')
-  const email = (env.FEEDBACK_EMAIL || '').trim()
   let url = (env.CONTACT_URL || '').trim()
   if (/^www\./i.test(url)) url = `https://${url}`
   let contact = null
@@ -84,7 +82,6 @@ async function sealedContacts(mode) {
   } catch {}
   const { Obfuscation } = await import('./src/seal.js')
   return {
-    __FEEDBACK_EMAIL__: JSON.stringify(email ? await Obfuscation.obfuscate(email, SEAL_WORK) : ''),
     __CONTACT_LINK__: JSON.stringify(contact && { sealed: await Obfuscation.obfuscate(contact.url, SEAL_WORK), host: contact.host, linkedin: contact.linkedin }),
   }
 }
