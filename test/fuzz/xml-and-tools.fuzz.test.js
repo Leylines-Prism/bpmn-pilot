@@ -7,7 +7,7 @@
 // lire comme un module ES.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import * as z from 'zod/v4'
 import { BpmnModdle } from 'bpmn-moddle'
 import { checkXml, CHECK_IDS } from '../../src/diagram-checks.js'
